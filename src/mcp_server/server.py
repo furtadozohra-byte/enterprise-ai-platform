@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from mcp import types
@@ -27,9 +31,9 @@ async def list_tools() -> list[types.Tool]:
             name="analyze_document",
             description="Analyze a document and extract key insights",
             inputSchema={
-                "type": "object", 
+                "type": "object",
                 "properties": {
-                    "content": {"type": "string", "description": "Document content to analyze"},
+                    "content": {"type": "string", "description": "Document content"},
                     "focus": {"type": "string", "description": "What to focus on"}
                 },
                 "required": ["content"]
@@ -52,27 +56,24 @@ async def list_tools() -> list[types.Tool]:
 @app.call_tool()
 async def call_tool(name: str, arguments: dict):
     """Execute tools when called by AI agents."""
-    
     if name == "search_knowledge_base":
         results = retrieve(arguments["query"])
         return [types.TextContent(
             type="text",
             text=json.dumps({"results": results, "count": len(results)})
         )]
-    
     elif name == "analyze_document":
         focus = arguments.get("focus", "key insights and risks")
         response = chat([{
             "role": "user",
-            "content": f"Analyze this document focusing on {focus}:\n\n{arguments['content']}"
+            "content": f"Analyse focusing on {focus}:\n\n{arguments['content']}"
         }])
         return [types.TextContent(type="text", text=response)]
-    
     elif name == "governance_check":
         jurisdiction = arguments.get("jurisdiction", "UK")
         response = chat([{
-            "role": "user", 
-            "content": f"As an AI governance expert, evaluate this action for {jurisdiction} compliance:\n\n{arguments['action']}\n\nProvide: risk level, key concerns, recommendations."
+            "role": "user",
+            "content": f"Governance check for {jurisdiction}:\n\n{arguments['action']}\n\nProvide: risk level, concerns, recommendations."
         }])
         return [types.TextContent(type="text", text=response)]
 
@@ -83,6 +84,6 @@ async def main():
 if __name__ == "__main__":
     print("MCP Server running with 3 enterprise tools:")
     print("  - search_knowledge_base")
-    print("  - analyze_document") 
+    print("  - analyze_document")
     print("  - governance_check")
     asyncio.run(main())
