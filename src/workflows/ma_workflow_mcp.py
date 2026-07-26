@@ -1,0 +1,180 @@
+from langgraph.graph import StateGraph, END
+from langchain_core.messages import HumanMessage, AIMessage
+from typing import TypedDict, List, Annotated
+import operator
+import asyncio
+import json
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from src.llm_gateway import chat
+from src.rag.pipeline import retrieve
+
+class WorkflowState(TypedDict):
+    messages: Annotated[List, operator.add]
+    documents: List[str]
+    analysis: str
+    risks: List[str]
+    recommendation: str
+    human_approved: bool
+    current_step: str
+    mcp_tool_calls: List[str]
+
+async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
+    """Call a tool via MCP protocol - this is the magic bridge."""
+    server_params = StdioServerParameters(
+        command="python3",
+        args=["src/mcp_server/server.py"]
+    )
+    async with stdio_client(server_params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            result = await session.call_tool(tool_name, arguments)
+            return result.content[0].text if result.content else ""
+
+def retrieval_via_mcp(state: WorkflowState) -> WorkflowState:
+    """Agent 1: Retrieve docs via MCP tool call."""
+    print("🔍 Document Retrieval Agent (via MCP)...")
+    query = state["messages"][-1].content if state["messages"] else "M&A due diligence"
+    
+    try:
+        result = asyncio.run(call_mcp_tool("search_knowledge_base", {"query": query}))
+        data = json.loads(result)
+        docs = data.get("results", [])
+        tool_call_log = f"MCP::search_knowledge_base({query})"
+    except Exception as e:
+        docs = retrieve(query)
+        tool_call_log = f"MCP::fallback_direct({query})"
+    
+    return {
+        "documents": docs,
+        "current_step": "retrieval_complete",
+        "mcp_tool_calls": [tool_call_log],
+        "messages": [AIMessage(content=f"Retrieved {len(docs)} docs via MCP")]
+    }
+
+def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
+    """Agent 2: Analyse via MCP tool call."""
+    print("📊 Analysis Agent (via MCP)...")
+    docs_text = "\n".join(state["documents"]) if state["documents"] else "No documents"
+    
+    try:
+        result = asyncio.run(call_mcp_tool("analyze_document", {
+            "content": docs_text,
+            "focus": "M&A risks and opportunities"
+        }))
+        analysis = result
+        tool_call_log = "MCP::analyze_document"
+    except Exception as e:
+        analysis = chat([{"role": "user", "content": f"Analyse for M&A:\n{docs_text}"}])
+        tool_call_log = "MCP::fallback_direct_analysis"
+    
+    return {
+        "analysis": analysis,
+        "current_step": "analysis_complete",
+        "mcp_tool_calls": [tool_call_log],
+        "messages": [AIMessage(content="Analysis complete via MCP")]
+    }
+
+def governance_via_mcp(state: WorkflowState) -> WorkflowState:
+    """Agent 3: Governance check via MCP tool call."""
+    print("🏛️  Governance Agent (via MCP)...")
+    
+    try:
+        result = asyncio.run(call_mcp_tool("governance_check", {
+            "action": state["analysis"],
+            "jurisdiction": "UK/US/EU"
+        }))
+        recommendation = result
+        tool_call_log = "MCP::governance_check(UK/US/EU)"
+    except Exception as e:
+        recommendation = chat([{"role": "user", "content": f"Governance check:\n{state['analysis']}"}])
+        tool_call_log = "MCP::fallback_governance"
+    
+    risks = [r.strip() for r in recommendation.split('\n') if r.strip()][:4]
+    
+    return {
+        "risks": risks,
+        "recommendation": recommendation,
+        "current_step": "governance_complete",
+        "mcp_tool_calls": [tool_call_log],
+        "messages": [AIMessage(content="Governance check complete via MCP")]
+    }
+
+def human_review_gate(state: WorkflowState) -> str:
+    """HITL routing."""
+    rec = state.get("recommendation", "").upper()
+    if "STOP" in rec or "HIGH RISK" in rec:
+        return "requires_human"
+    return "auto_approve"
+
+def human_approval_node(state: WorkflowState) -> WorkflowState:
+    """Human in the loop."""
+    print("👤 HUMAN REVIEW REQUIRED")
+    return {
+        "human_approved": False,
+        "current_step": "awaiting_human_approval",
+        "messages": [AIMessage(content="Flagged for human review")]
+    }
+
+def final_report_node(state: WorkflowState) -> WorkflowState:
+    """Final report with MCP audit trail."""
+    print("📋 Final Report Agent running...")
+    mcp_calls = "\n".join(state.get("mcp_tool_calls", []))
+    return {
+        "current_step": "complete",
+        "messages": [AIMessage(content=f"REPORT COMPLETE\nMCP Tools Called:\n{mcp_calls}\n\nRecommendation:\n{state['recommendation'][:300]}")]
+    }
+
+def build_mcp_workflow():
+    workflow = StateGraph(WorkflowState)
+    
+    workflow.add_node("retrieval_node", retrieval_via_mcp)
+    workflow.add_node("analysis_node", analysis_via_mcp)
+    workflow.add_node("governance_node", governance_via_mcp)
+    workflow.add_node("human_review_node", human_approval_node)
+    workflow.add_node("report_node", final_report_node)
+    
+    workflow.set_entry_point("retrieval_node")
+    workflow.add_edge("retrieval_node", "analysis_node")
+    workflow.add_edge("analysis_node", "governance_node")
+    workflow.add_conditional_edges(
+        "governance_node",
+        human_review_gate,
+        {
+            "requires_human": "human_review_node",
+            "auto_approve": "report_node"
+        }
+    )
+    workflow.add_edge("human_review_node", END)
+    workflow.add_edge("report_node", END)
+    
+    return workflow.compile()
+
+if __name__ == "__main__":
+    print("🚀 Enterprise M&A AI Platform - MCP + LangGraph Workflow")
+    print("=" * 55)
+    print("Architecture: LangGraph orchestration → MCP tool calls → RAG + LLM")
+    print("=" * 55)
+    
+    app = build_mcp_workflow()
+    
+    initial_state = {
+        "messages": [HumanMessage(content="Analyse this M&A target for AI governance risks")],
+        "documents": [],
+        "analysis": "",
+        "risks": [],
+        "recommendation": "",
+        "human_approved": False,
+        "current_step": "starting",
+        "mcp_tool_calls": []
+    }
+    
+    result = app.invoke(initial_state)
+    
+    print("\n" + "=" * 55)
+    print("WORKFLOW COMPLETE")
+    print(f"Status: {result['current_step']}")
+    print(f"MCP Tool Calls Made: {len(result.get('mcp_tool_calls', []))}")
+    print("\nFinal output:")
+    for msg in result['messages'][-2:]:
+        print(f"  {msg.content[:150]}")
