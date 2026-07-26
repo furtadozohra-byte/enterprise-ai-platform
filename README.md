@@ -61,7 +61,7 @@ python3 src/workflows/ma_workflow_mcp.py
 
 ## Built By
 
-Zohra Furtado | AI Transformation Consultant & Solution Architect
+Zohra Furtado | AI Solution Architect | LangGraph • MCP • RAG • Multi-Agent Systems
 - LLM in Law | Oxford Saïd AI Programme (91.9%)
 - 50+ jurisdiction M&A experience
 - [LinkedIn](https://linkedin.com/in/zohra-furtado)
