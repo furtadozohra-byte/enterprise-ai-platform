@@ -3,6 +3,10 @@
 A production-grade, vendor-agnostic agentic AI platform demonstrating the full enterprise AI stack. Built to show end-to-end capability across orchestration, RAG, MCP, observability, evaluation, and CI/CD.
 
 ## Architecture
+
+![Enterprise AI Platform Architecture](docs/architecture.html)
+
+> **[View full interactive architecture diagram](docs/architecture.html)**
 ## Stack
 
 | Layer | Technology | Purpose |
@@ -31,11 +35,11 @@ A production-grade, vendor-agnostic agentic AI platform demonstrating the full e
 
 ## Domain
 
-Built around M&A due diligence and AI governance - but the architecture is deliberately domain-agnostic. Swap the documents and prompts to deploy for any complex multi-stakeholder workflow.
+Built around M&A due diligence and AI governance — but the architecture is deliberately domain-agnostic. Swap the documents and prompts and it becomes a regulatory compliance platform, a procurement platform, or an HR transformation platform.
 
 ## Companion Project
 
-This platform complements [Project Riverbank](https://github.com/furtadozohra-byte) - a 19-agent M&A governance architecture built in Azure AI Foundry using Microsoft Agent Framework. Together they demonstrate full-stack AI architecture capability across both cloud-native and open-source stacks.
+This platform complements Project Riverbank — a 19-agent M&A governance architecture built in Azure AI Foundry using Microsoft Agent Framework. Together they demonstrate full-stack AI architecture capability across both cloud-native and open-source stacks. Total agents across three builds: 32.
 
 ## Quick Start
 
@@ -58,10 +62,13 @@ python3 src/workflows/ma_workflow_mcp.py
 - Guardrails: input safety blocking operational, jurisdiction compliance active
 - Evaluation: 0.90 relevancy score, 2/2 tests passed
 - CI/CD: automated test pipeline on every push
+- **Total build cost: US$0.05**
 
 ## Built By
 
-Zohra Furtado | AI Solution Architect | LangGraph • MCP • RAG • Multi-Agent Systems
-- LLM in Law | Oxford Saïd AI Programme (91.9%)
+Zohra Furtado | Multi-Agent AI Architect | AI Governance | Research to Production
+- LLM (Commendation, Distinction in Commercial Law) | Oxford Said AI Programme (91.9%)
 - 50+ jurisdiction M&A experience
-- [LinkedIn](https://linkedin.com/in/zohra-furtado)
+- Published researcher: SSRN Abstract ID 7053519, Harvard Law eJournal distribution
+- [LinkedIn](https://linkedin.com/in/zohrafurtado)
+- [GitHub](https://github.com/furtadozohra-byte/enterprise-ai-platform)
