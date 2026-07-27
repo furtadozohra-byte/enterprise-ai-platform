@@ -4,7 +4,7 @@ A production-grade, vendor-agnostic agentic AI platform demonstrating the full e
 
 ## Architecture
 
-![Enterprise AI Platform Architecture](docs/architecture.html)
+![Enterprise AI Platform Architecture](docs/architecture.png)
 
 > **[View full interactive architecture diagram](docs/architecture.html)**
 ## Stack
