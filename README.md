@@ -2,7 +2,7 @@
 
 A working, tested, vendor-agnostic agentic AI platform demonstrating the full enterprise AI stack. Built to show end-to-end capability across orchestration, RAG, MCP, observability, evaluation, and CI/CD.
 
-> **[View full architecture diagram](docs/architecture.html)**
+![Enterprise AI Platform architecture](docs/architecture.png)
 
 ## Architecture
 Companion builds, built separately: **Project Riverbank** (19-agent M&A governance, Azure AI Foundry) and **Delivery Operating Model** (9-agent M&A delivery, Azure AI Foundry). Total across three builds: **32 unique agents**.
