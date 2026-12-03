@@ -2,13 +2,14 @@
 <html lang="en-GB"><head><meta charset="utf-8">
 <style>
   @font-face{font-family:"SS4";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2") format("woff2");font-weight:200 900}
-  :root{--navy:#0E1A2B;--navy2:#16243A;--paper:#F2EFE8;--muted:#A3AEBF;--line:#2A3A55;--gold:#C9A45C;
+  :root{--navy:#0B1F3A;--teal:#4FD1C5;--navy2:#132A4A;--paper:#F2EFE8;--muted:#A3AEBF;--line:#2A3A55;--gold:#C9A45C;
         --lilac:#A99BE6;--blue:#7FAFD6;--coral:#E0917C;--green:#7FC08B;--grey:#8E9AAD}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--navy);font-family:"DM Sans",sans-serif;color:var(--paper);width:1200px;padding:56px 60px 44px}
-  .rule{width:96px;height:3px;background:var(--gold);margin:22px 0 18px}
-  .eyebrow{font-size:17px;color:var(--gold);letter-spacing:.01em}
-  h1{font-family:"SS4",serif;font-weight:500;font-size:54px;line-height:1.06;letter-spacing:-.012em;margin-top:12px}
+  .rule{width:40px;height:3px;background:var(--teal);margin:0 0 20px}
+  .eyebrow{font-size:15px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+  h1{font-family:"SS4",serif;font-weight:500;font-size:50px;line-height:1.1;letter-spacing:-.005em;margin:16px 0 18px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .ph b,.card h2,.bar h3,.t b,.foot .name{font-optical-sizing:none;font-variation-settings:"opsz" 20}
   .sub{font-size:17px;color:var(--muted);margin-bottom:30px}
   .panel{border-top:1px solid var(--line);padding:22px 0 24px}
   .ph{display:flex;gap:16px;align-items:baseline;margin-bottom:18px}
@@ -34,17 +35,17 @@
   .t.w{border-top-color:var(--paper)}
   .t.c{border-top-color:var(--coral)} .t.c b{color:var(--coral)}
   .t.g{border-top-color:var(--gold)} .t.g b{color:var(--gold)}
-  .res{border-top:2px solid var(--gold);padding:18px 0 16px;margin-top:4px}
-  .res b{display:block;font-size:15px;color:var(--gold);margin-bottom:8px;font-weight:500}
+  .res{border-top:2px solid var(--teal);padding:18px 0 16px;margin-top:4px}
+  .res b{display:block;font-size:15px;color:var(--teal);margin-bottom:8px;font-weight:500}
   .res p{font-size:16px;line-height:1.65;color:var(--paper)}
   .key{font-size:13.5px;color:var(--muted);line-height:1.5;padding:12px 0 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:14px}
   .foot{font-size:14px;color:var(--muted);line-height:1.7;display:flex;justify-content:space-between;align-items:baseline;gap:30px}
   .foot .name{font-family:"SS4",serif;font-size:22px;color:var(--paper);white-space:nowrap}
 </style></head>
 <body>
+  <div class="rule"></div>
   <div class="eyebrow">Architecture · open source · M&amp;A AI governance</div>
   <h1>M&amp;A AI Governance Platform<br>and companion builds</h1>
-  <div class="rule"></div>
   <div class="sub">32 unique agents · Azure AI Foundry + open source · MCP · SHA-256 audit · US$0.05 open-source build API spend</div>
 
   <div class="panel">
