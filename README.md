@@ -4,7 +4,7 @@ A working, tested, vendor-agnostic agentic AI platform demonstrating an enterpri
 
 ![Enterprise AI Platform architecture](docs/architecture.png)
 
-_The diagram was drawn on MCP SDK 1.x; the code now runs on MCP Python SDK 2.3._
+_The diagram is the original design sketch. Where it differs from the text below (MCP SDK version, DeepEval scoring, depth of tracing, compliance checks), the text describes what the code does today._
 
 ## Architecture
 Companion builds, built separately: **Project Riverbank** (19-agent M&A governance, Azure AI Foundry) and **Delivery Operating Model** (9-agent M&A delivery, Azure AI Foundry). Total across three builds: **32 unique agents** (19 + 9 + 5, with one agent shared between Riverbank and the Delivery Operating Model).
@@ -50,6 +50,8 @@ Together: **32 unique agents across three builds, spanning Azure AI Foundry and 
 
 ## Quick Start
 
+Needs Python 3.11 or newer (CI and Docker use 3.12).
+
 ```bash
 git clone https://github.com/furtadozohra-byte/enterprise-ai-platform
 cd enterprise-ai-platform
@@ -61,15 +63,15 @@ cp .env.example .env
 export PYTHONPATH=$PWD
 python3 src/rag/pipeline.py              # loads a sample document into the knowledge base
 python3 src/workflows/ma_workflow_mcp.py # runs the MCP workflow
-python3 -m pytest -q tests               # fresh-install tests, no API key needed
+python3 -m pytest -q tests               # fresh-install tests: never read .env, never call a paid model
 ```
 
 ## Results
 
 - RAG pipeline: semantic search operational, ChromaDB embedded
 - MCP server: 3 read-only enterprise tools. Tests start the real server and talk to it over the MCP protocol: they list the tools and prove a failing tool is caught, not passed off as a result
-- LangGraph workflow: 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate, with conditional routing to human review
-- Guardrails: input-safety gate wired in front of the agents; compliance note on every final or escalated recommendation in the MCP workflow
+- MCP workflow (LangGraph): 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate, with conditional routing to human review. A second, simpler workflow (src/workflows/ma_workflow.py) runs without MCP or the gate
+- Guardrails: input-safety gate in front of the agents in the MCP workflow; compliance note on every final or escalated recommendation in the MCP workflow
 - Evaluation: 0.90 average score (keyword plus LLM judge), 2/2 cases passed (recorded run)
 - CI/CD: tests on every push to main and every pull request into main, including fresh-install tests of the MCP server, evaluator, gateway and workflow routing; Docker image builds on main
 - **Total build cost: US$0.05** (recorded API spend)

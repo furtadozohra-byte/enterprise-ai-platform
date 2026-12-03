@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("CHROMA_PERSIST_DIR", str(ROOT / "data" / "test-vectors"))
 os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
+os.environ["PLATFORM_NO_DOTENV"] = "1"  # tests never read keys from .env, so they never spend money
 
 
 def _import_without_keys(module: str) -> subprocess.CompletedProcess:
@@ -123,7 +124,8 @@ def test_a_failing_mcp_tool_raises_instead_of_passing_its_error_off_as_a_result(
 
     for k in [k for k in os.environ if k.endswith("_API_KEY")]:
         monkeypatch.delenv(k)
-    monkeypatch.setenv("LLM_MODEL", "anthropic/claude-haiku-4-5")
+    monkeypatch.setenv("PLATFORM_NO_DOTENV", "1")  # never read a real key from .env
+    monkeypatch.setenv("LLM_MODEL", "no-such-provider/no-model")  # fails before any network call
     monkeypatch.chdir(ROOT)
     with pytest.raises(RuntimeError, match="MCP tool governance_check failed"):
         asyncio.run(asyncio.wait_for(wf.call_mcp_tool("governance_check", {"action": "Acquire target"}), timeout=90))

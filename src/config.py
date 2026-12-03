@@ -1,7 +1,9 @@
 from dotenv import load_dotenv
 import os
 
-load_dotenv()
+# Tests set PLATFORM_NO_DOTENV=1 so a real key in .env can never be picked up and spent.
+if os.getenv("PLATFORM_NO_DOTENV") != "1":
+    load_dotenv()
 
 AZURE_API_KEY = os.getenv("AZURE_API_KEY")
 AZURE_API_BASE = os.getenv("AZURE_API_BASE")
