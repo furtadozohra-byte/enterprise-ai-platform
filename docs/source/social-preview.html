@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><style>
+@font-face{font-family:"SS4";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2") format("woff2");font-weight:200 900}
+:root{--ground:#0B1F3A;--paper:#F2EFE8;--muted:#A3AEBF;--teal:#4FD1C5;--gold:#C9A45C;--line:#2A3A55}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;height:640px;background:var(--ground);color:var(--paper);font-family:"DM Sans",sans-serif;overflow:hidden;position:relative}
+svg{position:absolute;left:0;top:0}
+.words{position:absolute;left:84px;top:150px;width:640px}
+.bar{width:40px;height:3px;background:var(--teal);margin-bottom:22px}
+.tag{font-size:16px;font-weight:600;letter-spacing:.16em;color:var(--teal)}
+h1{font-family:"SS4",serif;font-weight:500;font-size:56px;line-height:1.1;letter-spacing:-.005em;margin-top:18px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+.stats{margin-top:26px;font-size:21px;font-weight:600;color:var(--paper);display:flex;align-items:center;gap:16px}
+.stats i{width:2px;height:22px;background:var(--teal);display:inline-block}
+.stats .h{color:var(--gold)}
+.by{margin-top:24px;font-size:18px;color:var(--muted)}
+.foot{position:absolute;left:84px;bottom:46px;font-size:15px;color:#7F8CA1}
+</style></head><body>
+<svg width="1280" height="640" viewBox="0 0 1280 640" aria-hidden="true">
+  <defs>
+    <clipPath id="lens"><circle cx="1150" cy="320" r="230"/></clipPath>
+    <pattern id="pin" width="11" height="640" patternUnits="userSpaceOnUse"><line x1="5.5" y1="0" x2="5.5" y2="640" stroke="#4FD1C5" stroke-opacity=".42" stroke-width="1"/></pattern>
+  </defs>
+  <circle cx="930" cy="320" r="230" fill="url(#pin)" clip-path="url(#lens)"/>
+  <circle cx="930" cy="320" r="230" fill="none" stroke="#4FD1C5" stroke-opacity=".85" stroke-width="1.2"/>
+  <circle cx="1150" cy="320" r="230" fill="none" stroke="#4FD1C5" stroke-opacity=".85" stroke-width="1.2"/>
+  <circle cx="930" cy="320" r="290" fill="none" stroke="#4FD1C5" stroke-opacity=".18" stroke-width="1"/>
+  <circle cx="1150" cy="320" r="290" fill="none" stroke="#4FD1C5" stroke-opacity=".18" stroke-width="1"/>
+  <circle cx="1040" cy="118" r="9" fill="#4FD1C5"/>
+</svg>
+<div class="words">
+  <div class="bar"></div>
+  <div class="tag">WORKING · TESTED · VENDOR-AGNOSTIC</div>
+  <h1>Governed AI agents<br>for M&amp;A</h1>
+  <div class="stats"><span>32 agents, 3 builds</span><i></i><span class="h">Human sign-off</span><i></i><span>13 tests in CI</span></div>
+  <div class="by">Zohra Furtado · AI Strategy Lead &amp; AI Solution Architect</div>
+</div>
+<div class="foot">Open source on GitHub: enterprise-ai-platform</div>
+</body></html>
