@@ -129,3 +129,45 @@ def test_a_failing_mcp_tool_raises_instead_of_passing_its_error_off_as_a_result(
     monkeypatch.chdir(ROOT)
     with pytest.raises(RuntimeError, match="MCP tool governance_check failed"):
         asyncio.run(asyncio.wait_for(wf.call_mcp_tool("governance_check", {"action": "Acquire target"}), timeout=90))
+
+
+class _FakeMetric:
+    """Stands in for a DeepEval metric so the suite's own logic is tested with no model."""
+
+    def __init__(self, score=None, error=None):
+        self.score, self.error, self.threshold, self.reason = None, error, 0.7, None
+        self._score = score
+
+    def measure(self, case):
+        if self.error:
+            raise RuntimeError(self.error)
+        assert case.retrieval_context == ["ctx"]  # faithfulness needs the retrieved documents
+        self.score, self.reason = self._score, "fake"
+
+
+def test_evaluation_scores_every_case_with_every_metric():
+    from src.evaluation.evaluator import run_evaluation
+
+    s = run_evaluation(answer=lambda p: "governance risk data", retrieve_fn=lambda q: ["ctx"],
+                       metrics_factory=lambda: [_FakeMetric(0.9), _FakeMetric(0.8)])
+    assert s["passed"] == s["total"] == 2 and s["mean_metric_score"] == 0.85 and s["errors"] == 0
+
+
+def test_a_judge_error_is_reported_never_turned_into_a_score():
+    """Hostile check, 3 Dec 2026: a judge reply that was not a number silently became 0.7."""
+    from src.evaluation.evaluator import run_evaluation
+
+    s = run_evaluation(answer=lambda p: "x", retrieve_fn=lambda q: ["ctx"],
+                       metrics_factory=lambda: [_FakeMetric(error="judge down")])
+    assert s["passed"] == 0 and s["errors"] == 2 and s["mean_metric_score"] is None
+
+
+def test_the_suite_uses_real_deepeval_metrics_with_a_gemini_judge(monkeypatch):
+    from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
+    from deepeval.models import GeminiModel
+    from src.evaluation.evaluator import default_metrics, gemini_judge
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-used")
+    judge = gemini_judge()
+    assert isinstance(judge, GeminiModel)
+    assert [type(m) for m in default_metrics(judge)] == [AnswerRelevancyMetric, FaithfulnessMetric]

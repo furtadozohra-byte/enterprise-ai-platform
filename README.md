@@ -21,7 +21,7 @@ Companion builds, built separately: **Project Riverbank** (19-agent M&A governan
 | State | LangGraph state | Context passed between agents within a run (no long-term memory yet) |
 | Guardrails | Custom | Input-safety gate before the agents (MCP workflow) + jurisdiction compliance notes |
 | Observability | Langfuse | An event for every agent step, with status (and timing on success) |
-| Evaluation | Custom scoring, DeepEval test-case format | Keyword match averaged with an LLM-judge score |
+| Evaluation | DeepEval (Gemini judge) | Answer relevancy and faithfulness metrics, plus keyword coverage |
 | Containerisation | Docker | Environment consistency |
 | CI/CD | GitHub Actions | Automated tests and Docker build |
 
@@ -33,7 +33,7 @@ Companion builds, built separately: **Project Riverbank** (19-agent M&A governan
 - **Human-in-the-loop** (MCP workflow): a recommendation containing STOP or HIGH RISK, or a blocked request, ends the run at a human-review step for a person to decide
 - **Multi-jurisdiction compliance notes**: in the MCP workflow, every final or escalated recommendation lists the rules a person should check: UK by default, or the EU or US list when `jurisdiction` is set in the workflow state. A prompt for human review, not an automated legal check
 - **Observability**: every agent step in both workflows is sent to Langfuse as an event with its status (and timing when it succeeds)
-- **Evaluation**: custom scoring of RAG answers (keyword match averaged with an LLM-judge score), with each case packaged as a DeepEval test case; no DeepEval metric runs yet (0.90 average in a recorded run; rerunning needs an API key)
+- **Evaluation**: real DeepEval metrics (answer relevancy and faithfulness to the retrieved documents) judged by Google's Gemini on its free tier, plus keyword coverage. A judge error is reported, never replaced by a guessed score. Run by hand from GitHub Actions (Evaluation workflow) or with `python3 src/evaluation/evaluator.py`
 - **Engineering practice**: Dockerised, CI/CD pipeline, pinned dependencies, secrets kept out of the repo
 
 ## Domain
@@ -72,7 +72,7 @@ python3 -m pytest -q tests               # fresh-install tests: never read .env,
 - MCP server: 3 read-only enterprise tools. Tests start the real server and talk to it over the MCP protocol: they list the tools and prove a failing tool is caught, not passed off as a result
 - MCP workflow (LangGraph): 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate, with conditional routing to human review. A second, simpler workflow (src/workflows/ma_workflow.py) runs without MCP or the gate
 - Guardrails: input-safety gate in front of the agents in the MCP workflow; compliance note on every final or escalated recommendation in the MCP workflow
-- Evaluation: 0.90 average score (keyword plus LLM judge), 2/2 cases passed (recorded run)
+- Evaluation: earlier custom scoring recorded 0.90 average, 2/2 cases passed; the DeepEval suite replaces it (first results to follow)
 - CI/CD: tests on every push to main and every pull request into main, including fresh-install tests of the MCP server, evaluator, gateway and workflow routing; Docker image builds on main
 - **Total build cost: US$0.05** (recorded API spend)
 

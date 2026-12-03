@@ -25,7 +25,6 @@ jobs:
     
     - name: Run config tests
       env:
-        ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
         LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
         LANGFUSE_HOST: https://cloud.langfuse.com
@@ -47,7 +46,6 @@ jobs:
 
     - name: Run RAG pipeline tests
       env:
-        ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         CHROMA_PERSIST_DIR: ./data/vectors
         APP_ENV: testing
         LOG_LEVEL: INFO
@@ -57,7 +55,6 @@ jobs:
     
     - name: Run guardrails tests
       env:
-        ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         APP_ENV: testing
       run: |
         export PYTHONPATH=$PWD
