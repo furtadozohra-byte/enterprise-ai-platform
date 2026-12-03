@@ -1,0 +1,39 @@
+name: Evaluation (DeepEval, Gemini judge)
+
+# Runs only when started by hand, so it never spends anything on its own.
+# Uses Gemini's free tier for both the answers and the judge: GEMINI_API_KEY secret, no billing account.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Load the sample document into the knowledge base
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          CHROMA_PERSIST_DIR: ./data/vectors
+        run: python3 src/rag/pipeline.py
+      - name: Answer and score every case with DeepEval
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          CHROMA_PERSIST_DIR: ./data/vectors
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LLM_MODEL: gemini/gemini-2.5-flash
+          JUDGE_MODEL: gemini-2.5-flash
+          DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+        run: python3 src/evaluation/evaluator.py | tee evaluation.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluation
+          path: evaluation.txt
