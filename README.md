@@ -4,7 +4,7 @@ A working, tested, vendor-agnostic agentic AI platform demonstrating an enterpri
 
 ![Enterprise AI Platform architecture](docs/architecture.png)
 
-_The diagram is the original design sketch. Where it differs from the text below (MCP SDK version, DeepEval scoring, depth of tracing, compliance checks), the text describes what the code does today._
+_Diagram updated 3 Dec 2026 to match the code. Its source is docs/source/architecture.html._
 
 ## Architecture
 Companion builds, built separately: **Project Riverbank** (19-agent M&A governance, Azure AI Foundry) and **Delivery Operating Model** (9-agent M&A delivery, Azure AI Foundry). Total across three builds: **32 unique agents** (19 + 9 + 5, with one agent shared between Riverbank and the Delivery Operating Model).
