@@ -1,8 +1,8 @@
-# Enterprise AI Platform
+# M&A AI Governance Platform
 
-A working, tested, vendor-agnostic agentic AI platform demonstrating an enterprise AI stack. Built to show end-to-end capability across orchestration, RAG, MCP, observability, evaluation, and CI/CD.
+A working, tested, vendor-agnostic agentic AI platform for M&A governance, built on an enterprise AI stack. Built to show end-to-end capability across orchestration, RAG, MCP, observability, evaluation, and CI/CD.
 
-![Enterprise AI Platform architecture](docs/architecture.png)
+![M&A AI Governance Platform architecture](docs/architecture.png)
 
 _Diagram updated 3 Dec 2026 to match the code. Its source is docs/source/architecture.html._
 
