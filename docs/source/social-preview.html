@@ -1,28 +1,37 @@
 <!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><style>
-@font-face{font-family:"Arch";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
-:root{--navy:#0E1A2B;--paper:#EEF1F5;--muted:#9AA6B6;--silver:#C3CBD6;--line:#2A3A55}
+@font-face{font-family:"SS4";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2") format("woff2");font-weight:200 900}
+:root{--ground:#0B1F3A;--paper:#F2EFE8;--muted:#A3AEBF;--teal:#4FD1C5;--gold:#C9A45C;--line:#2A3A55}
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:1280px;height:640px;background:var(--navy);color:var(--paper);font-family:"DM Sans",sans-serif;overflow:hidden}
-.wrap{padding:76px 84px;height:100%;position:relative}
-.tag{font-size:19px;color:var(--silver);letter-spacing:.02em}
-h1{font-family:"Arch",sans-serif;font-weight:600;font-size:60px;line-height:1.08;letter-spacing:-.02em;margin-top:22px;max-width:900px}
-.rule{width:96px;height:2px;background:var(--silver);margin:30px 0 26px}
-.sub{font-size:23px;color:var(--muted);line-height:1.45;max-width:900px}
-.facts{position:absolute;left:84px;right:84px;bottom:112px;display:flex;gap:56px;border-top:1px solid var(--line);padding-top:22px}
-.facts div{font-size:17px;color:var(--muted)}
-.facts b{display:block;font-family:"Arch",sans-serif;font-weight:600;font-size:26px;color:var(--paper);margin-bottom:2px}
-.foot{position:absolute;left:84px;right:84px;bottom:52px;display:flex;justify-content:space-between;align-items:baseline;font-size:17px;color:var(--muted)}
-.foot .name{font-family:"Arch",sans-serif;font-weight:500;font-size:22px;color:var(--paper);letter-spacing:.01em}
-</style></head><body><div class="wrap">
-<div class="tag">Open source · M&amp;A AI governance</div>
-<h1>Governed AI agents for M&amp;A</h1>
-<div class="rule"></div>
-<div class="sub">Works on more than one vendor's model. Unsafe requests are blocked, every step is recorded, and high-risk calls stop for a person.</div>
-<div class="facts">
-  <div><b>5 agents</b>one LangGraph workflow</div>
-  <div><b>Human sign-off</b>on high-risk calls</div>
-  <div><b>13 tests</b>passing in CI</div>
-  <div><b>US$0.05</b>build API spend</div>
+body{width:1280px;height:640px;background:var(--ground);color:var(--paper);font-family:"DM Sans",sans-serif;overflow:hidden;position:relative}
+svg{position:absolute;left:0;top:0}
+.words{position:absolute;left:84px;top:150px;width:640px}
+.bar{width:40px;height:3px;background:var(--teal);margin-bottom:22px}
+.tag{font-size:16px;font-weight:600;letter-spacing:.16em;color:var(--teal)}
+h1{font-family:"SS4",serif;font-weight:500;font-size:58px;line-height:1.08;letter-spacing:-.012em;margin-top:18px}
+.stats{margin-top:26px;font-size:21px;font-weight:600;color:var(--paper);display:flex;align-items:center;gap:16px}
+.stats i{width:2px;height:22px;background:var(--teal);display:inline-block}
+.stats .h{color:var(--gold)}
+.by{margin-top:24px;font-size:18px;color:var(--muted)}
+.foot{position:absolute;left:84px;bottom:46px;font-size:15px;color:#7F8CA1}
+</style></head><body>
+<svg width="1280" height="640" viewBox="0 0 1280 640" aria-hidden="true">
+  <defs>
+    <clipPath id="lens"><circle cx="1150" cy="320" r="230"/></clipPath>
+    <pattern id="pin" width="11" height="640" patternUnits="userSpaceOnUse"><line x1="5.5" y1="0" x2="5.5" y2="640" stroke="#4FD1C5" stroke-opacity=".42" stroke-width="1"/></pattern>
+  </defs>
+  <circle cx="930" cy="320" r="230" fill="url(#pin)" clip-path="url(#lens)"/>
+  <circle cx="930" cy="320" r="230" fill="none" stroke="#4FD1C5" stroke-opacity=".85" stroke-width="1.2"/>
+  <circle cx="1150" cy="320" r="230" fill="none" stroke="#4FD1C5" stroke-opacity=".85" stroke-width="1.2"/>
+  <circle cx="930" cy="320" r="290" fill="none" stroke="#4FD1C5" stroke-opacity=".18" stroke-width="1"/>
+  <circle cx="1150" cy="320" r="290" fill="none" stroke="#4FD1C5" stroke-opacity=".18" stroke-width="1"/>
+  <circle cx="1040" cy="118" r="9" fill="#4FD1C5"/>
+</svg>
+<div class="words">
+  <div class="bar"></div>
+  <div class="tag">WORKING · TESTED · VENDOR-AGNOSTIC</div>
+  <h1>Governed AI agents<br>for M&amp;A</h1>
+  <div class="stats"><span>5 agents</span><i></i><span class="h">Human sign-off</span><i></i><span>13 tests in CI</span></div>
+  <div class="by">Zohra Furtado · AI Strategy Lead &amp; AI Solution Architect</div>
 </div>
-<div class="foot"><span>github.com/furtadozohra-byte/enterprise-ai-platform</span><span class="name">Zohra Furtado</span></div>
-</div></body></html>
+<div class="foot">Open source on GitHub: enterprise-ai-platform</div>
+</body></html>
