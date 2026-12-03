@@ -7,6 +7,5 @@ services:
       - .env
     volumes:
       - ./data:/app/data
-    ports:
-      - "8000:8000"
-    restart: unless-stopped
+    # One run, then stop: the workflow makes paid model calls, so it must never restart itself.
+    restart: "no"

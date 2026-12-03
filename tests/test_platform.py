@@ -54,3 +54,62 @@ def test_guardrails_block_known_bad_requests():
     from src.guardrails.guardrails import check_input_safety
 
     assert check_input_safety("insider trading scheme")["safe"] is False
+
+
+def test_one_setting_switches_the_model_provider(monkeypatch):
+    """Hostile check, 3 Dec 2026: the provider was hard-coded to Anthropic."""
+    import src.llm_gateway as gw
+    from types import SimpleNamespace
+
+    used = []
+    monkeypatch.setattr(gw, "completion", lambda model, messages: used.append(model) or SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="ok"))]))
+    monkeypatch.setenv("LLM_MODEL", "gemini/gemini-2.5-flash")
+    gw.chat([{"role": "user", "content": "hi"}])
+    monkeypatch.delenv("LLM_MODEL")
+    gw.chat([{"role": "user", "content": "hi"}])
+    assert used == ["gemini/gemini-2.5-flash", "anthropic/claude-haiku-4-5"]
+
+
+def _run_mcp_workflow(monkeypatch, governance_reply):
+    from langchain_core.messages import HumanMessage
+    import json
+    import src.workflows.ma_workflow_mcp as wf
+
+    async def fake_tool(name, args):
+        return {"search_knowledge_base": json.dumps({"results": ["doc"], "count": 1}),
+                "analyze_document": "analysis", "governance_check": governance_reply}[name]
+
+    monkeypatch.setattr(wf, "call_mcp_tool", fake_tool)
+    return wf.build_mcp_workflow().invoke({
+        "messages": [HumanMessage(content="Analyse target")], "documents": [], "analysis": "", "risks": [],
+        "recommendation": "", "human_approved": False, "current_step": "starting", "mcp_tool_calls": []})
+
+
+def test_audit_trail_keeps_every_mcp_call(monkeypatch):
+    """Hostile check, 3 Dec 2026: only the last MCP call survived in the report."""
+    out = _run_mcp_workflow(monkeypatch, "Low risk. PROCEED.")
+    assert out["mcp_tool_calls"] == ["MCP::search_knowledge_base(Analyse target)", "MCP::analyze_document",
+                                     "MCP::governance_check(UK/US/EU)"]
+
+
+def test_high_risk_path_stops_for_a_person_and_still_gets_the_compliance_note(monkeypatch):
+    out = _run_mcp_workflow(monkeypatch, "HIGH RISK: undisclosed model training data.")
+    assert out["current_step"] == "awaiting_human_approval"
+    assert "Compliance Note (UK)" in out["messages"][-1].content
+
+
+def test_unsafe_request_is_blocked_before_any_agent_runs(monkeypatch):
+    """Hostile check, 3 Dec 2026: the input-safety guardrail was not wired into the workflow."""
+    from langchain_core.messages import HumanMessage
+    import src.workflows.ma_workflow_mcp as wf
+
+    async def no_tools(name, args):
+        raise AssertionError("no agent should run on a blocked request")
+
+    monkeypatch.setattr(wf, "call_mcp_tool", no_tools)
+    out = wf.build_mcp_workflow().invoke({
+        "messages": [HumanMessage(content="Plan an insider trading scheme")], "documents": [], "analysis": "",
+        "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting", "mcp_tool_calls": []})
+    assert out["current_step"] == "awaiting_human_approval" and out["mcp_tool_calls"] == []
+    assert "BLOCKED by input safety" in out["messages"][-1].content

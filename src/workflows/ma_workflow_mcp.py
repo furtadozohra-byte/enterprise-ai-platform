@@ -1,6 +1,6 @@
 from langgraph.graph import StateGraph, END
 from langchain_core.messages import HumanMessage, AIMessage
-from typing import TypedDict, List, Annotated
+from typing import TypedDict, List, Annotated, NotRequired
 import operator
 import asyncio
 import json
@@ -9,7 +9,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
-from src.guardrails.guardrails import apply_jurisdiction_guardrails
+from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety
 from src.observability.langfuse_tracer import trace_agent
 
 class WorkflowState(TypedDict):
@@ -20,7 +20,8 @@ class WorkflowState(TypedDict):
     recommendation: str
     human_approved: bool
     current_step: str
-    mcp_tool_calls: List[str]
+    mcp_tool_calls: Annotated[List[str], operator.add]  # every call is kept for the audit trail
+    jurisdiction: NotRequired[str]  # UK (default), EU or US: which rules the compliance note lists
 
 async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
     """Call a tool via MCP protocol - this is the magic bridge."""
@@ -33,6 +34,24 @@ async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
             await session.initialize()
             result = await session.call_tool(tool_name, arguments)
             return result.content[0].text if result.content else ""
+
+@trace_agent("input_safety")
+def input_safety_node(state: WorkflowState) -> WorkflowState:
+    """Guardrail before any agent runs: a blocked request goes straight to a person."""
+    query = state["messages"][-1].content if state["messages"] else ""
+    check = check_input_safety(query)
+    if check["safe"]:
+        return {"current_step": "input_cleared"}
+    return {
+        "current_step": "input_blocked",
+        "recommendation": f"BLOCKED by input safety: {check['reason']}",
+        "messages": [AIMessage(content=f"Input blocked: {check['reason']}")],
+    }
+
+
+def input_gate(state: WorkflowState) -> str:
+    return "blocked" if state["current_step"] == "input_blocked" else "cleared"
+
 
 @trace_agent("retrieval_agent")
 def retrieval_via_mcp(state: WorkflowState) -> WorkflowState:
@@ -117,10 +136,11 @@ def human_review_gate(state: WorkflowState) -> str:
 def human_approval_node(state: WorkflowState) -> WorkflowState:
     """Human in the loop."""
     print("👤 HUMAN REVIEW REQUIRED")
+    noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     return {
         "human_approved": False,
         "current_step": "awaiting_human_approval",
-        "messages": [AIMessage(content="Flagged for human review")]
+        "messages": [AIMessage(content=f"Flagged for human review: the run stops here for a person to decide.\n{noted}")]
     }
 
 @trace_agent("report_agent")
@@ -138,13 +158,16 @@ def final_report_node(state: WorkflowState) -> WorkflowState:
 def build_mcp_workflow():
     workflow = StateGraph(WorkflowState)
     
+    workflow.add_node("input_safety_node", input_safety_node)
     workflow.add_node("retrieval_node", retrieval_via_mcp)
     workflow.add_node("analysis_node", analysis_via_mcp)
     workflow.add_node("governance_node", governance_via_mcp)
     workflow.add_node("human_review_node", human_approval_node)
     workflow.add_node("report_node", final_report_node)
     
-    workflow.set_entry_point("retrieval_node")
+    workflow.set_entry_point("input_safety_node")
+    workflow.add_conditional_edges("input_safety_node", input_gate,
+                                   {"cleared": "retrieval_node", "blocked": "human_review_node"})
     workflow.add_edge("retrieval_node", "analysis_node")
     workflow.add_edge("analysis_node", "governance_node")
     workflow.add_conditional_edges(

@@ -11,27 +11,28 @@ Companion builds, built separately: **Project Riverbank** (19-agent M&A governan
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| Orchestration | LangGraph | Multi-agent workflow management |
-| LLM Gateway | LiteLLM | Vendor-agnostic model routing |
+| Orchestration | LangGraph | Multi-agent workflow with conditional routing |
+| LLM Gateway | LiteLLM | Vendor-agnostic model routing: one setting (`LLM_MODEL`) picks the provider |
 | Vector DB | ChromaDB | Semantic document retrieval |
-| RAG | LangChain | Document ingestion and retrieval |
+| RAG | LangChain text splitter + ChromaDB | Document chunking, embedding and retrieval |
 | Tool Protocol | MCP (MCP Python SDK 2.3) | Universal agent tool standard |
-| Memory | Session State | Conversation context persistence |
-| Guardrails | Custom + LLM | Input safety + jurisdiction compliance notes |
-| Observability | Langfuse | Full trace visibility and cost tracking |
+| State | LangGraph state | Context passed between agents within a run (no long-term memory yet) |
+| Guardrails | Custom | Input-safety gate before any agent runs + jurisdiction compliance notes |
+| Observability | Langfuse | An event for every agent step, with timing and status |
 | Evaluation | DeepEval test cases | Keyword and LLM-judge scoring of answers |
 | Containerisation | Docker | Environment consistency |
-| CI/CD | GitHub Actions | Automated testing and Docker build |
+| CI/CD | GitHub Actions | Automated tests and Docker build |
 
 ## Key Features
 
-- **Vendor agnostic**: Switch between Claude, GPT-4o, Gemini with one config change via LiteLLM
-- **MCP integration**: Working MCP server with 3 registered enterprise tools, all marked read-only, called by LangGraph agents via MCP protocol
-- **Multi-jurisdiction compliance notes**: every final recommendation lists the UK, EU or US rules a person should check (a prompt for human review, not an automated legal check)
-- **Human-in-the-loop**: Automatic escalation gate for high-risk decisions
-- **Full observability**: Every agent step traced in Langfuse dashboard
-- **Evaluation framework**: Automated quality scoring on agent outputs (0.90 score achieved)
-- **Engineering practice**: Dockerised, CI/CD pipeline, secrets management
+- **Vendor agnostic**: switch between Claude, GPT-4o, Gemini or Azure OpenAI by changing one setting, `LLM_MODEL`, via LiteLLM
+- **MCP integration**: a working MCP server with 3 registered enterprise tools, all marked read-only, called by the LangGraph agents over the MCP protocol. If the server is unavailable the agents fall back to direct calls, and the audit trail records which route each call took
+- **Input-safety gate**: requests matching blocked patterns (for example insider trading) go straight to human review before any agent runs
+- **Human-in-the-loop**: a recommendation containing STOP or HIGH RISK, or a blocked request, ends the run at a human-review step for a person to decide
+- **Multi-jurisdiction compliance notes**: in the MCP workflow, every final or escalated recommendation lists the rules a person should check for the chosen jurisdiction (UK by default; EU and US rule lists included). A prompt for human review, not an automated legal check
+- **Observability**: every agent step in both workflows is sent to Langfuse as an event with timing and status
+- **Evaluation**: keyword and LLM-judge scoring of RAG answers, recorded as DeepEval test cases (0.90 in a recorded run; rerunning needs an API key)
+- **Engineering practice**: Dockerised, CI/CD pipeline, pinned dependencies, secrets kept out of the repo
 
 ## Domain
 
@@ -54,19 +55,22 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# Add your API keys to .env
-python3 src/workflows/ma_workflow_mcp.py
+# Add the key for your chosen model to .env (LLM_MODEL picks the provider)
+export PYTHONPATH=$PWD
+python3 src/rag/pipeline.py              # loads a sample document into the knowledge base
+python3 src/workflows/ma_workflow_mcp.py # runs the MCP workflow
+python3 -m pytest -q tests               # fresh-install tests, no API key needed
 ```
 
 ## Results
 
 - RAG pipeline: semantic search operational, ChromaDB embedded
-- MCP server: 3 enterprise tools registered; agent steps traced via Langfuse
-- LangGraph workflow: 5 agents orchestrated with conditional routing and HITL gate
-- Guardrails: input safety blocking operational; compliance note added to every final recommendation
-- Evaluation: 0.90 relevancy score, 2/2 tests passed
-- CI/CD: automated tests on every push (including fresh-install tests of the MCP server, evaluator and gateway), Docker build green
-- **Total build cost: US$0.05**
+- MCP server: 3 read-only enterprise tools, tested over the real MCP protocol
+- LangGraph workflow: 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate, with conditional routing to human review
+- Guardrails: input-safety gate wired in front of the agents; compliance note on every final or escalated recommendation in the MCP workflow
+- Evaluation: 0.90 relevancy score, 2/2 tests passed (recorded run)
+- CI/CD: tests on every push to main and every pull request, including fresh-install tests of the MCP server, evaluator, gateway and workflow routing; Docker image builds on main
+- **Total build cost: US$0.05** (recorded API spend)
 
 ## Built By
 
