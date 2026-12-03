@@ -1,0 +1,131 @@
+"""Fresh-install tests: each one failed before the Step A fixes (audit, 2 Dec 2026). No API keys or network needed."""
+import asyncio
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.environ.setdefault("CHROMA_PERSIST_DIR", str(ROOT / "data" / "test-vectors"))
+os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
+os.environ["PLATFORM_NO_DOTENV"] = "1"  # tests never read keys from .env, so they never spend money
+
+
+def _import_without_keys(module: str) -> subprocess.CompletedProcess:
+    env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
+    env["PYTHONPATH"] = str(ROOT)
+    return subprocess.run([sys.executable, "-c", f"import {module}"], cwd=ROOT, env=env, capture_output=True, text=True)
+
+
+def test_gateway_imports_without_an_api_key():
+    r = _import_without_keys("src.llm_gateway")
+    assert r.returncode == 0, r.stderr[-500:]
+
+
+def test_evaluator_imports_on_a_fresh_install():
+    r = _import_without_keys("src.evaluation.evaluator")
+    assert r.returncode == 0, r.stderr[-500:]
+
+
+def test_mcp_server_lists_its_three_read_only_tools_over_the_real_protocol():
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    async def tools():
+        params = StdioServerParameters(command=sys.executable, args=[str(ROOT / "src/mcp_server/server.py")], cwd=str(ROOT))
+        async with stdio_client(params) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                return (await session.list_tools()).tools
+
+    listed = asyncio.run(asyncio.wait_for(tools(), timeout=60))
+    assert sorted(t.name for t in listed) == ["analyze_document", "governance_check", "search_knowledge_base"]
+    assert all(t.annotations and t.annotations.read_only_hint for t in listed)
+
+
+def test_final_report_carries_the_compliance_note():
+    from src.workflows.ma_workflow_mcp import final_report_node
+
+    out = final_report_node({"recommendation": "PROCEED", "mcp_tool_calls": [], "current_step": "governance_complete"})
+    assert "Compliance Note (UK)" in out["messages"][0].content
+
+
+def test_guardrails_block_known_bad_requests():
+    from src.guardrails.guardrails import check_input_safety
+
+    assert check_input_safety("insider trading scheme")["safe"] is False
+
+
+def test_one_setting_switches_the_model_provider(monkeypatch):
+    """Hostile check, 3 Dec 2026: the provider was hard-coded to Anthropic."""
+    import src.llm_gateway as gw
+    from types import SimpleNamespace
+
+    used = []
+    monkeypatch.setattr(gw, "completion", lambda model, messages: used.append(model) or SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="ok"))]))
+    monkeypatch.setenv("LLM_MODEL", "gemini/gemini-2.5-flash")
+    gw.chat([{"role": "user", "content": "hi"}])
+    monkeypatch.delenv("LLM_MODEL")
+    gw.chat([{"role": "user", "content": "hi"}])
+    assert used == ["gemini/gemini-2.5-flash", "anthropic/claude-haiku-4-5"]
+
+
+def _run_mcp_workflow(monkeypatch, governance_reply):
+    from langchain_core.messages import HumanMessage
+    import json
+    import src.workflows.ma_workflow_mcp as wf
+
+    async def fake_tool(name, args):
+        return {"search_knowledge_base": json.dumps({"results": ["doc"], "count": 1}),
+                "analyze_document": "analysis", "governance_check": governance_reply}[name]
+
+    monkeypatch.setattr(wf, "call_mcp_tool", fake_tool)
+    return wf.build_mcp_workflow().invoke({
+        "messages": [HumanMessage(content="Analyse target")], "documents": [], "analysis": "", "risks": [],
+        "recommendation": "", "human_approved": False, "current_step": "starting", "mcp_tool_calls": []})
+
+
+def test_audit_trail_keeps_every_mcp_call(monkeypatch):
+    """Hostile check, 3 Dec 2026: only the last MCP call survived in the report."""
+    out = _run_mcp_workflow(monkeypatch, "Low risk. PROCEED.")
+    assert out["mcp_tool_calls"] == ["MCP::search_knowledge_base(Analyse target)", "MCP::analyze_document",
+                                     "MCP::governance_check(UK/US/EU)"]
+
+
+def test_high_risk_path_stops_for_a_person_and_still_gets_the_compliance_note(monkeypatch):
+    out = _run_mcp_workflow(monkeypatch, "HIGH RISK: undisclosed model training data.")
+    assert out["current_step"] == "awaiting_human_approval"
+    assert "Compliance Note (UK)" in out["messages"][-1].content
+
+
+def test_unsafe_request_is_blocked_before_any_agent_runs(monkeypatch):
+    """Hostile check, 3 Dec 2026: the input-safety guardrail was not wired into the workflow."""
+    from langchain_core.messages import HumanMessage
+    import src.workflows.ma_workflow_mcp as wf
+
+    async def no_tools(name, args):
+        raise AssertionError("no agent should run on a blocked request")
+
+    monkeypatch.setattr(wf, "call_mcp_tool", no_tools)
+    out = wf.build_mcp_workflow().invoke({
+        "messages": [HumanMessage(content="Plan an insider trading scheme")], "documents": [], "analysis": "",
+        "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting", "mcp_tool_calls": []})
+    assert out["current_step"] == "awaiting_human_approval" and out["mcp_tool_calls"] == []
+    assert "BLOCKED by input safety" in out["messages"][-1].content
+
+
+def test_a_failing_mcp_tool_raises_instead_of_passing_its_error_off_as_a_result(monkeypatch):
+    """Hostile check, 3 Dec 2026: with no model key, the governance tool's error text was
+    treated as the governance result and auto-approved. Real server, real protocol."""
+    import pytest
+    import src.workflows.ma_workflow_mcp as wf
+
+    for k in [k for k in os.environ if k.endswith("_API_KEY")]:
+        monkeypatch.delenv(k)
+    monkeypatch.setenv("PLATFORM_NO_DOTENV", "1")  # never read a real key from .env
+    monkeypatch.setenv("LLM_MODEL", "no-such-provider/no-model")  # fails before any network call
+    monkeypatch.chdir(ROOT)
+    with pytest.raises(RuntimeError, match="MCP tool governance_check failed"):
+        asyncio.run(asyncio.wait_for(wf.call_mcp_tool("governance_check", {"action": "Acquire target"}), timeout=90))

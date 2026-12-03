@@ -4,6 +4,7 @@ from typing import TypedDict, List, Annotated
 import operator
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
+from src.observability.langfuse_tracer import trace_agent
 
 class WorkflowState(TypedDict):
     messages: Annotated[List, operator.add]
@@ -14,6 +15,7 @@ class WorkflowState(TypedDict):
     human_approved: bool
     current_step: str
 
+@trace_agent("document_retrieval_agent")
 def document_retrieval_agent(state: WorkflowState) -> WorkflowState:
     """Agent 1: Retrieve relevant documents from knowledge base."""
     print("🔍 Document Retrieval Agent running...")
@@ -25,6 +27,7 @@ def document_retrieval_agent(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content=f"Retrieved {len(docs)} relevant documents")]
     }
 
+@trace_agent("analysis_agent")
 def analysis_agent(state: WorkflowState) -> WorkflowState:
     """Agent 2: Analyse documents for key insights."""
     print("📊 Analysis Agent running...")
@@ -39,6 +42,7 @@ def analysis_agent(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Analysis complete")]
     }
 
+@trace_agent("risk_assessment_agent")
 def risk_assessment_agent(state: WorkflowState) -> WorkflowState:
     """Agent 3: Identify and score risks."""
     print("⚠️  Risk Assessment Agent running...")
@@ -53,6 +57,7 @@ def risk_assessment_agent(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content=f"Identified {len(risks)} risks")]
     }
 
+@trace_agent("governance_agent")
 def governance_agent(state: WorkflowState) -> WorkflowState:
     """Agent 4: Apply governance framework and generate recommendation."""
     print("🏛️  Governance Agent running...")
@@ -74,6 +79,7 @@ def human_review_gate(state: WorkflowState) -> str:
         return "requires_human"
     return "auto_approve"
 
+@trace_agent("human_approval_node")
 def human_approval_node(state: WorkflowState) -> WorkflowState:
     """Human in the loop checkpoint."""
     print("👤 HUMAN REVIEW REQUIRED - High risk transaction flagged")
@@ -83,6 +89,7 @@ def human_approval_node(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Transaction flagged for human review")]
     }
 
+@trace_agent("final_report_agent")
 def final_report_agent(state: WorkflowState) -> WorkflowState:
     """Agent 5: Generate final report."""
     print("📋 Final Report Agent running...")

@@ -1,34 +1,40 @@
+# Exact versions, tested together on a fresh install (3 Dec 2026). Upgrade on purpose, then rerun the tests.
 # Orchestration
-langgraph>=0.2.0
-langchain>=0.3.0
-langchain-community>=0.3.0
-langchain-openai>=0.2.0
+langgraph==1.2.25
+langchain==1.5.2
+langchain-community==0.4.2
+langchain-openai==1.8.5
 
 # LLM Gateway (vendor agnostic)
-litellm>=1.50.0
+litellm==1.112.1
+
+# RAG text splitting and messages (imported directly)
+langchain-text-splitters==1.2.0
+langchain-core==1.8.5
 
 # Vector Database
-chromadb>=0.5.0
+chromadb==1.5.9
 
 # MCP
-mcp>=1.0.0
+mcp==2.3.0
 
 # Observability
-langfuse>=2.0.0
+langfuse==5.3.0
 
-# Evaluation
-deepeval>=1.0.0
+# Evaluation (sentry-sdk 3 breaks deepeval's import, so it stays on 2.x)
+deepeval==2.9.3
+sentry-sdk==2.77.0
 
 # API & Server
-fastapi>=0.115.0
-uvicorn>=0.32.0
+fastapi==0.165.1
+uvicorn==0.55.0
 
 # Data & Utils
-python-dotenv>=1.0.0
-pydantic>=2.0.0
-sqlalchemy>=2.0.0
-aiohttp>=3.10.0
+python-dotenv==1.2.4
+pydantic==2.14.4
+sqlalchemy==2.1.9
+aiohttp==3.14.5
 
 # Testing
-pytest>=8.0.0
-pytest-asyncio>=0.24.0
+pytest==9.2.0
+pytest-asyncio==1.5.0

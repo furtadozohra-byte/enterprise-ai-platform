@@ -34,3 +34,7 @@ logs/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Test vector store
+data/test-vectors/
+.deepeval/
