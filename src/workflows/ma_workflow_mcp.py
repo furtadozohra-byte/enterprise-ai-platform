@@ -4,10 +4,13 @@ from typing import TypedDict, List, Annotated
 import operator
 import asyncio
 import json
+import sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
+from src.guardrails.guardrails import apply_jurisdiction_guardrails
+from src.observability.langfuse_tracer import trace_agent
 
 class WorkflowState(TypedDict):
     messages: Annotated[List, operator.add]
@@ -22,7 +25,7 @@ class WorkflowState(TypedDict):
 async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
     """Call a tool via MCP protocol - this is the magic bridge."""
     server_params = StdioServerParameters(
-        command="python3",
+        command=sys.executable,  # the same Python and packages as the workflow
         args=["src/mcp_server/server.py"]
     )
     async with stdio_client(server_params) as (read, write):
@@ -31,6 +34,7 @@ async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
             result = await session.call_tool(tool_name, arguments)
             return result.content[0].text if result.content else ""
 
+@trace_agent("retrieval_agent")
 def retrieval_via_mcp(state: WorkflowState) -> WorkflowState:
     """Agent 1: Retrieve docs via MCP tool call."""
     print("🔍 Document Retrieval Agent (via MCP)...")
@@ -52,6 +56,7 @@ def retrieval_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content=f"Retrieved {len(docs)} docs via MCP")]
     }
 
+@trace_agent("analysis_agent")
 def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
     """Agent 2: Analyse via MCP tool call."""
     print("📊 Analysis Agent (via MCP)...")
@@ -75,6 +80,7 @@ def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Analysis complete via MCP")]
     }
 
+@trace_agent("governance_agent")
 def governance_via_mcp(state: WorkflowState) -> WorkflowState:
     """Agent 3: Governance check via MCP tool call."""
     print("🏛️  Governance Agent (via MCP)...")
@@ -107,6 +113,7 @@ def human_review_gate(state: WorkflowState) -> str:
         return "requires_human"
     return "auto_approve"
 
+@trace_agent("human_review")
 def human_approval_node(state: WorkflowState) -> WorkflowState:
     """Human in the loop."""
     print("👤 HUMAN REVIEW REQUIRED")
@@ -116,13 +123,16 @@ def human_approval_node(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Flagged for human review")]
     }
 
+@trace_agent("report_agent")
 def final_report_node(state: WorkflowState) -> WorkflowState:
     """Final report with MCP audit trail."""
     print("📋 Final Report Agent running...")
     mcp_calls = "\n".join(state.get("mcp_tool_calls", []))
+    # Every final recommendation carries a note of the rules a person should check (UK by default).
+    noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     return {
         "current_step": "complete",
-        "messages": [AIMessage(content=f"REPORT COMPLETE\nMCP Tools Called:\n{mcp_calls}\n\nRecommendation:\n{state['recommendation'][:300]}")]
+        "messages": [AIMessage(content=f"REPORT COMPLETE\nMCP Tools Called:\n{mcp_calls}\n\nRecommendation:\n{noted}")]
     }
 
 def build_mcp_workflow():

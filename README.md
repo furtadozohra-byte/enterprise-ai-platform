@@ -15,19 +15,19 @@ Companion builds, built separately: **Project Riverbank** (19-agent M&A governan
 | LLM Gateway | LiteLLM | Vendor-agnostic model routing |
 | Vector DB | ChromaDB | Semantic document retrieval |
 | RAG | LangChain | Document ingestion and retrieval |
-| Tool Protocol | MCP (Anthropic MCP SDK v1.28) | Universal agent tool standard |
+| Tool Protocol | MCP (MCP Python SDK 2.3) | Universal agent tool standard |
 | Memory | Session State | Conversation context persistence |
-| Guardrails | Custom + LLM | Input safety + jurisdiction compliance |
+| Guardrails | Custom + LLM | Input safety + jurisdiction compliance notes |
 | Observability | Langfuse | Full trace visibility and cost tracking |
-| Evaluation | DeepEval | Agent output quality scoring |
+| Evaluation | DeepEval test cases | Keyword and LLM-judge scoring of answers |
 | Containerisation | Docker | Environment consistency |
 | CI/CD | GitHub Actions | Automated testing and Docker build |
 
 ## Key Features
 
 - **Vendor agnostic**: Switch between Claude, GPT-4o, Gemini with one config change via LiteLLM
-- **MCP integration**: Working MCP server with 3 registered enterprise tools called by LangGraph agents via MCP protocol
-- **Multi-jurisdiction guardrails**: UK, EU, US compliance rules applied automatically on every output
+- **MCP integration**: Working MCP server with 3 registered enterprise tools, all marked read-only, called by LangGraph agents via MCP protocol
+- **Multi-jurisdiction compliance notes**: every final recommendation lists the UK, EU or US rules a person should check (a prompt for human review, not an automated legal check)
 - **Human-in-the-loop**: Automatic escalation gate for high-risk decisions
 - **Full observability**: Every agent step traced in Langfuse dashboard
 - **Evaluation framework**: Automated quality scoring on agent outputs (0.90 score achieved)
@@ -61,11 +61,11 @@ python3 src/workflows/ma_workflow_mcp.py
 ## Results
 
 - RAG pipeline: semantic search operational, ChromaDB embedded
-- MCP server: 3 enterprise tools registered, tool calls traced via Langfuse
+- MCP server: 3 enterprise tools registered; agent steps traced via Langfuse
 - LangGraph workflow: 5 agents orchestrated with conditional routing and HITL gate
-- Guardrails: input safety blocking operational, jurisdiction compliance active
+- Guardrails: input safety blocking operational; compliance note added to every final recommendation
 - Evaluation: 0.90 relevancy score, 2/2 tests passed
-- CI/CD: automated test pipeline on every push, Docker build green
+- CI/CD: automated tests on every push (including fresh-install tests of the MCP server, evaluator and gateway), Docker build green
 - **Total build cost: US$0.05**
 
 ## Built By

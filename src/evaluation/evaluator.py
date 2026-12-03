@@ -1,4 +1,10 @@
-from deepeval.test_case import LLMTestCase
+import os
+
+# DeepEval telemetry off: it sends usage data, and its error-reporting setup crashed
+# on a fresh install (sentry-sdk 3 removed an option it passes).
+os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
+
+from deepeval.test_case import LLMTestCase  # noqa: E402
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
 
@@ -42,6 +48,7 @@ def run_evaluation():
         
         final_score = (score + llm_score) / 2
         results.append({
+            "test_case": LLMTestCase(input=tc["query"], actual_output=response, retrieval_context=context),
             "query": tc["query"],
             "keyword_score": score,
             "llm_score": llm_score,

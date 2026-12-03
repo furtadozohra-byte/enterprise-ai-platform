@@ -37,6 +37,14 @@ jobs:
         python3 -c "from src.config import ANTHROPIC_API_KEY; print('Config OK')"
         python3 -c "import langchain; import chromadb; import langgraph; import mcp; print('Dependencies OK')"
     
+    - name: Run fresh-install tests (no API keys needed)
+      env:
+        CHROMA_PERSIST_DIR: ./data/test-vectors
+        DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+      run: |
+        export PYTHONPATH=$PWD
+        python3 -m pytest -q tests
+
     - name: Run RAG pipeline tests
       env:
         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

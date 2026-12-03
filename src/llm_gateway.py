@@ -2,7 +2,8 @@ from litellm import completion
 from src.config import ANTHROPIC_API_KEY
 import os
 
-os.environ["ANTHROPIC_API_KEY"] = ANTHROPIC_API_KEY
+if ANTHROPIC_API_KEY:  # a fresh install without a key must still import
+    os.environ.setdefault("ANTHROPIC_API_KEY", ANTHROPIC_API_KEY)
 
 def chat(messages: list, model: str = "claude-haiku-4-5") -> str:
     """
