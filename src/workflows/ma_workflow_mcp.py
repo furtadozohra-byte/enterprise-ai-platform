@@ -4,6 +4,7 @@ from typing import TypedDict, List, Annotated, NotRequired
 import operator
 import asyncio
 import json
+import os
 import sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -24,16 +25,21 @@ class WorkflowState(TypedDict):
     jurisdiction: NotRequired[str]  # UK (default), EU or US: which rules the compliance note lists
 
 async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
-    """Call a tool via MCP protocol - this is the magic bridge."""
+    """Call a tool via the MCP protocol. A tool error raises, so the caller falls back
+    and the audit trail shows the fallback; an error message is never used as a result."""
     server_params = StdioServerParameters(
         command=sys.executable,  # the same Python and packages as the workflow
-        args=["src/mcp_server/server.py"]
+        args=["src/mcp_server/server.py"],
+        env=dict(os.environ),  # the server needs the same model setting and keys
     )
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             result = await session.call_tool(tool_name, arguments)
-            return result.content[0].text if result.content else ""
+    text = result.content[0].text if result.content else ""
+    if result.is_error:  # raised outside the session, so callers see a plain error
+        raise RuntimeError(f"MCP tool {tool_name} failed: {text[:200]}")
+    return text
 
 @trace_agent("input_safety")
 def input_safety_node(state: WorkflowState) -> WorkflowState:

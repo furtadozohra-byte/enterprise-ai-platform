@@ -113,3 +113,17 @@ def test_unsafe_request_is_blocked_before_any_agent_runs(monkeypatch):
         "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting", "mcp_tool_calls": []})
     assert out["current_step"] == "awaiting_human_approval" and out["mcp_tool_calls"] == []
     assert "BLOCKED by input safety" in out["messages"][-1].content
+
+
+def test_a_failing_mcp_tool_raises_instead_of_passing_its_error_off_as_a_result(monkeypatch):
+    """Hostile check, 3 Dec 2026: with no model key, the governance tool's error text was
+    treated as the governance result and auto-approved. Real server, real protocol."""
+    import pytest
+    import src.workflows.ma_workflow_mcp as wf
+
+    for k in [k for k in os.environ if k.endswith("_API_KEY")]:
+        monkeypatch.delenv(k)
+    monkeypatch.setenv("LLM_MODEL", "anthropic/claude-haiku-4-5")
+    monkeypatch.chdir(ROOT)
+    with pytest.raises(RuntimeError, match="MCP tool governance_check failed"):
+        asyncio.run(asyncio.wait_for(wf.call_mcp_tool("governance_check", {"action": "Acquire target"}), timeout=90))
