@@ -1,18 +1,28 @@
 <!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><style>
-@font-face{font-family:"SS4";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2") format("woff2");font-weight:200 900}
+@font-face{font-family:"Arch";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
+:root{--navy:#0E1A2B;--paper:#EEF1F5;--muted:#9AA6B6;--silver:#C3CBD6;--line:#2A3A55}
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:1280px;height:640px;background:#0E1A2B;color:#F2EFE8;font-family:"DM Sans",sans-serif;overflow:hidden}
-.wrap{padding:70px 80px;height:100%;position:relative}
-.tag{font-size:22px;color:#C9A45C}
-h1{font-family:"SS4",serif;font-weight:500;font-size:88px;line-height:1.03;letter-spacing:-.015em;margin-top:22px}
-.rule{width:120px;height:3px;background:#C9A45C;margin:32px 0 28px}
-.sub{font-size:27px;color:#A3AEBF;line-height:1.4;max-width:1060px}
-.foot{position:absolute;left:80px;right:80px;bottom:54px;display:flex;justify-content:space-between;align-items:baseline;font-size:20px;color:#A3AEBF}
-.foot .name{font-family:"SS4",serif;font-size:30px;color:#F2EFE8}
+body{width:1280px;height:640px;background:var(--navy);color:var(--paper);font-family:"DM Sans",sans-serif;overflow:hidden}
+.wrap{padding:76px 84px;height:100%;position:relative}
+.tag{font-size:19px;color:var(--silver);letter-spacing:.02em}
+h1{font-family:"Arch",sans-serif;font-weight:600;font-size:60px;line-height:1.08;letter-spacing:-.02em;margin-top:22px;max-width:900px}
+.rule{width:96px;height:2px;background:var(--silver);margin:30px 0 26px}
+.sub{font-size:23px;color:var(--muted);line-height:1.45;max-width:900px}
+.facts{position:absolute;left:84px;right:84px;bottom:112px;display:flex;gap:56px;border-top:1px solid var(--line);padding-top:22px}
+.facts div{font-size:17px;color:var(--muted)}
+.facts b{display:block;font-family:"Arch",sans-serif;font-weight:600;font-size:26px;color:var(--paper);margin-bottom:2px}
+.foot{position:absolute;left:84px;right:84px;bottom:52px;display:flex;justify-content:space-between;align-items:baseline;font-size:17px;color:var(--muted)}
+.foot .name{font-family:"Arch",sans-serif;font-weight:500;font-size:22px;color:var(--paper);letter-spacing:.01em}
 </style></head><body><div class="wrap">
-<div class="tag">Working · tested · vendor-neutral</div>
-<h1>M&amp;A AI Governance Platform</h1>
+<div class="tag">Open source · M&amp;A AI governance</div>
+<h1>Governed AI agents for M&amp;A</h1>
 <div class="rule"></div>
-<div class="sub">Five AI agents for M&amp;A deal work, on more than one vendor's model: unsafe requests blocked, every step recorded, and high-risk calls stopped for a person.</div>
-<div class="foot"><span>Open source on GitHub: enterprise-ai-platform</span><span class="name">Zohra Furtado</span></div>
+<div class="sub">Works on more than one vendor's model. Unsafe requests are blocked, every step is recorded, and high-risk calls stop for a person.</div>
+<div class="facts">
+  <div><b>5 agents</b>one LangGraph workflow</div>
+  <div><b>Human sign-off</b>on high-risk calls</div>
+  <div><b>13 tests</b>passing in CI</div>
+  <div><b>US$0.05</b>build API spend</div>
+</div>
+<div class="foot"><span>github.com/furtadozohra-byte/enterprise-ai-platform</span><span class="name">Zohra Furtado</span></div>
 </div></body></html>
