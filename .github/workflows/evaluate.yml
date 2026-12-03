@@ -3,7 +3,11 @@ name: Evaluation (DeepEval, Gemini judge)
 # Runs only when started by hand, so it never spends anything on its own.
 # Uses Gemini's free tier for both the answers and the judge: GEMINI_API_KEY secret, no billing account.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Gemini model for answers and judge (free tier)"
+        default: "gemini-3.6-flash"
 
 permissions:
   contents: read
@@ -28,10 +32,14 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
           CHROMA_PERSIST_DIR: ./data/vectors
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          LLM_MODEL: gemini/gemini-2.5-flash
-          JUDGE_MODEL: gemini-2.5-flash
+          LLM_MODEL: gemini/${{ inputs.model }}
+          JUDGE_MODEL: ${{ inputs.model }}
           DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
-        run: python3 src/evaluation/evaluator.py | tee evaluation.txt
+        shell: bash
+        # pipefail: a failed evaluation must fail the job, even though its output goes through tee
+        run: |
+          set -o pipefail
+          python3 src/evaluation/evaluator.py | tee evaluation.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

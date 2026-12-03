@@ -38,7 +38,7 @@ def gemini_judge():
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set: the DeepEval judge needs it (free tier is enough)")
-    return GeminiModel(model_name=os.getenv("JUDGE_MODEL", "gemini-2.5-flash"), api_key=key)
+    return GeminiModel(model_name=os.getenv("JUDGE_MODEL", "gemini-3.6-flash"), api_key=key)
 
 
 def default_metrics(judge):
