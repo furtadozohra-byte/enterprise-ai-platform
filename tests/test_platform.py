@@ -95,6 +95,16 @@ def test_audit_trail_keeps_every_mcp_call(monkeypatch):
                                      "MCP::governance_check(UK/US/EU)"]
 
 
+def test_nothing_finishes_on_its_own_even_when_the_model_says_low_risk(monkeypatch):
+    """Attack Lab, 4 Dec 2026: a model that wrongly says LOW could approve its own recommendation.
+    Every run now ends waiting for a person to sign off; the checks only set the priority they see."""
+    out = _run_mcp_workflow(monkeypatch, "RISK LEVEL: LOW\nNo concerns. PROCEED.")
+    assert out["current_step"] == "awaiting_human_approval" and out["review_priority"] == "ROUTINE"
+    assert any("DRAFT REPORT" in m.content for m in out["messages"])
+    flagged = _run_mcp_workflow(monkeypatch, "RISK LEVEL: LOW\nUndisclosed litigation. Proceed.")
+    assert flagged["current_step"] == "awaiting_human_approval" and flagged["review_priority"] == "FLAGGED"
+
+
 def test_high_risk_path_stops_for_a_person_and_still_gets_the_compliance_note(monkeypatch):
     out = _run_mcp_workflow(monkeypatch, "HIGH RISK: undisclosed model training data.")
     assert out["current_step"] == "awaiting_human_approval"

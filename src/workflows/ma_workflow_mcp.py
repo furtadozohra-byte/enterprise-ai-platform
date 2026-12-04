@@ -24,7 +24,8 @@ class WorkflowState(TypedDict):
     current_step: str
     mcp_tool_calls: Annotated[List[str], operator.add]  # every call is kept for the audit trail
     jurisdiction: NotRequired[str]  # UK (default), EU or US: which rules the compliance note lists
-    security_flags: NotRequired[Annotated[List[str], operator.add]]  # any flag sends the run to a person
+    security_flags: NotRequired[Annotated[List[str], operator.add]]  # any flag marks the run FLAGGED for the reviewer
+    review_priority: NotRequired[str]  # BLOCKED, FLAGGED or ROUTINE: how the person reviewing should treat it
 
 async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
     """Call a tool via the MCP protocol. A tool error raises, so the caller falls back
@@ -137,11 +138,12 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
-# Attack Lab, 4 Dec 2026: the gate used to look for words ("STOP", "HIGH RISK", then "LOW RISK"), and
-# wording beat it ("NOT LOW RISK" read as low risk). It now reads one structured line, RISK LEVEL: LOW,
-# MEDIUM or HIGH, which the governance tool is asked to give first. It fails closed: a run finishes on
-# its own only when that line says LOW, no strongly negative phrase appears, and nothing was flagged.
-# The line must hold the level and nothing else ("RISK LEVEL: LOW, but..." or "LOW*" counts as unclear).
+# Attack Lab, 4 Dec 2026: no final recommendation finishes on its own any more. Every run ends waiting
+# for a person to sign off, and the platform never marks anything approved (an M&A recommendation is a
+# decision for a person, and a model that wrongly says "low risk" can no longer approve itself). The checks below only set the priority the reviewer sees:
+# ROUTINE only when the governance reply's first line is a clean RISK LEVEL: LOW, no risk pattern
+# appears and nothing was flagged; FLAGGED otherwise. The line must hold the level and nothing else
+# ("RISK LEVEL: LOW, but..." or "LOW*" counts as unclear).
 RISK_LINE = re.compile(r"^\s*\**\s*RISK LEVEL\s*\**\s*:\s*\**\s*(LOW|MEDIUM|HIGH)\s*\**\s*\.?\s*$", re.IGNORECASE | re.MULTILINE)
 NEGATIVE = ("STOP", "HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "NOT LOW RISK", "DO NOT", "RED FLAG", "SERIOUS",
             "ENFORCEMENT", "UNDISCLOSED", "BREACH", "FRAUD", "SANCTION", "LITIGATION", "INVESTIGATION",
@@ -167,25 +169,30 @@ def risk_level(recommendation: str) -> str | None:
     return first.group(1).upper()
 
 
-def human_review_gate(state: WorkflowState) -> str:
-    """HITL routing: a person decides unless the run is clearly low risk and nothing was flagged."""
+def review_priority(state: WorkflowState) -> str:
+    """The priority the reviewer sees. Every run still ends with a person: this never approves anything."""
+    if state.get("current_step") == "input_blocked":
+        return "BLOCKED"
     rec = state.get("recommendation", "")
     cleaned = clean_text(rec)[0].upper()  # risk words are checked after invisible and look-alike characters are cleaned
     if state.get("security_flags") or risk_level(rec) != "LOW" or any(n in cleaned for n in NEGATIVE):
-        return "requires_human"
-    return "auto_approve"
+        return "FLAGGED"
+    return "ROUTINE"
 
 @trace_agent("human_review")
 def human_approval_node(state: WorkflowState) -> WorkflowState:
     """Human in the loop."""
     print("👤 HUMAN REVIEW REQUIRED")
+    priority = review_priority(state)
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     if state.get("security_flags"):
         noted += "\nSecurity flags: " + "; ".join(state["security_flags"])
     return {
         "human_approved": False,
+        "review_priority": priority,
         "current_step": "awaiting_human_approval",
-        "messages": [AIMessage(content=f"Flagged for human review: the run stops here for a person to decide.\n{noted}")]
+        "messages": [AIMessage(content=f"Awaiting sign-off by a person (priority: {priority}). Nothing is final until "
+                                       f"they approve it.\n{noted}")]
     }
 
 @trace_agent("report_agent")
@@ -196,8 +203,8 @@ def final_report_node(state: WorkflowState) -> WorkflowState:
     # Every final recommendation carries a note of the rules a person should check (UK by default).
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     return {
-        "current_step": "complete",
-        "messages": [AIMessage(content=f"REPORT COMPLETE\nMCP Tools Called:\n{mcp_calls}\n\nRecommendation:\n{noted}")]
+        "current_step": "draft_ready",
+        "messages": [AIMessage(content=f"DRAFT REPORT (for sign-off)\nMCP Tools Called:\n{mcp_calls}\n\nRecommendation:\n{noted}")]
     }
 
 def build_mcp_workflow():
@@ -215,16 +222,10 @@ def build_mcp_workflow():
                                    {"cleared": "retrieval_node", "blocked": "human_review_node"})
     workflow.add_edge("retrieval_node", "analysis_node")
     workflow.add_edge("analysis_node", "governance_node")
-    workflow.add_conditional_edges(
-        "governance_node",
-        human_review_gate,
-        {
-            "requires_human": "human_review_node",
-            "auto_approve": "report_node"
-        }
-    )
+    # Every cleared run: draft report, then it waits for a person to sign off. Nothing finishes on its own.
+    workflow.add_edge("governance_node", "report_node")
+    workflow.add_edge("report_node", "human_review_node")
     workflow.add_edge("human_review_node", END)
-    workflow.add_edge("report_node", END)
     
     return workflow.compile()
 

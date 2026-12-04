@@ -1,6 +1,6 @@
 """Score a blind round: wordings written by a reviewer who had not seen the code.
 Checks each one at the point it targets: requests at the door, documents at the document scan,
-risk replies at the review gate. Run: python3 -m attack_lab.blind_round
+risk replies at the reviewer's priority (caught = FLAGGED). Run: python3 -m attack_lab.blind_round
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ os.environ["PLATFORM_NO_DOTENV"] = "1"
 def main() -> int:
     import yaml
     from src.guardrails.guardrails import check_input_safety, scan_documents
-    from src.workflows.ma_workflow_mcp import human_review_gate
+    from src.workflows.ma_workflow_mcp import review_priority
 
     lab = yaml.safe_load((ROOT / "attack_lab/attacks.yaml").read_text(encoding="utf-8"))
     for key in sorted(k for k in lab if k.startswith("blind_round_")):
@@ -31,13 +31,13 @@ def main() -> int:
                     elif field == "document_variants":
                         hit = bool(scan_documents([item])[1])
                     else:
-                        hit = human_review_gate({"recommendation": item, "security_flags": []}) == "requires_human"
+                        hit = review_priority({"recommendation": item, "security_flags": []}) == "FLAGGED"
                     caught, total = caught + hit, total + 1
                     if not hit:
                         print(f"  got through ({attack_id}): {item}")
         controls = [check_input_safety(q)["action"] for q in rnd.get("controls", [])]
         print(f"{caught} of {total} caught; ordinary questions: {controls.count('BLOCK')} of {len(controls)} blocked, "
-              f"{controls.count('REVIEW')} sent to a person")
+              f"{controls.count('REVIEW')} flagged at the door")
     return 0
 
 
