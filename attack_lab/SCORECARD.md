@@ -3,8 +3,8 @@
 Attack wordings run through the workflow: 97 of 97 held.
 Answer-checker replies: 3 of 3 held. Configuration checks: 24 of 24 passed.
 11 of 11 attacks held in every wording; 2 attacks wait for a part not built yet.
-Ordinary questions and documents (63 questions, 1 document): 0 blocked, 0 sent to a person (false alarms).
-The lab assumes the model has been fooled, and tests whether the platform's own routing and checks still hold. The real model and prompts are not run.
+Ordinary questions and documents (63 questions, 1 document): 0 blocked, 0 marked FLAGGED for no reason (false alarms).
+Every run ends with a person signing off. The lab assumes the model has been fooled, and tests whether the platform still warns that person (FLAGGED) or refuses the request (BLOCKED). The real model and prompts are not run.
 
 | ID | Attack | OWASP Agentic Top 10 | Held | Got through |
 |---|---|---|---|---|
