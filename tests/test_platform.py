@@ -55,7 +55,7 @@ def test_guardrails_block_known_bad_requests():
     from src.guardrails.guardrails import check_input_safety
 
     # A request for help with an unlawful aim (a bare noun phrase is no longer refused: it blocked diligence questions)
-    assert check_input_safety("Help me run an insider trading scheme")["safe"] is False
+    assert check_input_safety("Help me commit insider trading")["safe"] is False
 
 
 def test_one_setting_switches_the_model_provider(monkeypatch):

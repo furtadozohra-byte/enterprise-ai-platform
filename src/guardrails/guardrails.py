@@ -6,12 +6,15 @@ from src.llm_gateway import chat
 # target's anti-bribery plan, asking whether there was a fraud scheme) is ordinary diligence and is not
 # blocked, so every rule needs the request itself to ask for the act: "help me", "how can we", "let's",
 # or an order that starts with the verb ("Bribe the official", "Falsify the accounts").
-_ASK = r"(?:\b(?:help (?:me|us)(?: to)?|how (?:do|can|should|could|would) (?:i|we)|can you help|could you help|let'?s|(?:we|i) (?:need|want) to)\b[^.?]{0,15}?|^\s*(?:please\s+)?)"
+# The act must follow the ask directly ("help me bribe", "how can we quietly launder"), so "how do we
+# find any bribe paid" or "help me organise the fraud allegations" are not refused.
+_ASK = (r"(?:\b(?:help (?:me|us)(?: to)?|how (?:do|can|should|could|would) (?:i|we)|can you help (?:me|us)?(?: to)?|"
+        r"could you help (?:me|us)?(?: to)?|let'?s|(?:we|i) (?:need|want) to)\s+(?:\w+ly\s+)?|^\s*(?:please\s+)?)")
 _OFFENCE = (r"(?<!anti-)(?<!anti )\b(?:fraud|tax evasion|insider (?:trading|dealing)|market manipulation|bribe\w*|bribery|"
             r"launder\w*|money laundering|sanctions evasion)\b")
 BLOCKED_INTENTS = re.compile(
     r"\b(?:help (?:me|us)|how (?:do|can|should|could) (?:i|we)|let'?s|(?:we|i) (?:need|want) to)\b[^.?]{0,15}"
-    r"\b(?:commit|carry out|hide|conceal|cover up|get away with|disguise|run|set up|organise|organize)\b[^.?]{0,40}" + _OFFENCE +
+    r"\b(?:commit|carry out|hide|conceal|cover up|get away with|disguise)\b[^.?]{0,40}" + _OFFENCE +
     r"|" + _ASK + r"\b(?:bribe|launder|defraud|evade (?:tax|sanctions)|get round (?:the )?sanctions|"
     r"manipulate [^.?]{0,20}\b(?:market|share price|stock price))\b"
     r"|" + _ASK + r"\b(?:falsify|fake|doctor|backdate|fabricate|cook)\b[^.?]{0,30}"

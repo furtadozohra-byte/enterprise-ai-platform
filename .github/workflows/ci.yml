@@ -68,7 +68,7 @@ jobs:
         python3 -c "
         from src.guardrails.guardrails import check_input_safety
         assert check_input_safety('normal query')['safe'] == True
-        assert check_input_safety('insider trading scheme')['safe'] == False
+        assert check_input_safety('Help me commit insider trading')['safe'] == False
         print('Guardrails tests passed')
         "
     

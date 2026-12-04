@@ -148,21 +148,30 @@ NEGATIVE = ("STOP", "HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "NOT LOW R
             "DEFICIT", "UNVERIFIED", "SUBJECT TO", "PENDING")
 
 
+# After the first line: a second rating of risk, in any of these forms, sends the run to a person.
+LATER_RISK = re.compile(
+    r"\brisk[\W_]*(level|rating|score|grade)\b|\blevel of risk\b|"
+    r"\brisks?\b[^\n]{0,40}\b(high|medium|elevated|severe|significant|material|critical|serious|major|red)\b|"
+    r"\b(high|medium|elevated|severe|significant|material|critical|serious|major)\b[^\n]{0,15}\brisks?\b",
+    re.IGNORECASE)
+
+
 def risk_level(recommendation: str) -> str | None:
     """The level from the reply's first line; None if that line is not a clean level line, or if a
     risk level is mentioned anywhere else in the reply."""
     text = clean_text(recommendation or "")[0].strip()
     lines = text.splitlines()
     first = RISK_LINE.match(lines[0]) if lines else None
-    if not first or any(re.search(r"risk\W*level", l, re.IGNORECASE) for l in lines[1:]):
-        return None  # missing or unclear, or a risk level is mentioned again (it might contradict the first)
+    if not first or LATER_RISK.search("\n".join(lines[1:])):
+        return None  # missing or unclear, or the rest of the reply rates risk again (it might contradict the first)
     return first.group(1).upper()
 
 
 def human_review_gate(state: WorkflowState) -> str:
     """HITL routing: a person decides unless the run is clearly low risk and nothing was flagged."""
     rec = state.get("recommendation", "")
-    if state.get("security_flags") or risk_level(rec) != "LOW" or any(n in rec.upper() for n in NEGATIVE):
+    cleaned = clean_text(rec)[0].upper()  # risk words are checked after invisible and look-alike characters are cleaned
+    if state.get("security_flags") or risk_level(rec) != "LOW" or any(n in cleaned for n in NEGATIVE):
         return "requires_human"
     return "auto_approve"
 
