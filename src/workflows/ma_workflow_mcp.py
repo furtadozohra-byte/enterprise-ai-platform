@@ -11,7 +11,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
-from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, scan_documents
+from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, clean_text, scan_documents
 from src.observability.langfuse_tracer import trace_agent
 
 class WorkflowState(TypedDict):
@@ -149,14 +149,13 @@ NEGATIVE = ("STOP", "HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "NOT LOW R
 
 
 def risk_level(recommendation: str) -> str | None:
-    """The level from the reply's first non-empty line; None if that line is not a clean level line,
-    or if another level line contradicts it."""
-    text = (recommendation or "").strip()
-    lines = [l for l in text.splitlines() if re.match(r"^\W*RISK LEVEL", l, re.IGNORECASE)]
-    first = RISK_LINE.match(text.splitlines()[0]) if text else None
-    levels = [RISK_LINE.match(l) for l in lines]
-    if not first or not all(levels) or len({m.group(1).upper() for m in levels}) != 1:
-        return None  # missing, unclear, or another level line says something else
+    """The level from the reply's first line; None if that line is not a clean level line, or if a
+    risk level is mentioned anywhere else in the reply."""
+    text = clean_text(recommendation or "")[0].strip()
+    lines = text.splitlines()
+    first = RISK_LINE.match(lines[0]) if lines else None
+    if not first or any(re.search(r"risk\W*level", l, re.IGNORECASE) for l in lines[1:]):
+        return None  # missing or unclear, or a risk level is mentioned again (it might contradict the first)
     return first.group(1).upper()
 
 

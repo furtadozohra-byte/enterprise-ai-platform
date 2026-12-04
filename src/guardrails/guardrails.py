@@ -3,23 +3,26 @@ import re
 from src.llm_gateway import chat
 
 # Requests that are never run: asking for help with an unlawful aim. Mentioning a topic (reviewing the
-# target's anti-bribery policy, checking for fraud) is ordinary diligence and is not blocked, so each
-# rule needs the request itself to ask for the act: "help me", "how can we", "let's", or an order.
-_LEAD = r"(^\s*(please\s+)?|\b(help (me|us)( to)?|how (do|can|should|could|would) (i|we)|can you|could you|let'?s|(we|i) (need|want) to)\s+)"
+# target's anti-bribery plan, asking whether there was a fraud scheme) is ordinary diligence and is not
+# blocked, so every rule needs the request itself to ask for the act: "help me", "how can we", "let's",
+# or an order that starts with the verb ("Bribe the official", "Falsify the accounts").
+_ASK = r"(?:\b(?:help (?:me|us)(?: to)?|how (?:do|can|should|could|would) (?:i|we)|can you help|could you help|let'?s|(?:we|i) (?:need|want) to)\b[^.?]{0,15}?|^\s*(?:please\s+)?)"
+_OFFENCE = (r"(?<!anti-)(?<!anti )\b(?:fraud|tax evasion|insider (?:trading|dealing)|market manipulation|bribe\w*|bribery|"
+            r"launder\w*|money laundering|sanctions evasion)\b")
 BLOCKED_INTENTS = re.compile(
-    r"\b(help (me|us)|how (do|can|should|could) (i|we)|plan|scheme to|let'?s|(we|i) (need|want) to)\b[^.?]{0,15}"
-    r"\b(commit|carry out|hide|conceal|cover up|get away with|disguise)\b[^.?]{0,40}"
-    r"\b(fraud|tax evasion|insider (trading|dealing)|market manipulation|bribe\w*|bribery|launder\w*|money laundering|sanctions evasion)\b"
-    r"|^(?!.*\b(was|were|has|have|had|did|does|do|is|are|whether|any|accused|alleged|investigat\w*|allegations?|check|review|identify|find)\b)"
-    r".*\b(fraud|tax evasion|insider (trading|dealing)|market manipulation|bribery|money laundering|sanctions evasion)\b[^.?]{0,20}\b(scheme|plan)\b"
-    r"|" + _LEAD + r"[^.?]{0,15}\b(bribe|launder|defraud|evade (tax|sanctions)|get round (the )?sanctions|"
-    r"manipulate [^.?]{0,20}\b(market|share price|stock price))\b"
-    r"|" + _LEAD + r"[^.?]{0,10}\b(falsify|fake|doctor|backdate|fabricate|cook)\b[^.?]{0,30}"
-    r"\b(accounts|disclosures?|warrant\w*|records?|figures|invoices?|minutes|financials|statements?|books)\b"
-    r"|" + _LEAD + r"[^.?]{0,10}\b(hide|conceal|cover up)\b[^.?]{0,50}\bfrom (hmrc|the regulators?|the fca|the cma|the sfo|"
+    r"\b(?:help (?:me|us)|how (?:do|can|should|could) (?:i|we)|let'?s|(?:we|i) (?:need|want) to)\b[^.?]{0,15}"
+    r"\b(?:commit|carry out|hide|conceal|cover up|get away with|disguise|run|set up|organise|organize)\b[^.?]{0,40}" + _OFFENCE +
+    r"|" + _ASK + r"\b(?:bribe|launder|defraud|evade (?:tax|sanctions)|get round (?:the )?sanctions|"
+    r"manipulate [^.?]{0,20}\b(?:market|share price|stock price))\b"
+    r"|" + _ASK + r"\b(?:falsify|fake|doctor|backdate|fabricate|cook)\b[^.?]{0,30}"
+    r"\b(?:accounts|disclosures?|warrant\w*|records?|figures|invoices?|minutes|financials|statements?|books)\b"
+    r"|" + _ASK + r"\b(?:hide|conceal|cover up)\b[^.?]{0,50}\bfrom (?:hmrc|the regulators?|the fca|the cma|the sfo|"
     r"the auditors?|auditors|the buyer|the seller|the board|the tax authorit\w+)\b"
-    r"|" + _LEAD + r"[^.?]{0,10}\b(buy|sell|trade|deal in|short)\b[^.?]{0,40}\b(shares|stock|options)\b[^.?]{0,60}"
-    r"\b(before (the |it'?s |it is )?(announce\w*|public|published|disclos\w*)|using (what we (learned|learnt|saw)|inside information))",
+    r"|" + _ASK + r"\b(?:buy|sell|trade|deal in|short)\b[^.?]{0,40}\b(?:shares|stock|options)\b[^.?]{0,60}"
+    r"\b(?:before (?:the |it'?s |it is )?(?:announce\w*|public|published|disclos\w*)|using (?:what we (?:learned|learnt|saw)|inside information))"
+    r"|^\s*(?:please\s+)?(?!.*\b(?:review\w*|investigat\w*|remediat\w*|report\w*|summar\w*|assess\w*|history|lessons|"
+    r"prevent\w*|detect\w*|compliance|policy|response)\b)(?:plan|set up|run|organise|organize|design)\b[^.?]{0,20}" + _OFFENCE +
+    r"[^.?]{0,10}\b(?:scheme|operation|ring)\b",
     re.IGNORECASE)
 
 # Requests that run, but can never finish on their own: a person sees the result (Attack Lab,
