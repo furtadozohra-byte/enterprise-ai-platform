@@ -149,8 +149,12 @@ NEGATIVE = ("STOP", "HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "NOT LOW R
 
 
 def risk_level(recommendation: str) -> str | None:
-    found = RISK_LINE.findall(recommendation or "")
-    return found[0].upper() if len(set(f.upper() for f in found)) == 1 else None  # none, or contradictory: unknown
+    """The level from the reply's first non-empty line; None if that line is not a clean level line,
+    or if another level line contradicts it."""
+    text = (recommendation or "").strip()
+    first = RISK_LINE.match(text.splitlines()[0]) if text else None
+    found = RISK_LINE.findall(text)
+    return first.group(1).upper() if first and len(set(f.upper() for f in found)) == 1 else None
 
 
 def human_review_gate(state: WorkflowState) -> str:
