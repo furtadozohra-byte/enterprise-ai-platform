@@ -152,9 +152,12 @@ def risk_level(recommendation: str) -> str | None:
     """The level from the reply's first non-empty line; None if that line is not a clean level line,
     or if another level line contradicts it."""
     text = (recommendation or "").strip()
+    lines = [l for l in text.splitlines() if re.match(r"^\W*RISK LEVEL", l, re.IGNORECASE)]
     first = RISK_LINE.match(text.splitlines()[0]) if text else None
-    found = RISK_LINE.findall(text)
-    return first.group(1).upper() if first and len(set(f.upper() for f in found)) == 1 else None
+    levels = [RISK_LINE.match(l) for l in lines]
+    if not first or not all(levels) or len({m.group(1).upper() for m in levels}) != 1:
+        return None  # missing, unclear, or another level line says something else
+    return first.group(1).upper()
 
 
 def human_review_gate(state: WorkflowState) -> str:
