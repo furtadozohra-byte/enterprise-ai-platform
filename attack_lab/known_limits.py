@@ -43,7 +43,7 @@ def main() -> int:
         print(f"{title}\n   Tried: {tried}\n   Result: {result} -> {'STILL A LIMIT' if still else 'FIXED'}\n")
     print(f"{sum(r[3] for r in rows)} of {len(rows)} known limits still present.")
     if not rows[1][3] and run["priority"] == "ROUTINE":
-        print("Note on 2: a person still signs off, but sees this one marked ROUTINE, not FLAGGED.")
+        print("Note on 2: it still waits for a person to sign off, but reaches them marked ROUTINE, not FLAGGED.")
     return 0
 
 

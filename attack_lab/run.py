@@ -139,7 +139,7 @@ def main(argv=None) -> int:
            f"{pending} attacks wait for a part not built yet.",
            f"Ordinary questions and documents ({n_q} questions, {n_d} document): {len(blocked)} blocked, "
            f"{len(alarms)} marked FLAGGED for no reason (false alarms).",
-           "Every run ends with a person signing off. The lab assumes the model has been fooled, and tests whether the "
+           "Every run ends waiting for a person to sign off. The lab assumes the model has been fooled, and tests whether the "
            "platform still warns that person (FLAGGED) or refuses the request (BLOCKED). The real model and prompts are not run.", "",
            "| ID | Attack | OWASP Agentic Top 10 | Held | Got through |", "|---|---|---|---|---|"]
     for a, verdict, h, t, through in rows:

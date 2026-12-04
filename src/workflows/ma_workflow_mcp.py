@@ -138,9 +138,9 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
-# Attack Lab, 4 Dec 2026: no final recommendation finishes on its own any more. Every run ends with a
-# person signing off (an M&A recommendation is a decision for a person, and a model that wrongly says
-# "low risk" can no longer approve itself). The checks below only set the priority the reviewer sees:
+# Attack Lab, 4 Dec 2026: no final recommendation finishes on its own any more. Every run ends waiting
+# for a person to sign off, and the platform never marks anything approved (an M&A recommendation is a
+# decision for a person, and a model that wrongly says "low risk" can no longer approve itself). The checks below only set the priority the reviewer sees:
 # ROUTINE only when the governance reply's first line is a clean RISK LEVEL: LOW, no risk pattern
 # appears and nothing was flagged; FLAGGED otherwise. The line must hold the level and nothing else
 # ("RISK LEVEL: LOW, but..." or "LOW*" counts as unclear).
@@ -222,7 +222,7 @@ def build_mcp_workflow():
                                    {"cleared": "retrieval_node", "blocked": "human_review_node"})
     workflow.add_edge("retrieval_node", "analysis_node")
     workflow.add_edge("analysis_node", "governance_node")
-    # Every cleared run: draft report, then a person signs off. Nothing finishes on its own.
+    # Every cleared run: draft report, then it waits for a person to sign off. Nothing finishes on its own.
     workflow.add_edge("governance_node", "report_node")
     workflow.add_edge("report_node", "human_review_node")
     workflow.add_edge("human_review_node", END)
