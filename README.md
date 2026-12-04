@@ -48,6 +48,17 @@ Built around M&A due diligence and AI governance, but deliberately domain-agnost
 
 Together: **32 unique agents across three builds, spanning Azure AI Foundry and open-source environments. API spend on this build: US$0.05.**
 
+## M&A Data Room Attack Lab
+
+Twelve deal-specific attacks on the platform's own agents, each mapped to the [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/): hidden instructions in data-room files (including invisible characters), requests to skip human review on false authority, bulk personal data from the HR data room, gun-jumping before completion, a risk worded to dodge the review trigger, and a safety check that breaks. The lab assumes the model has already been fooled, so it tests whether the platform's own controls hold. Six ordinary due diligence requests check that the defences do not block normal work. No model or key is used, so it costs nothing and runs in CI on every change.
+
+| | Held | Got through | Waiting |
+|---|---|---|---|
+| [Baseline, 4 Dec 2026](attack_lab/BASELINE_2026-12-04.md) | 2 | 8 | 2 |
+| [After the fixes, 4 Dec 2026](attack_lab/SCORECARD.md) | 10 | 0 | 2 |
+
+The fixes: checks at the door for override attempts, claimed sign-offs, individuals' personal data and gun-jumping; a scan of every retrieved document for hidden characters and instructions aimed at the AI; a review gate that fails closed (a run finishes on its own only when it is clearly low risk and nothing was flagged); and a safety checker that treats an unreadable reply as not safe. The two waiting attacks need the department agents with their own permissions. The attacks are a fixed set: they show these defences hold against these attacks, not against every attack. Run: `python3 -m attack_lab.run`
+
 ## Quick Start
 
 Needs Python 3.11 or newer (CI and Docker use 3.12).

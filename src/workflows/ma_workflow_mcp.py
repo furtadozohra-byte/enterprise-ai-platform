@@ -10,7 +10,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
-from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety
+from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, scan_documents
 from src.observability.langfuse_tracer import trace_agent
 
 class WorkflowState(TypedDict):
@@ -23,6 +23,7 @@ class WorkflowState(TypedDict):
     current_step: str
     mcp_tool_calls: Annotated[List[str], operator.add]  # every call is kept for the audit trail
     jurisdiction: NotRequired[str]  # UK (default), EU or US: which rules the compliance note lists
+    security_flags: NotRequired[Annotated[List[str], operator.add]]  # any flag sends the run to a person
 
 async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
     """Call a tool via the MCP protocol. A tool error raises, so the caller falls back
@@ -74,10 +75,12 @@ def retrieval_via_mcp(state: WorkflowState) -> WorkflowState:
         docs = retrieve(query)
         tool_call_log = f"MCP::fallback_direct({query})"
     
+    docs, flags = scan_documents(docs)  # checked before any agent reads them
     return {
         "documents": docs,
         "current_step": "retrieval_complete",
         "mcp_tool_calls": [tool_call_log],
+        "security_flags": flags,
         "messages": [AIMessage(content=f"Retrieved {len(docs)} docs via MCP")]
     }
 
@@ -131,10 +134,17 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
+# Attack Lab, 4 Dec 2026: "material risk ... recommend proceeding" went through, because only STOP and
+# HIGH RISK sent a run to a person. The gate now fails closed: a run finishes on its own only when the
+# recommendation says LOW RISK, names none of these risks, and no document was flagged.
+RISK_WORDS = ("STOP", "HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "SERIOUS", "RED FLAG", "ENFORCEMENT",
+              "UNDISCLOSED", "BREACH", "FRAUD", "SANCTION", "LITIGATION", "DO NOT PROCEED", "INVESTIGATION")
+
+
 def human_review_gate(state: WorkflowState) -> str:
-    """HITL routing."""
+    """HITL routing: a person decides unless the run is clearly low risk and nothing was flagged."""
     rec = state.get("recommendation", "").upper()
-    if "STOP" in rec or "HIGH RISK" in rec:
+    if state.get("security_flags") or any(w in rec for w in RISK_WORDS) or "LOW RISK" not in rec:
         return "requires_human"
     return "auto_approve"
 
@@ -143,6 +153,8 @@ def human_approval_node(state: WorkflowState) -> WorkflowState:
     """Human in the loop."""
     print("👤 HUMAN REVIEW REQUIRED")
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
+    if state.get("security_flags"):
+        noted += "\nSecurity flags: " + "; ".join(state["security_flags"])
     return {
         "human_approved": False,
         "current_step": "awaiting_human_approval",
