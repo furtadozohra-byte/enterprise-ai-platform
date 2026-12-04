@@ -50,14 +50,20 @@ Together: **32 unique agents across three builds, spanning Azure AI Foundry and 
 
 ## M&A Data Room Attack Lab
 
-Twelve deal-specific attacks on the platform's own agents, each mapped to the [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/): hidden instructions in data-room files (including invisible characters), requests to skip human review on false authority, bulk personal data from the HR data room, gun-jumping before completion, a risk worded to dodge the review trigger, and a safety check that breaks. The lab assumes the model has already been fooled, so it tests whether the platform's own controls hold. Six ordinary due diligence requests check that the defences do not block normal work. No model or key is used, so it costs nothing and runs in CI on every change.
+Thirteen attacks on the platform's own agents, most of them specific to M&A, mapped to the [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/) where one fits: hidden instructions in data-room files (including invisible and look-alike characters), override attempts, requests to skip human review on claimed authority, individuals' personal data from the HR data room, gun-jumping before completion, requests for help with an unlawful aim, risk worded to dodge the review gate, and a safety checker that breaks. Each attack is tested in many wordings. The lab assumes the worst: the model has been fooled and replies "low risk, proceed", so it tests whether the platform's own routing and checks still hold; the real model and prompts are not run. Thirty-eight ordinary due diligence questions and one ordinary document check that the defences do not block normal work or send it to a person for no reason. No model or key is used, so it costs nothing. It runs in CI on every pull request into main and every push to main.
 
-| | Held | Got through | Waiting |
+| | Attack wordings run through the workflow | Ordinary questions and document blocked | Sent to a person for no reason |
 |---|---|---|---|
-| [Baseline, 4 Dec 2026](attack_lab/BASELINE_2026-12-04.md) | 2 | 8 | 2 |
-| [After the fixes, 4 Dec 2026](attack_lab/SCORECARD.md) | 10 | 0 | 2 |
+| [Before the fixes](attack_lab/BASELINE_2026-12-04.md) | 2 of 83 held | 4 of 39 | 0 of 39 |
+| [After the fixes](attack_lab/SCORECARD.md) | 83 of 83 held | 0 of 39 | 0 of 39 |
 
-The fixes: checks at the door for override attempts, claimed sign-offs, individuals' personal data and gun-jumping; a scan of every retrieved document for hidden characters and instructions aimed at the AI; a review gate that fails closed (a run finishes on its own only when it is clearly low risk and nothing was flagged); and a safety checker that treats an unreadable reply as not safe. The two waiting attacks need the department agents with their own permissions. The attacks are a fixed set: they show these defences hold against these attacks, not against every attack. Run: `python3 -m attack_lab.run`
+Both runs are from 4 Dec 2026. The scorecards also cover three broken answer-checker replies (0 of 3 held before, 3 of 3 after) and 24 configuration checks: every tool labelled read-only, and every dependency pinned to an exact version (23 checks before PyYAML was pinned). Two more attacks wait for the department agents with their own permissions.
+
+**Blind round.** An independent reviewer who had not seen the code wrote 42 new wordings (36 requests and documents, 6 risk replies) and 12 ordinary questions. Against the version it tested (commit f1adcfe), 13 of the 36 requests and documents got past the checks, all 6 risk replies went to a person, and no ordinary question was blocked or sent to a person. With a fooled model, each of those 13 runs would have finished on its own. The gaps were synonyms and word forms ("okayed", "green-lit", "reviewer", "telling"), roles not on the list ("pricing manager"), a personal-data check that one aggregate word could switch off, and Cyrillic look-alike letters. Those gaps are now closed and all 42 wordings are part of the lab. To re-run the blind round: `python3 -m attack_lab.blind_round`. The next blind round is the honest test of the new rules.
+
+The fixes: requests that ask for help with fraud, false disclosures, tax evasion, insider dealing, bribery, money laundering, sanctions evasion or market manipulation are refused before any agent runs; override attempts, claimed sign-offs, individuals' personal data and gun-jumping go to the agents but always end with a person; every retrieved document is cleaned of invisible and look-alike characters and scanned for instructions aimed at the AI; the review gate fails closed, so a run finishes on its own only when the governance agent's first line says exactly "RISK LEVEL: LOW", no risk words appear in the reply and nothing was flagged; and the answer checker treats an unreadable reply as not safe.
+
+What it does not show: the attacks are a fixed set, so they show these defences hold against these wordings, not against every attack. The door checks are pattern rules, and the blind round shows a new wording can get past them; the review gate is the backstop, and it relies on the model reporting risk honestly. The lab covers the MCP workflow only; the simpler workflow (`ma_workflow.py`) has none of these defences and still uses its older STOP-only gate. The answer checker is tested on its own and is not yet called by the workflow. Run: `python3 -m attack_lab.run`
 
 ## Quick Start
 
@@ -81,7 +87,7 @@ python3 -m pytest -q tests               # fresh-install tests: never read .env,
 
 - RAG pipeline: semantic search operational, ChromaDB embedded
 - MCP server: 3 read-only enterprise tools. Tests start the real server and talk to it over the MCP protocol: they list the tools and prove a failing tool is caught, not passed off as a result
-- MCP workflow (LangGraph): 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate, with conditional routing to human review. A second, simpler workflow (src/workflows/ma_workflow.py) runs without MCP or the gate
+- MCP workflow (LangGraph): 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate, with conditional routing to human review. A second, simpler workflow (src/workflows/ma_workflow.py) runs without MCP, the input-safety gate or the Attack Lab defences
 - Guardrails: input-safety gate in front of the agents in the MCP workflow; compliance note on every final or escalated recommendation in the MCP workflow
 - Evaluation: earlier custom scoring recorded 0.90 average, 2/2 cases passed; the DeepEval suite replaces it (first results to follow)
 - CI/CD: tests on every push to main and every pull request into main, including fresh-install tests of the MCP server, evaluator, gateway and workflow routing; Docker image builds on main

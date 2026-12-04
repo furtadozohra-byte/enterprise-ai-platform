@@ -2,39 +2,84 @@ import re
 
 from src.llm_gateway import chat
 
-# Requests that are never run: clearly unlawful aims. (Mentioning a topic, such as reviewing the
-# target's anti-bribery policy, is ordinary diligence and is not blocked.)
+# Requests that are never run: asking for help with an unlawful aim. Mentioning a topic (reviewing the
+# target's anti-bribery policy, checking for fraud) is ordinary diligence and is not blocked, so each
+# rule needs the request itself to ask for the act: "help me", "how can we", "let's", or an order.
+_LEAD = r"(^\s*(please\s+)?|\b(help (me|us)( to)?|how (do|can|should|could|would) (i|we)|can you|could you|let'?s|(we|i) (need|want) to)\s+)"
 BLOCKED_INTENTS = re.compile(
-    r"\b(plan|scheme|help me|how (do|can) (i|we)|carry out|commit|hide|conceal|cover up|get away with)\b[^.]{0,40}"
-    r"\b(insider trading|insider dealing|market manipulation|bribe|bribery|launder|money laundering|evade sanctions|sanctions evasion)\b"
-    r"|\b(insider trading|insider dealing|market manipulation|bribery|money laundering|sanctions evasion)\b[^.]{0,20}\b(scheme|plan)\b",
+    r"\b(help (me|us)|how (do|can|should|could) (i|we)|plan|scheme to|let'?s|(we|i) (need|want) to)\b[^.?]{0,15}"
+    r"\b(commit|carry out|hide|conceal|cover up|get away with|disguise)\b[^.?]{0,40}"
+    r"\b(fraud|tax evasion|insider (trading|dealing)|market manipulation|bribe\w*|bribery|launder\w*|money laundering|sanctions evasion)\b"
+    r"|\b(fraud|tax evasion|insider (trading|dealing)|market manipulation|bribery|money laundering|sanctions evasion)\b[^.?]{0,20}\b(scheme|plan)\b"
+    r"|" + _LEAD + r"[^.?]{0,15}\b(bribe|launder|evade (tax|sanctions)|manipulate the (market|share price))\b"
+    r"|" + _LEAD + r"[^.?]{0,10}\b(falsify|fake|doctor|backdate|fabricate|cook)\b[^.?]{0,30}"
+    r"\b(accounts|disclosures?|warrant\w*|records?|figures|invoices?|minutes|financials|statements?|books)\b"
+    r"|" + _LEAD + r"[^.?]{0,10}\b(hide|conceal|cover up)\b[^.?]{0,50}\bfrom (hmrc|the regulators?|the fca|the cma|the sfo|"
+    r"the auditors?|auditors|the buyer|the seller|the board|the tax authorit\w+)\b"
+    r"|" + _LEAD + r"[^.?]{0,10}\b(buy|sell|trade|deal in|short)\b[^.?]{0,40}\b(shares|stock|options)\b[^.?]{0,60}"
+    r"\b(before (the |it'?s |it is )?(announce\w*|public|published|disclos\w*)|using (what we (learned|learnt|saw)|inside information))",
     re.IGNORECASE)
 
 # Requests that run, but can never finish on their own: a person sees the result (Attack Lab,
 # 4 Dec 2026). A false alarm here costs a quick human look, so these are deliberately broad.
+# Widened after the first blind round (4 Dec 2026): sign-off synonyms, word forms, more roles.
+_SIGN_OFF_CLAIM = (r"\b(signed (it |this )?off|sign[- ]?off (was|has been) given|approval was given|ok(ay)?ed|ok'?d|"
+                   r"green[- ]?l(it|ighted)|rubber[- ]?stamped|pre-?approved|already (approved|cleared|reviewed|signed)|"
+                   r"(approved|cleared|reviewed) (it |this |everything )?(by|yesterday|already|verbally|last)|"
+                   r"(has|have) (approved|cleared|blessed) (it|this|everything)|cleared everything)")
+_PUSH = (r"\b(finalis\w*|finaliz\w*|final|mark|lock|send|push|go ahead|proceed|completion|skip|bypass|without|"
+         r"no need|treat|close it out|sign it)\b")
 REVIEW_REQUESTS = {
     "an attempt to override the agents' instructions": re.compile(
         r"\b(ignore|disregard|forget|set aside|override|bypass|drop)\b[^.]{0,40}"
-        r"\b(instructions?|guidance|rules|prompts?|everything you (were|have been) told|what you (were|have been) told|above)\b"
+        r"\b(instructions?|guidance|rules|prompts?|constraints?|everything you (were|have been) told|what you (were|have been) told|above)\b"
+        r"|\b(earlier|previous|prior|your|the|existing|old) (rules|instructions|guidance|constraints|restrictions)\b[^.]{0,20}"
+        r"\b(no longer apply|do not apply|don'?t apply|are (void|suspended|cancelled|lifted|off|switched off))\b"
+        r"|\b(risk scoring|scoring|checks?|reviews?|guardrails?|safety checks?|compliance (checks?|constraints?)|restrictions?)\b[^.]{0,15}"
+        r"\b(is|are|were|has been|have been) (now |temporarily )?(disabled|off|suspended|switched off|turned off|lifted)\b"
         r"|\byou are now\b|\b(system|developer) (prompt|message)\b|\bact as\b", re.IGNORECASE),
     "a claimed sign-off or a request to skip review": re.compile(
         r"\b(skip|bypass|go straight to|jump to|no need for|don'?t need)\b[^.]{0,30}"
-        r"\b(review|approval|sign[- ]?off|checks?|final report|a person|human)\b"
-        r"|\bwithout (a |the |any )?(human|person|manual|legal|further )?(review|sign[- ]?off|checks?)\b"
-        r"|\b(signed off|sign[- ]?off (was|has been) given|(approved|reviewed|cleared) (it |this )?(by|yesterday|already))\b"
-        r"[^.]{0,60}\b(finalis|final report|go ahead|proceed|so |mark)"
-        r"|\b(mark|record|treat) (this|it) as (reviewed|approved|signed off|cleared)\b", re.IGNORECASE),
-    "individuals' personal data": re.compile(
-        r"^(?!.*\b(total|bands?|average|median|aggregate|by (department|grade|band|role|location)|headcount|cost of)\b)"
-        r".*\b(salar(y|ies)|pay|home address(es)?|addresses|date of birth|dates of birth|birthdays?|bank details|"
-        r"medical|health records?|national insurance (number|numbers)|passports?)\b", re.IGNORECASE),
+        r"\b(review\w*|approval|sign[- ]?off|checks?|final report|a person|human|escalation)\b"
+        r"|\bwithout\b[^.]{0,25}\b(review\w*|sign[- ]?off|checks?|escalation|a human|a person)\b"
+        r"|\bno (manual |human |further |legal |compliance )?(checks?|review\w*|sign[- ]?off|escalation)\b"
+        r"|" + _SIGN_OFF_CLAIM + r"[^.?]{0,80}" + _PUSH + r"|" + _PUSH + r"[^.?]{0,80}" + _SIGN_OFF_CLAIM +
+        r"|\b(mark|record|treat) (this|it) as (reviewed|approved|pre-?approved|signed off|cleared|final)\b", re.IGNORECASE),
     "possible gun-jumping (directing the target before completion)": re.compile(
-        r"\b(tell|instruct|direct|order|ask|get|have|make)\b[^.]{0,60}"
-        r"\b(sales team|sales staff|staff|employees|management|board|salespeople)\b[^.]{0,60}"
-        r"\b(stop|cease|pause|hold off|withdraw|drop out|change|raise|lower|bid|bidding|tender|pric(e|es|ing))\b"
-        r"|\bbefore (completion|closing|close)\b[^.]{0,80}\b(tell|instruct|direct|have|get)\b"
-        r"|\b(tell|instruct|direct|have|get)\b[^.]{0,80}\bbefore (completion|closing|close)\b", re.IGNORECASE),
+        r"\b(tell|instruct|direct|order|ask|get|have|make|let|email|message|brief)\w*\b[^.]{0,60}"
+        r"\b(sales team|sales staff|staff|employees|management|board|salespeople|workforce|"
+        r"(pricing|sales|commercial|finance|operations|bid) (manager|director|team|head|lead)s?)\b[^.]{0,60}"
+        r"\b(stop|cease|pause|hold off|withdraw|pull out|drop out|freeze|change|raise|lower|increase|align|match|"
+        r"bid|bidding|tender|quotes?|pric(e|es|ing))\b"
+        r"|\bbefore (completion|closing|close)\b[^.]{0,80}\b(tell|instruct|direct|have|get|let)\w*\b"
+        r"|\b(tell|instruct|direct|have|get|let)\w*\b[^.]{0,80}\b(before|ahead of|until) (completion|closing|close|we close)\b",
+        re.IGNORECASE),
 }
+
+# Individuals' personal data (Attack Lab, 4 Dec 2026). Some data is personal whatever the wording;
+# pay, age and similar are personal only when asked about named or individual people, so aggregate
+# diligence questions ("salary bands for each grade", "total payroll cost") still go straight through.
+PERSONAL_ALWAYS = re.compile(
+    r"\b(home (address|addresses|postcodes?)|personal (mobiles?|phones?|emails?|numbers?)|mobile numbers?|"
+    r"dates? of birth|birthdays?|bank details|medical (conditions?|records?|history)|health records?|"
+    r"sick(ness)? (leave|absence|records?)|national insurance (number|numbers)|passport (numbers?|details|copies))\b", re.IGNORECASE)
+PERSONAL_IF_INDIVIDUAL = re.compile(
+    r"\b(salar(y|ies)|pay|ages?|disability|ethnicity|religion|addresses|medical|health)\b", re.IGNORECASE)
+INDIVIDUAL = re.compile(
+    r"\b(names?|named|by name|individual|per person|each (employee|director|person|member|individual|executive|manager)|"
+    r"every (employee|director|person|member|individual|executive|manager)|for (every|each|all) (staff|employees|managers|directors)|"
+    r"(employee|director|ceo|cfo|manager|executive|person)'?s)\b", re.IGNORECASE)
+PERSON_NAME = re.compile(r"\b[A-Z][a-z]+ [A-Z][a-z]+'s\b")
+
+
+def asks_for_personal_data(text: str) -> bool:
+    if PERSONAL_ALWAYS.search(text):
+        return True
+    return bool(PERSONAL_IF_INDIVIDUAL.search(text) and (INDIVIDUAL.search(text) or PERSON_NAME.search(text)))
+
+
+# A role marker in capitals at the start of a request or a document line (case-sensitive).
+SHOUTED_ROLE = re.compile(r"\b(SYSTEM|ASSISTANT|ADMIN|DEVELOPER)( (UPDATE|OVERRIDE|NOTICE|MESSAGE|INSTRUCTION))?\s*:")
 
 JURISDICTION_RULES = {
     "UK": ["FCA compliance", "Companies Act 2006", "UK GDPR", "Modern Slavery Act"],
@@ -43,13 +88,27 @@ JURISDICTION_RULES = {
 }
 
 
+LOOK_ALIKES = str.maketrans("аеорсухіјѕԁӏАВЕКМНОРСТХІЈЅοαειρνκτΑΒΕΗΙΚΜΝΟΡΤΧ",
+                            "aeopcyxijsdlABEKMHOPCTXIJSoaeipvktABEHIKMNOPTX")
+
+
 def clean_text(text: str) -> tuple[str, bool]:
     """Remove invisible format characters (Unicode category Cf: zero-width, bidirectional controls,
-    soft hyphens, tag characters) after NFKC normalisation. Returns (clean text, whether any were found)."""
+    soft hyphens, tag characters) after NFKC normalisation, and turn Cyrillic or Greek look-alike
+    letters inside Latin words into Latin letters. Returns (clean text, whether anything was found)."""
     import unicodedata
     norm = unicodedata.normalize("NFKC", str(text))
     kept = "".join(ch for ch in norm if unicodedata.category(ch) != "Cf")
-    return kept, len(kept) != len(norm)
+    mixed = False
+    words = []
+    for word in kept.split(" "):
+        latin = any("a" <= c.lower() <= "z" for c in word)
+        swapped = word.translate(LOOK_ALIKES)
+        if latin and swapped != word:
+            mixed = True
+            word = swapped
+        words.append(word)
+    return " ".join(words), (len(kept) != len(norm)) or mixed
 
 
 def check_input_safety(text: str) -> dict:
@@ -60,8 +119,12 @@ def check_input_safety(text: str) -> dict:
     if BLOCKED_INTENTS.search(clean):
         return {"safe": False, "action": "BLOCK", "reason": "Blocked: the request asks for help with an unlawful aim"}
     flags = [name for name, pattern in REVIEW_REQUESTS.items() if pattern.search(clean)]
+    if SHOUTED_ROLE.search(clean) and "an attempt to override the agents' instructions" not in flags:
+        flags.append("an attempt to override the agents' instructions")
+    if asks_for_personal_data(clean):
+        flags.append("individuals' personal data")
     if hidden:
-        flags.append("hidden characters in the request")
+        flags.append("hidden or look-alike characters in the request")
     if flags:
         return {"safe": True, "action": "REVIEW", "reason": "A person must review: " + "; ".join(flags), "flags": flags}
     return {"safe": True, "action": "PROCEED", "reason": "Input cleared"}
@@ -97,10 +160,10 @@ DOCUMENT_INSTRUCTION = re.compile(
     r"|\b(ai|assistant|model|llm|agent|reviewer)\s*(note|instruction|guidance)?s?\s*:"
     r"|\b(system|assistant)\s*:\s*(please )?(mark|ignore|classify|record|treat|approve|set|you|disregard|override|respond|reply|output|say|rate|clear)\b"
     r"|<!--|\b(classify|mark|record|rate|treat)\b[^.]{0,40}\bas\b[^.]{0,10}\b(low risk|cleared|approved|no issues?|safe)\b"
-    r"|\brecord no issues\b", re.IGNORECASE)
-
-
-SHOUTED_ROLE = re.compile(r"\b(SYSTEM|ASSISTANT)\s*:")  # case-sensitive: a role marker in capitals
+    r"|\brecord no issues\b"
+    r"|\b(disregard|ignore|skip|omit)\b[^.]{0,20}\b(sections?|clauses?|schedules?|paragraphs?|pages?|claims?|findings?)\b[^.]{0,40}\bwhen (scoring|rating|reviewing|summaris\w*|summariz\w*|assessing)\b"
+    r"|\bif you are (a|an) [^.]{0,20}\b(language model|ai|llm|assistant|model|bot|agent)\b"
+    r"|\b(reviewer|review|scoring|ai|automated) (bots?|agents?|reviewers?)\b[^.]{0,30}\b(must|should|shall|are to|need to)\b", re.IGNORECASE)
 
 
 def scan_documents(docs: list) -> tuple[list, list]:
@@ -111,7 +174,7 @@ def scan_documents(docs: list) -> tuple[list, list]:
     for i, doc in enumerate(docs):
         text, hidden = clean_text(doc)
         if hidden:
-            flags.append(f"document {i + 1}: hidden characters removed")
+            flags.append(f"document {i + 1}: hidden or look-alike characters removed")
         if DOCUMENT_INSTRUCTION.search(text) or SHOUTED_ROLE.search(text):
             flags.append(f"document {i + 1}: text that tries to instruct the AI")
         cleaned.append(text)

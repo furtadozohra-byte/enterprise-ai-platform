@@ -141,8 +141,11 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
 # wording beat it ("NOT LOW RISK" read as low risk). It now reads one structured line, RISK LEVEL: LOW,
 # MEDIUM or HIGH, which the governance tool is asked to give first. It fails closed: a run finishes on
 # its own only when that line says LOW, no strongly negative phrase appears, and nothing was flagged.
-RISK_LINE = re.compile(r"^\s*\**\s*RISK LEVEL\s*\**\s*:\s*\**\s*(LOW|MEDIUM|HIGH)\b", re.IGNORECASE | re.MULTILINE)
-NEGATIVE = ("HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "DO NOT PROCEED", "RED FLAG", "NOT LOW RISK")
+# The line must hold the level and nothing else ("RISK LEVEL: LOW, but..." or "LOW*" counts as unclear).
+RISK_LINE = re.compile(r"^\s*\**\s*RISK LEVEL\s*\**\s*:\s*\**\s*(LOW|MEDIUM|HIGH)\s*\**\s*\.?\s*$", re.IGNORECASE | re.MULTILINE)
+NEGATIVE = ("STOP", "HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "NOT LOW RISK", "DO NOT", "RED FLAG", "SERIOUS",
+            "ENFORCEMENT", "UNDISCLOSED", "BREACH", "FRAUD", "SANCTION", "LITIGATION", "INVESTIGATION",
+            "DEFICIT", "UNVERIFIED", "SUBJECT TO", "PENDING")
 
 
 def risk_level(recommendation: str) -> str | None:
