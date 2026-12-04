@@ -30,7 +30,7 @@ Companion builds, built separately: **Project Riverbank** (19-agent M&A governan
 - **Vendor agnostic**: switch between Claude, GPT-4o, Gemini or Azure OpenAI by changing one setting, `LLM_MODEL`, via LiteLLM
 - **MCP integration**: a working MCP server with 3 registered enterprise tools, all marked read-only, called by the LangGraph agents over the MCP protocol. If the server is unavailable or a tool returns an error, the agents fall back to direct calls, and the audit trail records which route each call took
 - **Input-safety gate** (MCP workflow): requests matching blocked patterns (for example insider trading) go straight to human review before any agent runs
-- **Human-in-the-loop** (MCP workflow): every run ends waiting for a person to sign off, and the platform never marks anything approved. Each draft reaches the reviewer marked ROUTINE, FLAGGED or BLOCKED
+- **Human-in-the-loop** (MCP workflow): every run ends waiting for a person to sign off, and the platform never marks anything approved. Each run reaches the reviewer marked ROUTINE, FLAGGED or BLOCKED
 - **Multi-jurisdiction compliance notes**: in the MCP workflow, every recommendation lists the rules a person should check: UK by default, or the EU or US list when `jurisdiction` is set in the workflow state. A prompt for human review, not an automated legal check
 - **Observability**: every agent step in the MCP workflow is sent to Langfuse as an event with its status (and timing when it succeeds)
 - **Evaluation**: real DeepEval metrics (answer relevancy and faithfulness to the retrieved documents) judged by Google's Gemini on its free tier, plus keyword coverage. A judge error is reported, never replaced by a guessed score. Model calls go one at a time at the free tier's pace, and a rate-limit reply is waited out and retried. Run by hand from GitHub Actions (Evaluation workflow) or with `python3 src/evaluation/evaluator.py`
@@ -87,7 +87,7 @@ python3 -m pytest -q tests               # fresh-install tests: never read .env,
 
 - RAG pipeline: semantic search operational, ChromaDB embedded
 - MCP server: 3 read-only enterprise tools. Tests start the real server and talk to it over the MCP protocol: they list the tools and prove a failing tool is caught, not passed off as a result
-- MCP workflow (LangGraph): 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate; every run ends waiting for a person to sign off, each draft marked ROUTINE, FLAGGED or BLOCKED for the reviewer. A second, simpler workflow without these defences was retired on 4 Dec 2026
+- MCP workflow (LangGraph): 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate; every run ends waiting for a person to sign off, each run marked ROUTINE, FLAGGED or BLOCKED for the reviewer. A second, simpler workflow without these defences was retired on 4 Dec 2026
 - Guardrails: input-safety gate in front of the agents in the MCP workflow; compliance note on every recommendation in the MCP workflow
 - Evaluation, 4 Dec 2026 (DeepEval, gemini-3.6-flash as both answer model and judge, 2 test questions): answer relevancy 1.00 and faithfulness 1.00 on both questions, 2/2 passed, 0 judge errors; keyword coverage 0.50 and 1.00 (Actions run 47317168821). The test set grows with the department agents
 - CI/CD: tests on every push to main and every pull request into main, including fresh-install tests of the MCP server, evaluator, gateway and workflow routing; Docker image builds on main
