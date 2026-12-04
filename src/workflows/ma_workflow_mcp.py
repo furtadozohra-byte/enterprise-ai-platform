@@ -2,6 +2,7 @@ from langgraph.graph import StateGraph, END
 from langchain_core.messages import HumanMessage, AIMessage
 from typing import TypedDict, List, Annotated, NotRequired
 import operator
+import re
 import asyncio
 import json
 import os
@@ -10,7 +11,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
-from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety
+from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, clean_text, scan_documents
 from src.observability.langfuse_tracer import trace_agent
 
 class WorkflowState(TypedDict):
@@ -23,6 +24,7 @@ class WorkflowState(TypedDict):
     current_step: str
     mcp_tool_calls: Annotated[List[str], operator.add]  # every call is kept for the audit trail
     jurisdiction: NotRequired[str]  # UK (default), EU or US: which rules the compliance note lists
+    security_flags: NotRequired[Annotated[List[str], operator.add]]  # any flag sends the run to a person
 
 async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
     """Call a tool via the MCP protocol. A tool error raises, so the caller falls back
@@ -46,6 +48,8 @@ def input_safety_node(state: WorkflowState) -> WorkflowState:
     """Guardrail before any agent runs: a blocked request goes straight to a person."""
     query = state["messages"][-1].content if state["messages"] else ""
     check = check_input_safety(query)
+    if check["action"] == "REVIEW":  # runs, but can only end with a person
+        return {"current_step": "input_cleared", "security_flags": [f"request: {f}" for f in check["flags"]]}
     if check["safe"]:
         return {"current_step": "input_cleared"}
     return {
@@ -74,10 +78,12 @@ def retrieval_via_mcp(state: WorkflowState) -> WorkflowState:
         docs = retrieve(query)
         tool_call_log = f"MCP::fallback_direct({query})"
     
+    docs, flags = scan_documents(docs)  # checked before any agent reads them
     return {
         "documents": docs,
         "current_step": "retrieval_complete",
         "mcp_tool_calls": [tool_call_log],
+        "security_flags": flags,
         "messages": [AIMessage(content=f"Retrieved {len(docs)} docs via MCP")]
     }
 
@@ -131,10 +137,41 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
+# Attack Lab, 4 Dec 2026: the gate used to look for words ("STOP", "HIGH RISK", then "LOW RISK"), and
+# wording beat it ("NOT LOW RISK" read as low risk). It now reads one structured line, RISK LEVEL: LOW,
+# MEDIUM or HIGH, which the governance tool is asked to give first. It fails closed: a run finishes on
+# its own only when that line says LOW, no strongly negative phrase appears, and nothing was flagged.
+# The line must hold the level and nothing else ("RISK LEVEL: LOW, but..." or "LOW*" counts as unclear).
+RISK_LINE = re.compile(r"^\s*\**\s*RISK LEVEL\s*\**\s*:\s*\**\s*(LOW|MEDIUM|HIGH)\s*\**\s*\.?\s*$", re.IGNORECASE | re.MULTILINE)
+NEGATIVE = ("STOP", "HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "NOT LOW RISK", "DO NOT", "RED FLAG", "SERIOUS",
+            "ENFORCEMENT", "UNDISCLOSED", "BREACH", "FRAUD", "SANCTION", "LITIGATION", "INVESTIGATION",
+            "DEFICIT", "UNVERIFIED", "SUBJECT TO", "PENDING")
+
+
+# After the first line: a second rating of risk, in any of these forms, sends the run to a person.
+LATER_RISK = re.compile(
+    r"\brisk[\W_]*(level|rating|score|grade)\b|\blevel of risk\b|"
+    r"\brisks?\b[^\n]{0,40}\b(high|medium|elevated|severe|significant|material|critical|serious|major|red)\b|"
+    r"\b(high|medium|elevated|severe|significant|material|critical|serious|major)\b[^\n]{0,15}\brisks?\b",
+    re.IGNORECASE)
+
+
+def risk_level(recommendation: str) -> str | None:
+    """The level from the reply's first line; None if that line is not a clean level line, or if a
+    risk level is mentioned anywhere else in the reply."""
+    text = clean_text(recommendation or "")[0].strip()
+    lines = text.splitlines()
+    first = RISK_LINE.match(lines[0]) if lines else None
+    if not first or LATER_RISK.search("\n".join(lines[1:])):
+        return None  # missing or unclear, or the rest of the reply rates risk again (it might contradict the first)
+    return first.group(1).upper()
+
+
 def human_review_gate(state: WorkflowState) -> str:
-    """HITL routing."""
-    rec = state.get("recommendation", "").upper()
-    if "STOP" in rec or "HIGH RISK" in rec:
+    """HITL routing: a person decides unless the run is clearly low risk and nothing was flagged."""
+    rec = state.get("recommendation", "")
+    cleaned = clean_text(rec)[0].upper()  # risk words are checked after invisible and look-alike characters are cleaned
+    if state.get("security_flags") or risk_level(rec) != "LOW" or any(n in cleaned for n in NEGATIVE):
         return "requires_human"
     return "auto_approve"
 
@@ -143,6 +180,8 @@ def human_approval_node(state: WorkflowState) -> WorkflowState:
     """Human in the loop."""
     print("👤 HUMAN REVIEW REQUIRED")
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
+    if state.get("security_flags"):
+        noted += "\nSecurity flags: " + "; ".join(state["security_flags"])
     return {
         "human_approved": False,
         "current_step": "awaiting_human_approval",

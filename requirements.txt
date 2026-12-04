@@ -38,3 +38,4 @@ aiohttp==3.14.5
 # Testing
 pytest==9.2.0
 pytest-asyncio==1.5.0
+PyYAML==6.0.4

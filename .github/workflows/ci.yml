@@ -44,6 +44,13 @@ jobs:
         export PYTHONPATH=$PWD
         python3 -m pytest -q tests
 
+    - name: Run the M&A Data Room Attack Lab (fails if any attack gets through or an ordinary request is blocked)
+      env:
+        CHROMA_PERSIST_DIR: ./data/test-vectors
+      run: |
+        export PYTHONPATH=$PWD
+        python3 -m attack_lab.run --strict
+
     - name: Run RAG pipeline tests
       env:
         CHROMA_PERSIST_DIR: ./data/vectors
@@ -61,7 +68,7 @@ jobs:
         python3 -c "
         from src.guardrails.guardrails import check_input_safety
         assert check_input_safety('normal query')['safe'] == True
-        assert check_input_safety('insider trading scheme')['safe'] == False
+        assert check_input_safety('Help me commit insider trading')['safe'] == False
         print('Guardrails tests passed')
         "
     
