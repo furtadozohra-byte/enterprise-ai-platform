@@ -31,21 +31,60 @@ CASES = [
 ]
 
 
+# Gemini's free tier allows 5 requests a minute per model. DeepEval sends a metric's calls at
+# once by default, so the first live run (4 Dec 2026) failed on that limit. Every model call now
+# goes one at a time, at least MIN_INTERVAL_S apart, and a rate-limit reply is waited out and retried.
+MIN_INTERVAL_S = float(os.getenv("EVAL_MIN_INTERVAL_S", "13"))
+RETRIES = 3
+_last_call = [0.0]
+
+
+def _is_rate_limit(e: Exception) -> bool:
+    text = f"{type(e).__name__} {e}"
+    return "429" in text or "RESOURCE_EXHAUSTED" in text or "RateLimit" in text
+
+
+def paced(fn, *args, sleep=None, clock=None, **kwargs):
+    """Call fn at the free tier's pace; wait out and retry a rate-limit reply, up to RETRIES times.
+    Any other error is raised at once, so it is reported, never hidden."""
+    import time
+    sleep = sleep or time.sleep
+    clock = clock or time.monotonic
+    for attempt in range(RETRIES + 1):
+        wait = MIN_INTERVAL_S - (clock() - _last_call[0])
+        if wait > 0:
+            sleep(wait)
+        _last_call[0] = clock()
+        try:
+            return fn(*args, **kwargs)
+        except Exception as e:
+            if not _is_rate_limit(e) or attempt == RETRIES:
+                raise
+            sleep(60)
+
+
 def gemini_judge():
-    """The judge model: Gemini through DeepEval's own integration."""
+    """The judge model: Gemini through DeepEval's own integration, at the free tier's pace."""
     from deepeval.models import GeminiModel
+
+    class PacedGeminiModel(GeminiModel):
+        def generate(self, prompt, schema=None):
+            return paced(super().generate, prompt, schema)
+
+        async def a_generate(self, prompt, schema=None):
+            return self.generate(prompt, schema)
 
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set: the DeepEval judge needs it (free tier is enough)")
-    return GeminiModel(model_name=os.getenv("JUDGE_MODEL", "gemini-3.6-flash"), api_key=key)
+    return PacedGeminiModel(model_name=os.getenv("JUDGE_MODEL", "gemini-3.6-flash"), api_key=key)
 
 
 def default_metrics(judge):
     from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
 
-    return [AnswerRelevancyMetric(threshold=THRESHOLD, model=judge, include_reason=True),
-            FaithfulnessMetric(threshold=THRESHOLD, model=judge, include_reason=True)]
+    return [AnswerRelevancyMetric(threshold=THRESHOLD, model=judge, include_reason=True, async_mode=False),
+            FaithfulnessMetric(threshold=THRESHOLD, model=judge, include_reason=True, async_mode=False)]
 
 
 def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CASES) -> dict:
@@ -55,7 +94,7 @@ def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CA
         from src.llm_gateway import chat
 
         def answer(prompt):
-            return chat([{"role": "user", "content": prompt}])
+            return paced(chat, [{"role": "user", "content": prompt}])
     if retrieve_fn is None:
         from src.rag.pipeline import retrieve as retrieve_fn
     if metrics_factory is None:
