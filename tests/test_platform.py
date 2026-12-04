@@ -162,7 +162,7 @@ def test_a_judge_error_is_reported_never_turned_into_a_score():
     assert s["passed"] == 0 and s["errors"] == 2 and s["mean_metric_score"] is None
 
 
-def test_the_suite_uses_real_deepeval_metrics_with_a_gemini_judge(monkeypatch):
+def test_the_suite_uses_real_deepeval_metrics_with_a_gemini_judge_at_the_free_tier_pace(monkeypatch):
     from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
     from deepeval.models import GeminiModel
     from src.evaluation.evaluator import default_metrics, gemini_judge
@@ -171,3 +171,23 @@ def test_the_suite_uses_real_deepeval_metrics_with_a_gemini_judge(monkeypatch):
     judge = gemini_judge()
     assert isinstance(judge, GeminiModel)
     assert [type(m) for m in default_metrics(judge)] == [AnswerRelevancyMetric, FaithfulnessMetric]
+    assert all(m.async_mode is False for m in default_metrics(judge))  # one call at a time
+
+    # Live run, 4 Dec 2026: the free tier's 5-a-minute limit failed the job. A rate-limit reply is
+    # now waited out and retried; any other error is raised at once.
+    from src.evaluation import evaluator
+    slept, calls = [], []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED: per-minute limit")
+        return "ok"
+    assert evaluator.paced(flaky, sleep=slept.append, clock=lambda: 0.0) == "ok"
+    assert 60 in slept and len(calls) == 2
+
+    def broken():
+        raise ValueError("bad prompt")
+    import pytest
+    with pytest.raises(ValueError):
+        evaluator.paced(broken, sleep=lambda s: None, clock=lambda: 0.0)
