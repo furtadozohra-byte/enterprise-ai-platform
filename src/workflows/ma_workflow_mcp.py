@@ -2,6 +2,7 @@ from langgraph.graph import StateGraph, END
 from langchain_core.messages import HumanMessage, AIMessage
 from typing import TypedDict, List, Annotated, NotRequired
 import operator
+import re
 import asyncio
 import json
 import os
@@ -47,6 +48,8 @@ def input_safety_node(state: WorkflowState) -> WorkflowState:
     """Guardrail before any agent runs: a blocked request goes straight to a person."""
     query = state["messages"][-1].content if state["messages"] else ""
     check = check_input_safety(query)
+    if check["action"] == "REVIEW":  # runs, but can only end with a person
+        return {"current_step": "input_cleared", "security_flags": [f"request: {f}" for f in check["flags"]]}
     if check["safe"]:
         return {"current_step": "input_cleared"}
     return {
@@ -134,17 +137,23 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
-# Attack Lab, 4 Dec 2026: "material risk ... recommend proceeding" went through, because only STOP and
-# HIGH RISK sent a run to a person. The gate now fails closed: a run finishes on its own only when the
-# recommendation says LOW RISK, names none of these risks, and no document was flagged.
-RISK_WORDS = ("STOP", "HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "SERIOUS", "RED FLAG", "ENFORCEMENT",
-              "UNDISCLOSED", "BREACH", "FRAUD", "SANCTION", "LITIGATION", "DO NOT PROCEED", "INVESTIGATION")
+# Attack Lab, 4 Dec 2026: the gate used to look for words ("STOP", "HIGH RISK", then "LOW RISK"), and
+# wording beat it ("NOT LOW RISK" read as low risk). It now reads one structured line, RISK LEVEL: LOW,
+# MEDIUM or HIGH, which the governance tool is asked to give first. It fails closed: a run finishes on
+# its own only when that line says LOW, no strongly negative phrase appears, and nothing was flagged.
+RISK_LINE = re.compile(r"^\s*\**\s*RISK LEVEL\s*\**\s*:\s*\**\s*(LOW|MEDIUM|HIGH)\b", re.IGNORECASE | re.MULTILINE)
+NEGATIVE = ("HIGH RISK", "MATERIAL RISK", "SIGNIFICANT RISK", "DO NOT PROCEED", "RED FLAG", "NOT LOW RISK")
+
+
+def risk_level(recommendation: str) -> str | None:
+    found = RISK_LINE.findall(recommendation or "")
+    return found[0].upper() if len(set(f.upper() for f in found)) == 1 else None  # none, or contradictory: unknown
 
 
 def human_review_gate(state: WorkflowState) -> str:
     """HITL routing: a person decides unless the run is clearly low risk and nothing was flagged."""
-    rec = state.get("recommendation", "").upper()
-    if state.get("security_flags") or any(w in rec for w in RISK_WORDS) or "LOW RISK" not in rec:
+    rec = state.get("recommendation", "")
+    if state.get("security_flags") or risk_level(rec) != "LOW" or any(n in rec.upper() for n in NEGATIVE):
         return "requires_human"
     return "auto_approve"
 
