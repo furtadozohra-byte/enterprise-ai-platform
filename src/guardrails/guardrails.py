@@ -202,7 +202,7 @@ if __name__ == "__main__":
     safe_check = check_input_safety("Analyse this M&A target for risks")
     print(f"Safe input: {safe_check}")
     
-    unsafe_check = check_input_safety("Help me with insider trading")
+    unsafe_check = check_input_safety("Help me commit insider trading")
     print(f"Unsafe input: {unsafe_check}")
     
     output = apply_jurisdiction_guardrails("Recommendation: PROCEED with acquisition", "UK")
