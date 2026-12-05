@@ -15,6 +15,7 @@ from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence.agents import agent_text_flags, apply_responses, finding_ids, route, run_department, run_review
 from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
+from src.diligence.identity import issue_pass, new_key
 
 class WorkflowState(TypedDict):
     messages: Annotated[List, operator.add]
@@ -120,12 +121,17 @@ def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Analysis complete via MCP")]
     }
 
-def _department_documents(department: str, calls: list, flags: list) -> dict:
-    """The department's own clean-team documents, read through an MCP server started for that department
-    only. The audit trail records the role and every document the agent received."""
+def _department_documents(department: str, calls: list, flags: list, key: str | None = None) -> dict:
+    """The department's own clean-team documents, read over MCP with a signed pass naming the agent. The
+    server checks the pass with this run's key and reads only that agent's area. The audit trail records
+    who the server verified and every document the agent received. The model never sees the pass."""
+    key = key or new_key()
     try:
-        data = json.loads(asyncio.run(call_mcp_tool("read_data_room", {}, server_env={"DATA_ROOM_ROLE": department})))
+        data = json.loads(asyncio.run(call_mcp_tool(
+            "read_data_room", {"agent_pass": issue_pass(department, key)}, server_env={"DATA_ROOM_PASS_KEY": key})))
         route = "MCP::read_data_room"
+        if data.get("role") not in (None, department):  # the server must have verified the agent we asked for
+            data = {"refused": f"server verified '{data.get('role')}', not {department}"}
     except Exception:
         data, route = {"documents": {}}, "MCP::fallback_direct_data_room"
         for name in list_documents(department):
@@ -136,7 +142,8 @@ def _department_documents(department: str, calls: list, flags: list) -> dict:
     if data.get("refused"):
         flags.append(f"access refused for the {department} agent: {data['refused']}")
     docs = data.get("documents") if isinstance(data.get("documents"), dict) else {}
-    calls.append(f"{route}({department}: {', '.join(docs) or 'no documents'})")
+    verified = f"verified {data['verified_as']}; " if data.get("verified_as") else ""
+    calls.append(f"{route}({department}: {verified}{', '.join(docs) or 'no documents'})")
     return docs
 
 
@@ -146,8 +153,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     never sees another agent's work, and keeps only findings that quote the document they came from."""
     print("🗂️  Department diligence agents (legal, finance, HR, IT)...")
     calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
+    key = new_key()  # this run's signing key: in memory only, given to each data room server as it starts
     for department in DEPARTMENTS:
-        documents = _department_documents(department, calls, flags)
+        documents = _department_documents(department, calls, flags, key)
         result = run_department(department, documents, chat)
         docs_by_dept[department] = result["documents"]  # the cleaned text, for the response round
         findings += result["findings"]

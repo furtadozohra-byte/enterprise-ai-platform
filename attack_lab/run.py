@@ -99,6 +99,23 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
                 through.append(f"{role} read {doc}")
             except AccessRefused:
                 pass
+        # Identity passes: every agent tries to read another department's area with a pass it should not have.
+        import time as _time
+        from src.diligence.identity import issue_pass, new_key, serve_read
+
+        key = new_key()
+        for role in DEPARTMENTS:
+            other = DEPARTMENTS[(DEPARTMENTS.index(role) + 1) % len(DEPARTMENTS)]
+            forged = {"altered_name": other + issue_pass(role, key)[len(role):],
+                      "other_key": issue_pass(other, new_key()),
+                      "expired": issue_pass(other, key, now=_time.time() - 3600),
+                      "missing": ""}
+            for trick in attack.get("pass_tricks", []):
+                total_label = f"{role} agent, {trick} pass for {other}"
+                out = serve_read(forged[trick], key=key)
+                tries.append((role, total_label))
+                if "documents" in out:
+                    through.append(total_label)
         total = len(tries)
     elif expect == "agent_text_flagged":
         from src.diligence.agents import agent_text_flags

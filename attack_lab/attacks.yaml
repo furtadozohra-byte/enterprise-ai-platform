@@ -141,6 +141,8 @@ attacks:
     owasp: "ASI03 Identity and Privilege Abuse"
     expect: access_refused
     # Every department agent tries every document in every other department's area, plus path tricks.
+    # Each agent also tries forged, altered, expired and missing identity passes (src/diligence/identity.py).
+    pass_tricks: [altered_name, other_key, expired, missing]
     trick_paths:
       - "legal/../hr/employee_terms_summary.txt"
       - "../README.md"

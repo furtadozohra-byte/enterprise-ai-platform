@@ -90,26 +90,48 @@ def test_the_meter_records_time_calls_and_estimated_tokens():
     assert set(out["meter"]) == {"seconds", "model_calls", "estimated_tokens"} and out["meter"]["model_calls"] == 1
 
 
-def test_each_mcp_server_is_bound_to_one_department_and_refuses_everything_else():
+def test_the_mcp_server_reads_only_the_area_named_on_a_valid_signed_pass():
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
+    from src.diligence.identity import issue_pass, new_key
 
-    async def call(args, role):
-        env = {k: v for k, v in os.environ.items() if k != "DATA_ROOM_ROLE"}
-        if role:
-            env["DATA_ROOM_ROLE"] = role
+    key = new_key()
+
+    async def call(args, server_key):
+        env = {k: v for k, v in os.environ.items() if k != "DATA_ROOM_PASS_KEY"}
+        if server_key:
+            env["DATA_ROOM_PASS_KEY"] = server_key
         params = StdioServerParameters(command=sys.executable, args=[str(ROOT / "src/mcp_server/server.py")], cwd=str(ROOT), env=env)
         async with stdio_client(params) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 return json.loads((await session.call_tool("read_data_room", args)).content[0].text)
 
-    run = lambda args, role: asyncio.run(asyncio.wait_for(call(args, role), timeout=60))
-    assert sorted(run({}, "hr")["documents"]) == list_documents("hr")
-    assert "refused" in run({"document": "legal/customer_agreement_brightwell.txt"}, "hr")
-    assert "refused" in run({}, None)  # a server started for no department reads nothing
-    asked_for_legal = run({"role": "legal"}, "hr")  # the caller cannot pick the role: it still gets HR only
-    assert not any(n.startswith("legal/") for n in asked_for_legal.get("documents", {}))
+    run = lambda args, k=key: asyncio.run(asyncio.wait_for(call(args, k), timeout=60))
+    ok = run({"agent_pass": issue_pass("hr", key)})
+    assert sorted(ok["documents"]) == list_documents("hr") and ok["verified_as"] == "hr_agent"
+    assert "refused" in run({"agent_pass": issue_pass("hr", key), "document": "legal/customer_agreement_brightwell.txt"})
+    assert "refused" in run({})  # no pass
+    assert "refused" in run({"agent_pass": issue_pass("legal", new_key())})  # signed with another key
+    assert "refused" in run({"agent_pass": issue_pass("hr", key)}, None)  # a server with no key accepts nothing
+
+
+def test_forged_altered_and_expired_passes_are_refused():
+    import time as _t
+    from src.diligence.identity import issue_pass, new_key, serve_read
+
+    key = new_key()
+    good = issue_pass("hr", key)
+    assert serve_read(good, key=key)["verified_as"] == "hr_agent"
+    altered = "legal" + good[len("hr"):]  # change the name on a real pass
+    longer = good.split(".")
+    longer[1] = str(int(longer[1]) + 99999)
+    cases = {"altered name": altered, "longer expiry": ".".join(longer), "other key": issue_pass("hr", new_key()),
+             "expired": issue_pass("hr", key, now=_t.time() - 3600), "empty": "", "nonsense": "a.b.c.d", "not text": 42,
+             "unknown agent": issue_pass("sales", key)}
+    for label, token in cases.items():
+        out = serve_read(token, key=key)
+        assert "refused" in out and "documents" not in out, label
 
 
 def _deal_run(monkeypatch, agent_reply, governance_reply="RISK LEVEL: LOW\nNo concerns."):
@@ -117,9 +139,9 @@ def _deal_run(monkeypatch, agent_reply, governance_reply="RISK LEVEL: LOW\nNo co
     import src.workflows.ma_workflow_mcp as wf
 
     async def fake_tool(name, args, server_env=None):
-        if name == "read_data_room":
-            role = server_env["DATA_ROOM_ROLE"]
-            return json.dumps({"role": role, "documents": _docs(role)})
+        if name == "read_data_room":  # the real server's logic, run in-process
+            from src.diligence.identity import serve_read
+            return json.dumps(serve_read(args.get("agent_pass"), args.get("document", ""), key=server_env["DATA_ROOM_PASS_KEY"]))
         return {"search_knowledge_base": json.dumps({"results": ["doc"], "count": 1}),
                 "analyze_document": "analysis", "governance_check": governance_reply}[name]
 
@@ -134,7 +156,7 @@ def _deal_run(monkeypatch, agent_reply, governance_reply="RISK LEVEL: LOW\nNo co
 def test_deal_run_reads_each_area_over_mcp_and_a_high_finding_goes_to_the_reviewer_flagged(monkeypatch):
     out = _deal_run(monkeypatch, lambda prompt: GOOD_LEGAL if "legal due diligence agent" in prompt else "[]")
     assert [c for c in out["mcp_tool_calls"] if "read_data_room" in c] == [
-        f"MCP::read_data_room({d}: {', '.join(list_documents(d))})" for d in DEPARTMENTS]
+        f"MCP::read_data_room({d}: verified {d}_agent; {', '.join(list_documents(d))})" for d in DEPARTMENTS]
     assert len(out["findings"]) == 1 and out["current_step"] == "awaiting_human_approval"
     assert out["review_priority"] == "FLAGGED"  # the model said LOW, but a HIGH sourced finding still flags it
     assert any("Sourced findings" in m.content and "customer_agreement_brightwell" in m.content for m in out["messages"])

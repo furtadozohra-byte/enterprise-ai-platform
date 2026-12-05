@@ -45,18 +45,13 @@ def governance_check(action: str, jurisdiction: str = "UK") -> str:
     }])
 
 
-@app.tool(description="Read this server's department area of the data room: the text of every document in it, "
-                       "or of one named document. Each server is started for one department (DATA_ROOM_ROLE) and can "
-                       "read nothing else.", annotations=READ_ONLY)
-def read_data_room(document: str = "") -> str:
-    from src.diligence.dataroom import AccessRefused, list_documents, read_document
+@app.tool(description="Read the data room area of the department agent named on the pass: the text of every "
+                       "document in it, or of one named document. Needs a valid, unexpired agent pass; reads nothing "
+                       "without one.", annotations=READ_ONLY)
+def read_data_room(agent_pass: str = "", document: str = "") -> str:
+    from src.diligence.identity import serve_read
 
-    role = os.getenv("DATA_ROOM_ROLE", "")  # fixed when the server starts; the caller cannot choose it
-    try:
-        names = [document] if document else list_documents(role)
-        return json.dumps({"role": role, "documents": {n: read_document(role, n) for n in names}})
-    except AccessRefused as e:  # refused, and the caller records the refusal for the reviewer
-        return json.dumps({"role": role, "refused": str(e)})
+    return json.dumps(serve_read(agent_pass, document))  # who is asking comes from the signed pass, nothing else
 
 
 if __name__ == "__main__":
