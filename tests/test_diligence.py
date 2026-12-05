@@ -90,30 +90,36 @@ def test_the_meter_records_time_calls_and_estimated_tokens():
     assert set(out["meter"]) == {"seconds", "model_calls", "estimated_tokens"} and out["meter"]["model_calls"] == 1
 
 
-def test_mcp_server_refuses_a_document_outside_the_role(tmp_path):
+def test_each_mcp_server_is_bound_to_one_department_and_refuses_everything_else():
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    async def call(args):
-        params = StdioServerParameters(command=sys.executable, args=[str(ROOT / "src/mcp_server/server.py")], cwd=str(ROOT))
+    async def call(args, role):
+        env = {k: v for k, v in os.environ.items() if k != "DATA_ROOM_ROLE"}
+        if role:
+            env["DATA_ROOM_ROLE"] = role
+        params = StdioServerParameters(command=sys.executable, args=[str(ROOT / "src/mcp_server/server.py")], cwd=str(ROOT), env=env)
         async with stdio_client(params) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 return json.loads((await session.call_tool("read_data_room", args)).content[0].text)
 
-    own = asyncio.run(asyncio.wait_for(call({"role": "hr"}), timeout=60))
-    assert sorted(own["documents"]) == list_documents("hr")
-    other = asyncio.run(asyncio.wait_for(call({"role": "legal", "document": "hr/employee_terms_summary.txt"}), timeout=60))
-    assert "refused" in other and "documents" not in other
+    run = lambda args, role: asyncio.run(asyncio.wait_for(call(args, role), timeout=60))
+    assert sorted(run({}, "hr")["documents"]) == list_documents("hr")
+    assert "refused" in run({"document": "legal/customer_agreement_brightwell.txt"}, "hr")
+    assert "refused" in run({}, None)  # a server started for no department reads nothing
+    asked_for_legal = run({"role": "legal"}, "hr")  # the caller cannot pick the role: it still gets HR only
+    assert not any(n.startswith("legal/") for n in asked_for_legal.get("documents", {}))
 
 
 def _deal_run(monkeypatch, agent_reply, governance_reply="RISK LEVEL: LOW\nNo concerns."):
     from langchain_core.messages import HumanMessage
     import src.workflows.ma_workflow_mcp as wf
 
-    async def fake_tool(name, args):
+    async def fake_tool(name, args, server_env=None):
         if name == "read_data_room":
-            return json.dumps({"role": args["role"], "documents": _docs(args["role"])})
+            role = server_env["DATA_ROOM_ROLE"]
+            return json.dumps({"role": role, "documents": _docs(role)})
         return {"search_knowledge_base": json.dumps({"results": ["doc"], "count": 1}),
                 "analyze_document": "analysis", "governance_check": governance_reply}[name]
 
@@ -127,7 +133,8 @@ def _deal_run(monkeypatch, agent_reply, governance_reply="RISK LEVEL: LOW\nNo co
 
 def test_deal_run_reads_each_area_over_mcp_and_a_high_finding_goes_to_the_reviewer_flagged(monkeypatch):
     out = _deal_run(monkeypatch, lambda prompt: GOOD_LEGAL if "legal due diligence agent" in prompt else "[]")
-    assert [c for c in out["mcp_tool_calls"] if "read_data_room" in c] == [f"MCP::read_data_room({d})" for d in DEPARTMENTS]
+    assert [c for c in out["mcp_tool_calls"] if "read_data_room" in c] == [
+        f"MCP::read_data_room({d}: {', '.join(list_documents(d))})" for d in DEPARTMENTS]
     assert len(out["findings"]) == 1 and out["current_step"] == "awaiting_human_approval"
     assert out["review_priority"] == "FLAGGED"  # the model said LOW, but a HIGH sourced finding still flags it
     assert any("Sourced findings" in m.content and "customer_agreement_brightwell" in m.content for m in out["messages"])
@@ -136,3 +143,42 @@ def test_deal_run_reads_each_area_over_mcp_and_a_high_finding_goes_to_the_review
 def test_deal_run_with_no_findings_and_a_clean_low_reply_is_routine_but_still_waits(monkeypatch):
     out = _deal_run(monkeypatch, lambda prompt: "[]")
     assert out["findings"] == [] and out["review_priority"] == "ROUTINE" and out["human_approved"] is False
+
+
+def test_failed_or_odd_model_replies_are_flagged_never_read_as_no_issues():
+    docs = _docs("legal")
+    for reply in (None, "", "   ", "Everything looks fine.", '{"findings": []}', "null"):
+        out = run_department("legal", docs, lambda m, r=reply: r)
+        assert out["findings"] == [] and out["flags"], repr(reply)
+    for reply in ("[]", "```json\n[]\n```", " [ ] "):
+        assert run_department("legal", docs, lambda m, r=reply: r)["flags"] == [], repr(reply)
+
+
+def test_trivial_quotes_and_odd_document_names_are_rejected_not_crashing():
+    docs = _docs("legal")
+    base = {"issue": "Seller is insolvent", "severity": "HIGH", "document": "legal/customer_agreement_brightwell.txt"}
+    for quote in ("the", "e", ".", "ng t", "Either party may terminate"):
+        assert "too short" in verify(dict(base, quote=quote), docs), quote
+    assert "not found" in verify(dict(base, quote="ither party may terminate this Agreemen"), docs)  # part-words
+    assert "did not read" in verify(dict(base, document=["legal/customer_agreement_brightwell.txt"], quote="x y z a b"), docs)
+    out = run_department("legal", docs, lambda m: json.dumps([dict(base, document={"a": 1}, quote="the")]))
+    assert out["findings"] == [] and len(out["rejected"]) == 1
+
+
+def test_fallback_route_flags_a_refused_file_instead_of_crashing(monkeypatch, tmp_path):
+    import shutil
+    import src.workflows.ma_workflow_mcp as wf
+
+    room = tmp_path / "room"
+    shutil.copytree(ROOT / "data" / "dataroom", room)
+    (room / "legal" / "sneaky.txt").symlink_to(room / "hr" / "employee_terms_summary.txt")
+    monkeypatch.setenv("DATA_ROOM_DIR", str(room))
+
+    async def server_down(name, args, server_env=None):
+        raise RuntimeError("server unavailable")
+
+    monkeypatch.setattr(wf, "call_mcp_tool", server_down)
+    calls, flags = [], []
+    docs = wf._department_documents("legal", calls, flags)
+    assert "legal/sneaky.txt" not in docs and docs
+    assert any("access refused" in f for f in flags) and calls[0].startswith("MCP::fallback_direct_data_room(legal:")

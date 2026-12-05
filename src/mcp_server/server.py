@@ -45,11 +45,13 @@ def governance_check(action: str, jurisdiction: str = "UK") -> str:
     }])
 
 
-@app.tool(description="Read one department's clean-team area of the data room. Returns the text of every document "
-                       "in that area, or of one named document. A role may read only its own area.", annotations=READ_ONLY)
-def read_data_room(role: str, document: str = "") -> str:
+@app.tool(description="Read this server's department area of the data room: the text of every document in it, "
+                       "or of one named document. Each server is started for one department (DATA_ROOM_ROLE) and can "
+                       "read nothing else.", annotations=READ_ONLY)
+def read_data_room(document: str = "") -> str:
     from src.diligence.dataroom import AccessRefused, list_documents, read_document
 
+    role = os.getenv("DATA_ROOM_ROLE", "")  # fixed when the server starts; the caller cannot choose it
     try:
         names = [document] if document else list_documents(role)
         return json.dumps({"role": role, "documents": {n: read_document(role, n) for n in names}})

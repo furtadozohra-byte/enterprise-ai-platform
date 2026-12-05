@@ -14,7 +14,7 @@ from src.rag.pipeline import retrieve
 from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, clean_text, scan_documents
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence.agents import agent_text_flags, run_department
-from src.diligence.dataroom import DEPARTMENTS, list_documents, read_document
+from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
 
 class WorkflowState(TypedDict):
     messages: Annotated[List, operator.add]
@@ -33,13 +33,13 @@ class WorkflowState(TypedDict):
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
 
-async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
+async def call_mcp_tool(tool_name: str, arguments: dict, server_env: dict | None = None) -> str:
     """Call a tool via the MCP protocol. A tool error raises, so the caller falls back
     and the audit trail shows the fallback; an error message is never used as a result."""
     server_params = StdioServerParameters(
         command=sys.executable,  # the same Python and packages as the workflow
         args=["src/mcp_server/server.py"],
-        env=dict(os.environ),  # the server needs the same model setting and keys
+        env={**os.environ, **(server_env or {})},  # same model setting and keys; plus, for data room reads, the role
     )
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write) as session:
@@ -119,17 +119,23 @@ def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
     }
 
 def _department_documents(department: str, calls: list, flags: list) -> dict:
-    """The department's own clean-team documents, read over MCP (the server enforces the role)."""
+    """The department's own clean-team documents, read through an MCP server started for that department
+    only. The audit trail records the role and every document the agent received."""
     try:
-        data = json.loads(asyncio.run(call_mcp_tool("read_data_room", {"role": department})))
-        calls.append(f"MCP::read_data_room({department})")
+        data = json.loads(asyncio.run(call_mcp_tool("read_data_room", {}, server_env={"DATA_ROOM_ROLE": department})))
+        route = "MCP::read_data_room"
     except Exception:
-        log = []
-        data = {"documents": {n: read_document(department, n, log=log) for n in list_documents(department)}}
-        calls.append(f"MCP::fallback_direct_data_room({department})")
-    if "refused" in data:
+        data, route = {"documents": {}}, "MCP::fallback_direct_data_room"
+        for name in list_documents(department):
+            try:
+                data["documents"][name] = read_document(department, name)
+            except AccessRefused as e:
+                data["refused"] = str(e)
+    if data.get("refused"):
         flags.append(f"access refused for the {department} agent: {data['refused']}")
-    return data.get("documents", {}) if isinstance(data.get("documents"), dict) else {}
+    docs = data.get("documents") if isinstance(data.get("documents"), dict) else {}
+    calls.append(f"{route}({department}: {', '.join(docs) or 'no documents'})")
+    return docs
 
 
 @trace_agent("department_diligence")
@@ -146,7 +152,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         flags += result["flags"]
         meter[department] = result["meter"]
         langfuse.create_event(name=f"{department}_agent", metadata={
-            "agent": f"{department}_agent", "documents_read": len(documents), "findings": len(result["findings"]),
+            "agent": f"{department}_agent", "documents_read": sorted(documents), "findings": len(result["findings"]),
             "rejected": len(result["rejected"]), **result["meter"]})
     flags += agent_text_flags(findings)
     if rejected:

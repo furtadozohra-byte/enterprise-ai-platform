@@ -1,7 +1,8 @@
 """The data room, split into clean-team areas: each department agent may read only its own folder.
 
-Every read is checked against the reader's role and logged, allowed or refused, so the audit trail shows
-exactly which agent saw which document. Nothing here writes to the data room.
+Every read is checked against the reader's role. In the workflow each department agent reads through its
+own MCP server, started for that department only, and the audit trail records which documents each agent
+received. Nothing here writes to the data room.
 """
 import os
 from pathlib import Path
