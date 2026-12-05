@@ -38,7 +38,7 @@ def read_document(role: str, name: str, root: Path | None = None, log: list | No
     try:
         _check_role(role)
         # Only the plain form "<own department>/<file>.txt": no "..", no other folder, no absolute path.
-        if name != f"{role}/{Path(name).name}" or ".." in name:
+        if name != f"{role}/{Path(name).name}" or ".." in name or "\x00" in name:
             raise AccessRefused(f"{role} agent may not read '{name}'")
         path = (root / name).resolve()
         # The file must sit inside the role's own folder: no other department's area, no "../" tricks.
