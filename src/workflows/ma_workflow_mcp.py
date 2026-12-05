@@ -147,8 +147,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     print("🗂️  Department diligence agents (legal, finance, HR, IT)...")
     calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
     for department in DEPARTMENTS:
-        documents = docs_by_dept[department] = _department_documents(department, calls, flags)
+        documents = _department_documents(department, calls, flags)
         result = run_department(department, documents, chat)
+        docs_by_dept[department] = result["documents"]  # the cleaned text, for the response round
         findings += result["findings"]
         rejected += result["rejected"]
         flags += result["flags"]
@@ -166,10 +167,11 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         responses += review["responses"]
         rejected += review["rejected"]
         flags += review["flags"]
-        meter[department]["model_calls"] += review["model_calls"]
+        for k in ("model_calls", "estimated_tokens", "seconds"):
+            meter[department][k] = round(meter[department][k] + review[k], 2)
     apply_responses(findings, responses)
     if rejected:
-        flags.append(f"{len(rejected)} finding(s) or response(s) rejected: not sourced to a document the agent was allowed to read")
+        flags.append(f"{len(rejected)} finding(s) or response(s) rejected: each one is listed with its reason")
     return {
         "findings": findings, "rejected_findings": rejected, "diligence_meter": meter, "responses": responses,
         "current_step": "diligence_complete", "mcp_tool_calls": calls, "security_flags": flags,
@@ -194,7 +196,8 @@ def findings_text(findings: list) -> str:
 
 def traffic_light(state: WorkflowState, priority: str) -> str:
     """RED: blocked or flagged (any HIGH finding or security flag among them). AMBER: a MEDIUM finding, or a
-    finding another department disputes. GREEN: nothing found. Every colour still waits for a person."""
+    finding another department disputes. GREEN: none of those (LOW findings may still be listed). Every colour
+    still waits for a person."""
     if priority in ("BLOCKED", "FLAGGED"):
         return "RED"
     if any(f.get("severity") == "MEDIUM" or f.get("status") == "DISPUTED" for f in state.get("findings", [])):

@@ -145,10 +145,11 @@ def run_department(department: str, documents: dict, ask) -> dict:
             findings.append({"department": department, "issue": str(item["issue"]).strip(),
                              "severity": str(item["severity"]).upper(), "document": item["document"],
                              "quote": str(item["quote"]).strip(), "why_it_matters": str(item.get("why_it_matters", "")).strip(),
-                             "also_relevant_to": [d for d in (item.get("also_relevant_to") or [])
-                                                  if isinstance(d, str) and d in CHECKLISTS and d != department]})
+                             "also_relevant_to": list(dict.fromkeys(
+                                 d for d in (item.get("also_relevant_to") if isinstance(item.get("also_relevant_to"), list) else [])
+                                 if isinstance(d, str) and d in CHECKLISTS and d != department))})
     return {
-        "department": department, "findings": findings, "rejected": rejected, "flags": flags,
+        "department": department, "findings": findings, "rejected": rejected, "flags": flags, "documents": docs,
         "meter": {"seconds": seconds, "model_calls": 1,
                   # an estimate (about 4 characters a token), labelled as one: the gateway returns text only
                   "estimated_tokens": round((len(prompt) + len(reply if isinstance(reply, str) else "")) / 4)},
@@ -162,26 +163,38 @@ def run_department(department: str, documents: dict, ask) -> dict:
 # disagreement: a challenged finding is marked DISPUTED and both sides go to the person who signs off.
 
 RESPONSES = ("agree", "challenge", "add")
-# Personal data in an HR finding stays in the HR section: a named person, or pay and other personal
-# details tied to one person or role. When in doubt the quote is held back (the HR reviewer still sees it).
-_NAME = re.compile(r"\b[A-Z][a-z]+ (?:[A-Z]'|Mac|Mc)?[A-Z][a-z]+\b")
-_PERSONAL_DETAIL = re.compile(r"salary|salaries|\bpay\b|\bpaid\b|bonus|£|address|birth|sick|medical|disciplin|grievance", re.IGNORECASE)
-_ROLE_PAY = re.compile(
-    r"\b(?:salary|salaries|pay|paid|bonus|address|date of birth|national insurance|medical|sickness|disciplinary|grievance)\b"
-    r"[^.]{0,40}\b(?:of|for|to)\s+(?:the\s+|a\s+|our\s+)?(?:head|director|chief|manager|ceo|cfo|cto|founder|mr|mrs|ms|dr)\b"
-    r"|\b(?:head|director|chief|manager|ceo|cfo|cto|founder)\b[^.]{0,30}\b(?:paid|earns|salary)\b", re.IGNORECASE)
+# HR findings stay in the HR clean team unless a strict check shows they carry nothing personal: no name or
+# title, no health, conduct or address detail, and pay only in aggregate ("six employees", "totalling").
+# The check is meant to hold back too much rather than too little; the HR reviewer always sees the full finding.
+_SENSITIVE = re.compile(
+    r"health|\bill(?:ness)?\b|sick|medical|disab|pregnan|maternity|paternity|injur|mental|"
+    r"disciplin|misconduct|dismiss|warning|grievance|tribunal|suspend|"
+    r"address|lives at|home|date of birth|\bborn\b|national insurance|passport|religio|ethnic|nationality", re.IGNORECASE)
+_PAY = re.compile(r"salar|\bpay|paid|earn|bonus|payment|remunerat|compensat|wage|package|pension|£|\$|€|\busd\b|\beur\b|\b\d+(?:\.\d+)?k\b",
+                  re.IGNORECASE)
+_AGGREGATE = re.compile(r"\b(?:employees|staff|headcount|all|each|every|total|totalling|combined|aggregate|average|"
+                        r"\d+\s+(?:employees|people|staff)|(?:two|three|four|five|six|seven|eight|nine|ten)\s+(?:employees|people|staff))\b",
+                        re.IGNORECASE)
+_TITLE = re.compile(r"\b(?:mr|mrs|ms|miss|mx|dr|prof|sir|dame)\b\.?", re.IGNORECASE)
+_NOT_NAMES = {"Company", "Agreement", "Board", "Group", "Facility", "Change", "Control", "Buyer", "Seller", "HR", "IT",
+              "UK", "EU", "US", "GDPR", "TUPE", "AI", "CEO", "CFO", "CTO"}
 
 
-def personal_in_finding(text: str) -> bool:
-    """True if the text ties a personal detail (pay, address, health, discipline) to a named person or to
-    one role. A name is any two capitalised words in a row, so a company name can trigger it too: that only
-    holds a quote back, which is the safe way to be wrong."""
-    if _ROLE_PAY.search(text):
-        return True
-    for sentence in re.split(r"(?<=[.!?])\s+", text):
-        if _NAME.search(sentence) and _PERSONAL_DETAIL.search(sentence):
-            return True
-    return False
+def hr_safe_to_route(text: str) -> bool:
+    """True only if an HR finding's text shows nothing that could identify or describe one person."""
+    t = re.sub(r"\s+", " ", text or "").strip()
+    if _SENSITIVE.search(t) or _TITLE.search(t):
+        return False
+    if _PAY.search(t) and not _AGGREGATE.search(t):
+        return False
+    for sentence in re.split(r"(?<=[.!?;:])\s+", t):
+        words = [w.strip("\"'(),.:;!?") for w in sentence.split()]
+        words = [w for w in words if w]
+        if len(words) > 1 and words[0][:1].isupper() and words[1][:1].isupper() and words[1] not in _NOT_NAMES:
+            return False  # two capitalised words at the start: a name such as "Dana Okafor"
+        if any(w[:1].isupper() and w.strip("'s") not in _NOT_NAMES and not w.isupper() for w in words[1:]):
+            return False  # a capitalised word mid-sentence: possibly a name
+    return True
 
 
 def finding_ids(findings: list) -> list:
@@ -194,22 +207,26 @@ def finding_ids(findings: list) -> list:
 
 
 def routable_copy(finding: dict) -> dict:
-    """What another department may see of a finding: everything, unless it is an HR finding with
-    personal data, in which case only the gist travels and the quote stays in the HR section."""
+    """What another department may see of a finding. HR findings never send their document name, and send
+    their wording and quote only if hr_safe_to_route passes; otherwise only the gist travels."""
     copy = {k: finding[k] for k in ("id", "department", "issue", "severity", "document", "quote", "why_it_matters")}
     if finding["department"] == "hr":
-        text = " ".join(str(finding.get(k, "")) for k in ("issue", "quote", "why_it_matters"))
-        if personal_in_finding(text):
-            copy.update(issue="An HR finding involving personal data may affect you", quote="[held back: personal data]",
-                        why_it_matters="Ask the HR reviewer for the detail you need.")
+        copy["document"] = "hr/[held back]"
+        text = ". ".join(str(finding.get(k, "")).strip().rstrip(".") for k in ("issue", "quote", "why_it_matters"))
+        if not hr_safe_to_route(text):
+            copy.update(issue="An HR finding that may involve personal data may affect you",
+                        quote="[held back: HR clean team]", why_it_matters="Ask the HR reviewer for the detail you need.")
     return copy
 
 
 def route(findings: list) -> dict:
-    """Department -> copies of other departments' findings tagged as relevant to it."""
+    """Department -> copies of other departments' findings tagged as relevant to it. A finding whose own
+    wording tries to instruct an agent is flagged for the reviewer and not passed on."""
     routed = {}
     for f in findings:
-        for dept in f.get("also_relevant_to", []):
+        if agent_text_flags([f]):
+            continue
+        for dept in dict.fromkeys(f.get("also_relevant_to") or []):
             if dept in CHECKLISTS and dept != f["department"]:
                 routed.setdefault(dept, []).append(routable_copy(f))
     return routed
@@ -233,24 +250,31 @@ def build_review_prompt(department: str, documents: dict, routed: list) -> str:
 def run_review(department: str, documents: dict, routed: list, ask) -> dict:
     """One round: the department answers the findings routed to it. Unsourced challenges are rejected."""
     if not routed:
-        return {"responses": [], "rejected": [], "flags": [], "model_calls": 0}
+        return {"responses": [], "rejected": [], "flags": [], "model_calls": 0, "estimated_tokens": 0, "seconds": 0}
     prompt = build_review_prompt(department, documents, routed)
+    started = time.time()
     reply = ask([{"role": "user", "content": prompt}])
     raw = parse_findings(reply)
     ids = {r["id"] for r in routed}
-    responses, rejected, flags = [], [], []
+    responses, rejected, flags, seen = [], [], [], set()
     if raw is None:
         flags.append(f"{department}: its reply on other departments' findings was empty or not a list")
         raw = []
     for item in raw:
         reason = None
-        if not isinstance(item, dict) or item.get("id") not in ids:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str) or item["id"] not in ids:
             reason = "not about a finding routed to this department"
+        elif item["id"] in seen:
+            reason = "already answered: one response per finding"
         elif str(item.get("response", "")).lower() not in RESPONSES:
             reason = "response is not agree, challenge or add"
+        elif not str(item.get("comment", "")).strip():
+            reason = "no comment"
         elif str(item["response"]).lower() != "agree":
-            reason = verify({"issue": item.get("comment") or "x", "severity": "LOW",
+            reason = verify({"issue": item["comment"], "severity": "LOW",
                              "document": item.get("document"), "quote": item.get("quote")}, documents)
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            seen.add(item["id"])
         if reason:
             rejected.append({"department": department, "reason": reason, "response": item})
             continue
@@ -261,7 +285,9 @@ def run_review(department: str, documents: dict, routed: list, ask) -> dict:
         responses.append(resp)
     flags += agent_text_flags([{"department": department, "issue": r["comment"], "quote": r.get("quote", "")}
                                for r in responses])
-    return {"responses": responses, "rejected": rejected, "flags": flags, "model_calls": 1}
+    return {"responses": responses, "rejected": rejected, "flags": flags, "model_calls": 1,
+            "estimated_tokens": round((len(prompt) + len(reply if isinstance(reply, str) else "")) / 4),
+            "seconds": round(time.time() - started, 2)}
 
 
 def apply_responses(findings: list, responses: list) -> list:
