@@ -7,7 +7,9 @@ the expiry and the signature no longer matches.
 
 The key is made fresh for each workflow run, kept in memory and handed to the data room server when it
 starts; it is never written to disk or logged. This is a working pattern on one machine, not a cloud
-identity service: a company would use its identity provider for the same job.
+identity service: a company would use its identity provider for the same job. A pass is not single-use:
+if one leaked, it could be used again for its own department until it expires. The workflow holds the key,
+so a pass stops a caller without the key, not the workflow itself.
 """
 import base64
 import hashlib
@@ -42,12 +44,12 @@ def check_pass(token, key: str | None, now: float | None = None) -> str:
     """The agent the pass was issued to, or PassRefused. Every refusal says why."""
     if not key:
         raise PassRefused("this server has no key, so it accepts no pass")
-    if not isinstance(token, str) or token.count(".") != 3:
+    if not isinstance(token, str) or token.count(".") != 3 or not token.isascii():
         raise PassRefused("no pass, or not a pass")
     agent, expires, nonce, signature = token.split(".")
     if not hmac.compare_digest(signature, _sign(key, f"{agent}.{expires}.{nonce}")):
         raise PassRefused("the pass was not signed with this run's key, or was altered")
-    if not expires.isdigit() or int(expires) < (now if now is not None else time.time()):
+    if not (expires.isascii() and expires.isdigit()) or int(expires) < (now if now is not None else time.time()):
         raise PassRefused("the pass has expired")
     return agent
 

@@ -130,8 +130,12 @@ def _department_documents(department: str, calls: list, flags: list, key: str | 
         data = json.loads(asyncio.run(call_mcp_tool(
             "read_data_room", {"agent_pass": issue_pass(department, key)}, server_env={"DATA_ROOM_PASS_KEY": key})))
         route = "MCP::read_data_room"
-        if data.get("role") not in (None, department):  # the server must have verified the agent we asked for
-            data = {"refused": f"server verified '{data.get('role')}', not {department}"}
+        # The server must say it verified the agent we asked for, and every document must be in its area.
+        if data.get("documents") is not None and (
+                data.get("role") != department or data.get("verified_as") != f"{department}_agent"
+                or not isinstance(data["documents"], dict)
+                or any(not str(n).startswith(f"{department}/") for n in data["documents"])):
+            data = {"refused": f"server reply not verified for the {department} agent; its documents were not used"}
     except Exception:
         data, route = {"documents": {}}, "MCP::fallback_direct_data_room"
         for name in list_documents(department):
