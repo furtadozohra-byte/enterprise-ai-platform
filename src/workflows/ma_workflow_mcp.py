@@ -13,7 +13,7 @@ from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
 from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, clean_text, scan_documents
 from src.observability.langfuse_tracer import langfuse, trace_agent
-from src.diligence.agents import agent_text_flags, run_department
+from src.diligence.agents import agent_text_flags, apply_responses, finding_ids, route, run_department, run_review
 from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
 
 class WorkflowState(TypedDict):
@@ -32,6 +32,8 @@ class WorkflowState(TypedDict):
     findings: NotRequired[List[dict]]  # sourced findings only: each names a document and quotes it
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
+    responses: NotRequired[List[dict]]  # other departments' agree / challenge / add on routed findings
+    traffic_light: NotRequired[str]  # RED, AMBER or GREEN: what the reviewer sees first
 
 async def call_mcp_tool(tool_name: str, arguments: dict, server_env: dict | None = None) -> str:
     """Call a tool via the MCP protocol. A tool error raises, so the caller falls back
@@ -143,9 +145,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     """The four department agents: legal, finance, HR and IT diligence. Each reads only its own area of the data room,
     never sees another agent's work, and keeps only findings that quote the document they came from."""
     print("🗂️  Department diligence agents (legal, finance, HR, IT)...")
-    calls, flags, findings, rejected, meter = [], [], [], [], {}
+    calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
     for department in DEPARTMENTS:
-        documents = _department_documents(department, calls, flags)
+        documents = docs_by_dept[department] = _department_documents(department, calls, flags)
         result = run_department(department, documents, chat)
         findings += result["findings"]
         rejected += result["rejected"]
@@ -155,10 +157,21 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             "agent": f"{department}_agent", "documents_read": sorted(documents), "findings": len(result["findings"]),
             "rejected": len(result["rejected"]), **result["meter"]})
     flags += agent_text_flags(findings)
+    # One round: each finding tagged "also relevant to" another department goes to that department's agent
+    # (the finding, never the document), which may agree, challenge or add, quoting its own documents.
+    finding_ids(findings)
+    responses = []
+    for department, routed in route(findings).items():
+        review = run_review(department, docs_by_dept[department], routed, chat)
+        responses += review["responses"]
+        rejected += review["rejected"]
+        flags += review["flags"]
+        meter[department]["model_calls"] += review["model_calls"]
+    apply_responses(findings, responses)
     if rejected:
-        flags.append(f"{len(rejected)} finding(s) rejected: not sourced to a document the agent was allowed to read")
+        flags.append(f"{len(rejected)} finding(s) or response(s) rejected: not sourced to a document the agent was allowed to read")
     return {
-        "findings": findings, "rejected_findings": rejected, "diligence_meter": meter,
+        "findings": findings, "rejected_findings": rejected, "diligence_meter": meter, "responses": responses,
         "current_step": "diligence_complete", "mcp_tool_calls": calls, "security_flags": flags,
         "messages": [AIMessage(content=f"Department diligence: {len(findings)} sourced findings, {len(rejected)} rejected")],
     }
@@ -169,8 +182,24 @@ def diligence_gate(state: WorkflowState) -> str:
 
 
 def findings_text(findings: list) -> str:
-    return "\n".join(f"- [{f['severity']}] {f['department']}: {f['issue']} ({f['document']}: \"{f['quote']}\")"
-                     for f in findings)
+    lines = []
+    for f in findings:
+        status = " DISPUTED" if f.get("status") == "DISPUTED" else ""
+        lines.append(f"- {f.get('id', '')} [{f['severity']}{status}] {f['department']}: {f['issue']} ({f['document']}: \"{f['quote']}\")")
+        for r in f.get("responses", []):
+            src = f" ({r['document']}: \"{r['quote']}\")" if r.get("quote") else ""
+            lines.append(f"    {r['from']} {r['response']}s: {r['comment']}{src}")
+    return "\n".join(lines)
+
+
+def traffic_light(state: WorkflowState, priority: str) -> str:
+    """RED: blocked or flagged (any HIGH finding or security flag among them). AMBER: a MEDIUM finding, or a
+    finding another department disputes. GREEN: nothing found. Every colour still waits for a person."""
+    if priority in ("BLOCKED", "FLAGGED"):
+        return "RED"
+    if any(f.get("severity") == "MEDIUM" or f.get("status") == "DISPUTED" for f in state.get("findings", [])):
+        return "AMBER"
+    return "GREEN"
 
 
 @trace_agent("governance_agent")
@@ -247,14 +276,16 @@ def human_approval_node(state: WorkflowState) -> WorkflowState:
     """Human in the loop."""
     print("👤 HUMAN REVIEW REQUIRED")
     priority = review_priority(state)
+    light = traffic_light(state, priority)
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     if state.get("security_flags"):
         noted += "\nSecurity flags: " + "; ".join(state["security_flags"])
     return {
         "human_approved": False,
         "review_priority": priority,
+        "traffic_light": light,
         "current_step": "awaiting_human_approval",
-        "messages": [AIMessage(content=f"Awaiting sign-off by a person (priority: {priority}). Nothing is final until "
+        "messages": [AIMessage(content=f"Awaiting sign-off by a person ({light}, priority: {priority}). Nothing is final until "
                                        f"they approve it.\n{noted}")]
     }
 
