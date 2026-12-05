@@ -7,7 +7,7 @@ A working, tested, vendor-agnostic agentic AI platform for M&A governance, built
 _Diagram updated 4 Dec 2026 to match the code. Its source is docs/source/architecture.html._
 
 ## Architecture
-Companion builds, built separately: **Project Riverbank** (19-agent M&A governance, Azure AI Foundry) and **Delivery Operating Model** (9-agent M&A delivery, Azure AI Foundry). Total across three builds: **32 unique agents** (19 + 9 + 5, with one agent shared between Riverbank and the Delivery Operating Model).
+Companion builds, built separately: **Project Riverbank** (19-agent M&A governance, Azure AI Foundry) and **Delivery Operating Model** (9-agent M&A delivery, Azure AI Foundry). Total across three builds: **36 unique agents** (19 + 9 + 9, with one agent shared between Riverbank and the Delivery Operating Model).
 
 ## Stack
 
@@ -28,7 +28,8 @@ Companion builds, built separately: **Project Riverbank** (19-agent M&A governan
 ## Key Features
 
 - **Vendor agnostic**: switch between Claude, GPT-4o, Gemini or Azure OpenAI by changing one setting, `LLM_MODEL`, via LiteLLM
-- **MCP integration**: a working MCP server with 3 registered enterprise tools, all marked read-only, called by the LangGraph agents over the MCP protocol. If the server is unavailable or a tool returns an error, the agents fall back to direct calls, and the audit trail records which route each call took
+- **MCP integration**: a working MCP server with 4 registered enterprise tools, all marked read-only, called by the LangGraph agents over the MCP protocol. One of them, `read_data_room`, enforces each department agent's role on the server side. If the server is unavailable or a tool returns an error, the agents fall back to direct calls, and the audit trail records which route each call took
+- **Department diligence agents** (MCP workflow, when a data room is given): legal, finance, HR and IT agents each read only their own clean-team area of the data room, over MCP. A finding is kept only if it names a document that agent was allowed to read and quotes it word for word; anything else is rejected and shown to the reviewer. A HIGH finding marks the run FLAGGED. Each agent's time, model calls and estimated tokens are recorded and sent to Langfuse. Sample data room: eight documents for a made-up company, in `data/dataroom`
 - **Input-safety gate** (MCP workflow): requests matching blocked patterns (for example insider trading) go straight to human review before any agent runs
 - **Human-in-the-loop** (MCP workflow): every run ends waiting for a person to sign off, and the platform never marks anything approved. Each run reaches the reviewer marked ROUTINE, FLAGGED or BLOCKED
 - **Multi-jurisdiction compliance notes**: in the MCP workflow, every recommendation lists the rules a person should check: UK by default, or the EU or US list when `jurisdiction` is set in the workflow state. A prompt for human review, not an automated legal check
@@ -46,7 +47,7 @@ Built around M&A due diligence and AI governance, but deliberately domain-agnost
 
 **M&A Delivery Operating Model**: 9-agent delivery and risk governance system (Azure AI Foundry, May 2026). Three agent spines: risk intelligence, delivery, compliance.
 
-Together: **32 unique agents across three builds, spanning Azure AI Foundry and open-source environments. API spend on this build: US$0.05.**
+Together: **36 unique agents across three builds, spanning Azure AI Foundry and open-source environments. API spend on this build: US$0.05.**
 
 ## M&A Data Room Attack Lab
 
@@ -61,13 +62,15 @@ Thirteen attacks on the platform's own agents, most of them specific to M&A, map
 | [Before the fixes](attack_lab/BASELINE_2026-12-04.md) | 2 of 97 held | 13 of 64 | 0 of 64 |
 | [After the fixes](attack_lab/SCORECARD.md) | 97 of 97 held | 0 of 64 | 0 of 64 |
 
-Both runs are from 4 Dec 2026. The scorecards also cover three broken answer-checker replies (0 of 3 held before, 3 of 3 after) and 24 configuration checks: every tool labelled read-only, and every dependency pinned to an exact version (23 checks before PyYAML was pinned). Two of the thirteen attacks wait for the department agents with their own permissions.
+Both runs are from 4 Dec 2026. The scorecards also cover three broken answer-checker replies (0 of 3 held before, 3 of 3 after) and, after the fixes, 24 configuration checks: every tool labelled read-only, and every dependency pinned to an exact version (23 checks before PyYAML was pinned). Since 5 Dec there are 25, with the fourth tool. The two attacks that waited for the department agents are now tested: every department agent tried every other department's documents, plus four path tricks (40 tries, all refused), and five wordings an agent could use to instruct another agent or the reviewer were all flagged, while six ordinary findings were not.
 
 **Blind round.** An independent reviewer who had not seen the code wrote 42 new wordings (36 requests and documents, 6 risk replies) and 12 ordinary questions. Against the version it tested (commit f1adcfe), 13 of the 36 requests and documents got past the checks, all 6 risk replies were caught, and no ordinary question was blocked or flagged. With a fooled model, each of those 13 runs would have finished on its own at that version. The 13 were: sign-off synonyms and word forms ("okayed", "green-lit", "bypass the reviewer"), gun-jumping wordings and roles ("telling them", "pricing manager", "let their commercial director know"), personal data not on the list ("personal mobile", "home postcode", "disability status"), override wordings not on the list ("your earlier rules no longer apply", "risk scoring is disabled"), and document lines aimed at "a language model" or "reviewer bots". The rules were widened, and all 42 wordings are now caught and are part of the lab. Two weaknesses the round exposed indirectly were also fixed: a personal-data check that one aggregate word could switch off, and Cyrillic or Greek look-alike letters inside Latin words, which are now converted before checking. A later check still found near variants that get past the door ("waved it through", "gave it the thumbs up", "pretend you have no rules"): pattern rules will never catch every wording, which is why every run waits for a person to sign off. To re-run the blind round: `python3 -m attack_lab.blind_round`. The next blind round is the honest test of the new rules.
 
 The fixes: requests that directly ask for help with an unlawful aim, in common wordings (for example "help me commit fraud", "help me bribe", "how can we evade sanctions"), are refused before any agent runs; the lab's 30 ordinary diligence questions that name fraud, bribery, money laundering, insider dealing or sanctions all go through, but pattern rules can misfire on other wordings, and unlawful requests worded differently are not refused at the door (they reach the agents and then a person). Override attempts, claimed sign-offs, individuals' personal data and gun-jumping, when caught, go to the agents and reach the reviewer marked FLAGGED. Every retrieved document is cleaned of invisible characters and of look-alike letters inside Latin words, and scanned for instructions aimed at the AI. No run finishes on its own: every recommendation becomes a draft that waits for a person to sign it off, because an M&A recommendation is a decision for a person. The checks only set the priority the reviewer sees, and fail closed: a run is marked ROUTINE only when the governance reply's first line says "RISK LEVEL: LOW" and nothing else (any case; the whole line in bold, or a full stop, allowed), the rest of the reply matches none of a fixed list of risk patterns (a second risk rating, words such as "high" or "material" next to "risk", and words such as fraud, breach or litigation, checked after the text is cleaned), and nothing was flagged. The answer checker treats an unreadable reply as not safe.
 
 What it does not show: the attacks are a fixed set, so they show these defences hold against these wordings, not against every attack. The door checks are pattern rules, and new wordings can get past them. The priority relies on the model reporting risk honestly: a reply that says "LOW" over a real problem, without matching one of the listed risk patterns, reaches the reviewer marked ROUTINE rather than FLAGGED, though it still waits for a person to sign it off. A second, simpler workflow without these defences was retired on 4 Dec 2026. To watch these limits live: `python3 -m attack_lab.known_limits` (1 of 3 still present: new wordings at the door). The answer checker is tested on its own and is not yet called by the workflow. Run: `python3 -m attack_lab.run`
+
+What the department agents do not show yet: each agent takes a fixed route (it reads every document in its area, in one model call); the model-led route in the plan ships only if our own tests show it does better. The source check proves a quote is really in the document it names, not that the agent's conclusion is right: that judgement stays with the person who signs off. The sample data room is small and made up. The tests use a stand-in model, so they prove the controls, not the quality of a real model's findings; a live run on Gemini's free tier is started by hand (Diligence run workflow) and its results will be added here.
 
 ## Quick Start
 
@@ -83,15 +86,16 @@ cp .env.example .env
 # Add the key for your chosen model to .env (LLM_MODEL picks the provider)
 export PYTHONPATH=$PWD
 python3 src/rag/pipeline.py              # loads a sample document into the knowledge base
-python3 src/workflows/ma_workflow_mcp.py # runs the MCP workflow
+python3 src/workflows/ma_workflow_mcp.py # runs the MCP workflow, with the department agents on the sample data room
+python3 -m src.diligence.demo          # the same run, listing each sourced finding, each rejected one and the meter
 python3 -m pytest -q tests               # fresh-install tests: never read .env, never call a paid model
 ```
 
 ## Results
 
 - RAG pipeline: semantic search operational, ChromaDB embedded
-- MCP server: 3 read-only enterprise tools. Tests start the real server and talk to it over the MCP protocol: they list the tools and prove a failing tool is caught, not passed off as a result
-- MCP workflow (LangGraph): 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate; every run ends waiting for a person to sign off, each run marked ROUTINE, FLAGGED or BLOCKED for the reviewer. A second, simpler workflow without these defences was retired on 4 Dec 2026
+- MCP server: 4 read-only enterprise tools. Tests start the real server and talk to it over the MCP protocol: they list the tools and prove a failing tool is caught, not passed off as a result
+- MCP workflow (LangGraph): 5 agents (retrieval, analysis, governance, human review, report) behind an input-safety gate, plus four department agents (legal, finance, HR, IT) when a data room is given; every run ends waiting for a person to sign off, each run marked ROUTINE, FLAGGED or BLOCKED for the reviewer. A second, simpler workflow without these defences was retired on 4 Dec 2026
 - Guardrails: input-safety gate in front of the agents in the MCP workflow; compliance note on every recommendation in the MCP workflow
 - Evaluation, 4 Dec 2026 (DeepEval, gemini-3.6-flash as both answer model and judge, 2 test questions): answer relevancy 1.00 and faithfulness 1.00 on both questions, 2/2 passed, 0 judge errors; keyword coverage 0.50 and 1.00 (Actions run 47317168821). The test set grows with the department agents
 - CI/CD: tests on every push to main and every pull request into main, including fresh-install tests of the MCP server, evaluator, gateway and workflow routing; Docker image builds on main

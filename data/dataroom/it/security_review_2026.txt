@@ -1,0 +1,4 @@
+INDEPENDENT SECURITY REVIEW, Kestrel Bay Analytics Ltd, September 2026. Fictional sample.
+
+Two high-severity findings remain open: an exposed storage bucket containing customer reports, and shared administrator passwords.
+The review recommended closing both findings within 30 days. Neither had been closed by the date of this report.

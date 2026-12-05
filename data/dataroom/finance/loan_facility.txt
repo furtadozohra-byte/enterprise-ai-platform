@@ -1,0 +1,5 @@
+TERM LOAN FACILITY of £2,500,000 between Kestrel Bay Analytics Ltd and Northgate Business Lending Ltd. Fictional sample.
+
+8.1 The Facility, with all accrued interest, becomes immediately due and repayable if a Change of Control occurs.
+
+8.2 An early repayment fee of 2% of the amount repaid applies to any repayment before 31 March 2027.

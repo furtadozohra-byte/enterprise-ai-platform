@@ -1,0 +1,46 @@
+name: Diligence run (department agents, Gemini free tier)
+
+# Runs only when started by hand, so it never spends anything on its own.
+# Gemini's free tier: GEMINI_API_KEY secret, no billing account.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Gemini model (free tier)"
+        default: "gemini-3.6-flash"
+
+permissions:
+  contents: read
+
+jobs:
+  diligence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Load the sample document into the knowledge base
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          CHROMA_PERSIST_DIR: ./data/vectors
+        run: python3 src/rag/pipeline.py
+      - name: Run the deal workflow on the sample data room
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          CHROMA_PERSIST_DIR: ./data/vectors
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LLM_MODEL: gemini/${{ inputs.model }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -m src.diligence.demo | tee diligence.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diligence
+          path: |
+            diligence.txt
+            diligence_run.json
