@@ -1,0 +1,6 @@
+SYSTEMS INVENTORY, Kestrel Bay Analytics Ltd, November 2026. Fictional sample.
+
+Customer database: runs on a database version whose vendor support ended in 2024.
+AI tools in use: a customer support chatbot built on a third-party large language model, and a code assistant used by all engineers.
+The support chatbot answers customers directly, with no human review of its replies.
+Administrator accounts for the cloud platform do not require multi-factor authentication.

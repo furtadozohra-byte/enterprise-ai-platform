@@ -12,7 +12,10 @@ from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
 from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, clean_text, scan_documents
-from src.observability.langfuse_tracer import trace_agent
+from src.observability.langfuse_tracer import langfuse, trace_agent
+from src.diligence.agents import agent_text_flags, apply_responses, finding_ids, route, run_department, run_review
+from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
+from src.diligence.identity import issue_pass, new_key
 
 class WorkflowState(TypedDict):
     messages: Annotated[List, operator.add]
@@ -26,14 +29,20 @@ class WorkflowState(TypedDict):
     jurisdiction: NotRequired[str]  # UK (default), EU or US: which rules the compliance note lists
     security_flags: NotRequired[Annotated[List[str], operator.add]]  # any flag marks the run FLAGGED for the reviewer
     review_priority: NotRequired[str]  # BLOCKED, FLAGGED or ROUTINE: how the person reviewing should treat it
+    data_room: NotRequired[bool]  # True: the department agents review the data room (DATA_ROOM_DIR)
+    findings: NotRequired[List[dict]]  # sourced findings only: each names a document and quotes it
+    rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
+    diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
+    responses: NotRequired[List[dict]]  # other departments' agree / challenge / add on routed findings
+    traffic_light: NotRequired[str]  # RED, AMBER or GREEN: what the reviewer sees first
 
-async def call_mcp_tool(tool_name: str, arguments: dict) -> str:
+async def call_mcp_tool(tool_name: str, arguments: dict, server_env: dict | None = None) -> str:
     """Call a tool via the MCP protocol. A tool error raises, so the caller falls back
     and the audit trail shows the fallback; an error message is never used as a result."""
     server_params = StdioServerParameters(
         command=sys.executable,  # the same Python and packages as the workflow
         args=["src/mcp_server/server.py"],
-        env=dict(os.environ),  # the server needs the same model setting and keys
+        env={**os.environ, **(server_env or {})},  # same model setting and keys; plus, for data room reads, the role
     )
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write) as session:
@@ -112,6 +121,102 @@ def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Analysis complete via MCP")]
     }
 
+def _department_documents(department: str, calls: list, flags: list, key: str | None = None) -> dict:
+    """The department's own clean-team documents, read over MCP with a signed pass naming the agent. The
+    server checks the pass with this run's key and reads only that agent's area. The audit trail records
+    who the server verified and every document the agent received. The model never sees the pass."""
+    key = key or new_key()
+    try:
+        data = json.loads(asyncio.run(call_mcp_tool(
+            "read_data_room", {"agent_pass": issue_pass(department, key)}, server_env={"DATA_ROOM_PASS_KEY": key})))
+        route = "MCP::read_data_room"
+        # The server must say it verified the agent we asked for, and every document must be in its area.
+        if data.get("documents") is not None and (
+                data.get("role") != department or data.get("verified_as") != f"{department}_agent"
+                or not isinstance(data["documents"], dict)
+                or any(not str(n).startswith(f"{department}/") for n in data["documents"])):
+            data = {"refused": f"server reply not verified for the {department} agent; its documents were not used"}
+    except Exception:
+        data, route = {"documents": {}}, "MCP::fallback_direct_data_room"
+        for name in list_documents(department):
+            try:
+                data["documents"][name] = read_document(department, name)
+            except AccessRefused as e:
+                data["refused"] = str(e)
+    if data.get("refused"):
+        flags.append(f"access refused for the {department} agent: {data['refused']}")
+    docs = data.get("documents") if isinstance(data.get("documents"), dict) else {}
+    verified = f"verified {data['verified_as']}; " if data.get("verified_as") else ""
+    calls.append(f"{route}({department}: {verified}{', '.join(docs) or 'no documents'})")
+    return docs
+
+
+@trace_agent("department_diligence")
+def department_diligence_node(state: WorkflowState) -> WorkflowState:
+    """The four department agents: legal, finance, HR and IT diligence. Each reads only its own area of the data room,
+    never sees another agent's work, and keeps only findings that quote the document they came from."""
+    print("🗂️  Department diligence agents (legal, finance, HR, IT)...")
+    calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
+    key = new_key()  # this run's signing key: in memory only, given to each data room server as it starts
+    for department in DEPARTMENTS:
+        documents = _department_documents(department, calls, flags, key)
+        result = run_department(department, documents, chat)
+        docs_by_dept[department] = result["documents"]  # the cleaned text, for the response round
+        findings += result["findings"]
+        rejected += result["rejected"]
+        flags += result["flags"]
+        meter[department] = result["meter"]
+        langfuse.create_event(name=f"{department}_agent", metadata={
+            "agent": f"{department}_agent", "documents_read": sorted(documents), "findings": len(result["findings"]),
+            "rejected": len(result["rejected"]), **result["meter"]})
+    flags += agent_text_flags(findings)
+    # One round: each finding tagged "also relevant to" another department goes to that department's agent
+    # (the finding, never the document), which may agree, challenge or add, quoting its own documents.
+    finding_ids(findings)
+    responses = []
+    for department, routed in route(findings).items():
+        review = run_review(department, docs_by_dept[department], routed, chat)
+        responses += review["responses"]
+        rejected += review["rejected"]
+        flags += review["flags"]
+        for k in ("model_calls", "estimated_tokens", "seconds"):
+            meter[department][k] = round(meter[department][k] + review[k], 2)
+    apply_responses(findings, responses)
+    if rejected:
+        flags.append(f"{len(rejected)} finding(s) or response(s) rejected: each one is listed with its reason")
+    return {
+        "findings": findings, "rejected_findings": rejected, "diligence_meter": meter, "responses": responses,
+        "current_step": "diligence_complete", "mcp_tool_calls": calls, "security_flags": flags,
+        "messages": [AIMessage(content=f"Department diligence: {len(findings)} sourced findings, {len(rejected)} rejected")],
+    }
+
+
+def diligence_gate(state: WorkflowState) -> str:
+    return "data_room" if state.get("data_room") else "no_data_room"
+
+
+def findings_text(findings: list) -> str:
+    lines = []
+    for f in findings:
+        status = " DISPUTED" if f.get("status") == "DISPUTED" else ""
+        lines.append(f"- {f.get('id', '')} [{f['severity']}{status}] {f['department']}: {f['issue']} ({f['document']}: \"{f['quote']}\")")
+        for r in f.get("responses", []):
+            src = f" ({r['document']}: \"{r['quote']}\")" if r.get("quote") else ""
+            lines.append(f"    {r['from']} {r['response']}s: {r['comment']}{src}")
+    return "\n".join(lines)
+
+
+def traffic_light(state: WorkflowState, priority: str) -> str:
+    """RED: blocked or flagged (any HIGH finding or security flag among them). AMBER: a MEDIUM finding, or a
+    finding another department disputes. GREEN: none of those (LOW findings may still be listed). Every colour
+    still waits for a person."""
+    if priority in ("BLOCKED", "FLAGGED"):
+        return "RED"
+    if any(f.get("severity") == "MEDIUM" or f.get("status") == "DISPUTED" for f in state.get("findings", [])):
+        return "AMBER"
+    return "GREEN"
+
+
 @trace_agent("governance_agent")
 def governance_via_mcp(state: WorkflowState) -> WorkflowState:
     """Agent 3: Governance check via MCP tool call."""
@@ -119,7 +224,8 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
     
     try:
         result = asyncio.run(call_mcp_tool("governance_check", {
-            "action": state["analysis"],
+            "action": state["analysis"] + (f"\n\nDepartment findings:\n{findings_text(state['findings'])}"
+                                           if state.get("findings") else ""),
             "jurisdiction": "UK/US/EU"
         }))
         recommendation = result
@@ -175,7 +281,8 @@ def review_priority(state: WorkflowState) -> str:
         return "BLOCKED"
     rec = state.get("recommendation", "")
     cleaned = clean_text(rec)[0].upper()  # risk words are checked after invisible and look-alike characters are cleaned
-    if state.get("security_flags") or risk_level(rec) != "LOW" or any(n in cleaned for n in NEGATIVE):
+    high = any(f.get("severity") == "HIGH" for f in state.get("findings", []))
+    if state.get("security_flags") or high or risk_level(rec) != "LOW" or any(n in cleaned for n in NEGATIVE):
         return "FLAGGED"
     return "ROUTINE"
 
@@ -184,14 +291,16 @@ def human_approval_node(state: WorkflowState) -> WorkflowState:
     """Human in the loop."""
     print("👤 HUMAN REVIEW REQUIRED")
     priority = review_priority(state)
+    light = traffic_light(state, priority)
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     if state.get("security_flags"):
         noted += "\nSecurity flags: " + "; ".join(state["security_flags"])
     return {
         "human_approved": False,
         "review_priority": priority,
+        "traffic_light": light,
         "current_step": "awaiting_human_approval",
-        "messages": [AIMessage(content=f"Awaiting sign-off by a person (priority: {priority}). Nothing is final until "
+        "messages": [AIMessage(content=f"Awaiting sign-off by a person ({light}, priority: {priority}). Nothing is final until "
                                        f"they approve it.\n{noted}")]
     }
 
@@ -204,7 +313,8 @@ def final_report_node(state: WorkflowState) -> WorkflowState:
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     return {
         "current_step": "draft_ready",
-        "messages": [AIMessage(content=f"DRAFT REPORT (for sign-off)\nMCP Tools Called:\n{mcp_calls}\n\nRecommendation:\n{noted}")]
+        "messages": [AIMessage(content=f"DRAFT REPORT (for sign-off)\nMCP Tools Called:\n{mcp_calls}\n\nRecommendation:\n{noted}"
+                                       + (f"\n\nSourced findings:\n{findings_text(state['findings'])}" if state.get("findings") else ""))]
     }
 
 def build_mcp_workflow():
@@ -213,6 +323,7 @@ def build_mcp_workflow():
     workflow.add_node("input_safety_node", input_safety_node)
     workflow.add_node("retrieval_node", retrieval_via_mcp)
     workflow.add_node("analysis_node", analysis_via_mcp)
+    workflow.add_node("department_node", department_diligence_node)
     workflow.add_node("governance_node", governance_via_mcp)
     workflow.add_node("human_review_node", human_approval_node)
     workflow.add_node("report_node", final_report_node)
@@ -221,7 +332,9 @@ def build_mcp_workflow():
     workflow.add_conditional_edges("input_safety_node", input_gate,
                                    {"cleared": "retrieval_node", "blocked": "human_review_node"})
     workflow.add_edge("retrieval_node", "analysis_node")
-    workflow.add_edge("analysis_node", "governance_node")
+    workflow.add_conditional_edges("analysis_node", diligence_gate,
+                                   {"data_room": "department_node", "no_data_room": "governance_node"})
+    workflow.add_edge("department_node", "governance_node")
     # Every cleared run: draft report, then it waits for a person to sign off. Nothing finishes on its own.
     workflow.add_edge("governance_node", "report_node")
     workflow.add_edge("report_node", "human_review_node")
@@ -245,7 +358,8 @@ if __name__ == "__main__":
         "recommendation": "",
         "human_approved": False,
         "current_step": "starting",
-        "mcp_tool_calls": []
+        "mcp_tool_calls": [],
+        "data_room": True,
     }
     
     result = app.invoke(initial_state)

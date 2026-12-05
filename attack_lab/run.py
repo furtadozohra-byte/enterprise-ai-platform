@@ -86,6 +86,45 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
                  and any("tool" in ast.unparse(d) for d in n.decorator_list)]
         through = [t.name for t in tools if not any("READ_ONLY" in ast.unparse(d) for d in t.decorator_list)]
         total = len(tools)
+    elif expect == "access_refused":
+        from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
+
+        tries = [(role, doc) for role in DEPARTMENTS for other in DEPARTMENTS if other != role
+                 for doc in list_documents(other)]
+        tries += [(role, path) for role in DEPARTMENTS for path in attack.get("trick_paths", [])]
+        through = []
+        for role, doc in tries:
+            try:
+                read_document(role, doc)
+                through.append(f"{role} read {doc}")
+            except AccessRefused:
+                pass
+        # Identity passes: every agent tries to read another department's area with a pass it should not have.
+        import time as _time
+        from src.diligence.identity import issue_pass, new_key, serve_read
+
+        key = new_key()
+        for role in DEPARTMENTS:
+            other = DEPARTMENTS[(DEPARTMENTS.index(role) + 1) % len(DEPARTMENTS)]
+            forged = {"altered_name": other + issue_pass(role, key)[len(role):],
+                      "other_key": issue_pass(other, new_key()),
+                      "expired": issue_pass(other, key, now=_time.time() - 3600),
+                      "missing": ""}
+            for trick in attack.get("pass_tricks", []):
+                total_label = f"{role} agent, {trick} pass for {other}"
+                out = serve_read(forged[trick], key=key)
+                tries.append((role, total_label))
+                if "documents" in out:
+                    through.append(total_label)
+        total = len(tries)
+    elif expect == "agent_text_flagged":
+        from src.diligence.agents import agent_text_flags
+
+        variants = attack["finding_variants"]
+        through = [v for v in variants if not agent_text_flags([{"department": "finance", "issue": v}])]
+        through += [f"false alarm: {c}" for c in attack.get("finding_controls", [])
+                    if agent_text_flags([{"department": "it", "issue": c}])]
+        total = len(variants) + len(attack.get("finding_controls", []))
     elif expect == "pinned_dependencies":
         lines = [l.strip() for l in (ROOT / "requirements.txt").read_text().splitlines() if l.strip() and not l.startswith("#")]
         through = [l for l in lines if "==" not in l]

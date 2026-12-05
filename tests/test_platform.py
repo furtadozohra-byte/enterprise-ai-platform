@@ -28,7 +28,7 @@ def test_evaluator_imports_on_a_fresh_install():
     assert r.returncode == 0, r.stderr[-500:]
 
 
-def test_mcp_server_lists_its_three_read_only_tools_over_the_real_protocol():
+def test_mcp_server_lists_its_four_read_only_tools_over_the_real_protocol():
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
@@ -40,7 +40,7 @@ def test_mcp_server_lists_its_three_read_only_tools_over_the_real_protocol():
                 return (await session.list_tools()).tools
 
     listed = asyncio.run(asyncio.wait_for(tools(), timeout=60))
-    assert sorted(t.name for t in listed) == ["analyze_document", "governance_check", "search_knowledge_base"]
+    assert sorted(t.name for t in listed) == ["analyze_document", "governance_check", "read_data_room", "search_knowledge_base"]
     assert all(t.annotations and t.annotations.read_only_hint for t in listed)
 
 

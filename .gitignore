@@ -38,3 +38,4 @@ htmlcov/
 # Test vector store
 data/test-vectors/
 .deepeval/
+diligence_run.json
