@@ -162,8 +162,34 @@ RESPONSES = {
 }
 
 
+# The change agent's sample reply: three ADKAR ratings and four milestone dates, each quoted from the change
+# area. Ability and Reinforcement are left out on purpose: nothing in the documents speaks to them.
+S, P = "change/staff_pulse_survey.txt", "change/integration_planning_note.txt"
+CHANGE = [
+    {"kind": "adkar", "element": "Awareness", "rating": "partial", "document": S,
+     "evidence": "Most respondents have heard about a possible sale; only a third know what it means for their role.",
+     "quote": "71% of respondents said they had heard about a possible sale of the company."},
+    {"kind": "adkar", "element": "Desire", "rating": "weak", "document": S,
+     "evidence": "Job security is the main worry, which works against support for the change.",
+     "quote": "The most common concern raised was job security after a sale."},
+    {"kind": "adkar", "element": "Knowledge", "rating": "weak", "document": P,
+     "evidence": "No training plan for the buyer's systems exists yet.",
+     "quote": "No training plan for the buyer's systems has been prepared."},
+    {"kind": "milestone", "milestone": "Signing", "date": "15 January 2027", "document": P,
+     "quote": "The target signing date is 15 January 2027."},
+    {"kind": "milestone", "milestone": "Completion", "date": "31 March 2027", "document": P,
+     "quote": "The target completion date is 31 March 2027, which will also be Day 1."},
+    {"kind": "milestone", "milestone": "Day 1", "date": "31 March 2027", "document": P,
+     "quote": "The target completion date is 31 March 2027, which will also be Day 1."},
+    {"kind": "milestone", "milestone": "Day 100", "date": "8 July 2027", "document": P,
+     "quote": "The integration plan sets a review on 8 July 2027, Day 100."},
+]
+
+
 def scripted(messages):
     prompt = messages[0]["content"]
+    if "You are the change management agent" in prompt:
+        return json.dumps(CHANGE)
     for dept in FINDINGS:
         if f"You are the {dept} due diligence agent" in prompt:
             if "Other departments flagged these findings" in prompt:

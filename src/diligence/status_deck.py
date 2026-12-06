@@ -5,14 +5,16 @@ traffic light), so every line on a slide traces to a finding, and each finding's
 notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-A cover and six slides: status at a glance (with what is in good shape), decisions needed, the action
+A cover and seven slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
-(proposed by the agents), risks and disputes, what changed and next steps.
+(proposed by the agents), the integration roadmap and change readiness (the change agent), risks and disputes,
+what changed and next steps.
 """
 import json
 from datetime import date
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
+from src.diligence.change import adkar_rows, build_roadmap
 from src.diligence.dataroom import DEPARTMENTS
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
@@ -157,6 +159,8 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "overall": record.get("traffic_light", "RED"), "workstreams": workstreams, "decisions": decisions,
             "risks": findings[:5], "disputes": disputes, "changes": changes, "next_steps": next_steps,
             "tracker": tracker, "strengths": strengths, "score_rule": SCORE_RULE,
+            "roadmap": build_roadmap(tracker, record.get("change"), phase if phase in PHASES else PHASES[0]),
+            "adkar": adkar_rows(record.get("change")),
             "findings": findings + strengths, "flags": len(flags)}
 
 
@@ -450,7 +454,55 @@ def write_deck(status: dict, path: str) -> str:
               "Items with no proposed action are left off this slide; they are still on the action tracker.", "All actions:"] +
           [f"{t['id']} [{t['needed_by']}] {t['issue']}: {t['integration_note']} (owner: {t['owner']})" for t in actions])
 
-    # 5. Risks and disputes
+    # 5. Integration roadmap and change readiness (the change agent)
+    s = page("Integration roadmap and change readiness",
+             "Open items placed at the milestone they are needed by; ADKAR (Prosci) rated only from quoted evidence")
+    road = status.get("roadmap") or {"stops": [], "here": 0, "unplaced": 0}
+    stops = road["stops"]
+    x0, gap, w = 0.6, 0.18, 2.88
+    for i, stop in enumerate(stops):
+        x = x0 + i * (w + gap)
+        rect(s, x, 1.85, w, 1.25, BAND)
+        rect(s, x, 1.85, w, 0.05, NAVY)
+        text(s, x + 0.15, 1.95, w - 0.3, 0.35, stop["milestone"], size=15, bold=True, colour=NAVY, font="Georgia")
+        text(s, x + 0.15, 2.32, w - 0.3, 0.3, stop["date"], size=10.5, colour=INK if stop["source"] else GREY)
+        text(s, x + 0.15, 2.65, w - 0.3, 0.35, f"{stop['open']} open item(s), {stop['high']} high", size=10.5, bold=True,
+             colour=RAG_COLOUR["RED"] if stop["high"] else NAVY)
+    if stops:  # "we are here": before the first milestone, between two, or after the last
+        here = min(max(road["here"], 0), len(stops))
+        if here == 0:
+            hx = x0 - 0.24  # before the first card
+        elif here >= len(stops):
+            hx = x0 + len(stops) * (w + gap) - gap + 0.04  # after the last card, inside the slide margin
+        else:
+            hx = x0 + here * (w + gap) - gap / 2 - 0.05  # in the gap between two cards
+        rect(s, hx, 1.7, 0.1, 1.55, TEAL)
+        lx = min(max(0.2, hx + 0.05 - 0.65), 13.333 - 1.5)
+        text(s, lx, 3.28, 1.3, 0.3, "We are here", size=10, bold=True, colour=TEAL, align=PP_ALIGN.CENTER)
+    if road.get("unplaced"):
+        text(s, 6.0, 3.28, 6.73, 0.3, f"{road['unplaced']} open item(s) with no stage proposed: on the action tracker",
+             size=10, colour=GREY, align=PP_ALIGN.RIGHT)
+    text(s, 0.6, 3.75, 6, 0.35, "Change readiness (ADKAR)", size=14, bold=True, colour=NAVY)
+    rating_rag = {"strong": "GREEN", "partial": "AMBER", "weak": "RED"}
+    for i, row in enumerate(status.get("adkar") or []):
+        x = 0.6 + i * 2.45
+        rect(s, x, 4.2, 2.3, 2.4, ZEBRA)
+        text(s, x + 0.12, 4.28, 2.1, 0.35, row["element"], size=13, bold=True, colour=NAVY, font="Georgia")
+        rag = rating_rag.get(row["rating"])
+        if rag:
+            chip(s, x + 0.12, 4.68, rag, row["rating"].capitalize(), w=1.15)
+        else:
+            text(s, x + 0.12, 4.68, 2.1, 0.32, "Not yet known", size=10.5, bold=True, colour=GREY)
+        text(s, x + 0.12, 5.1, 2.1, 1.45, clip(row["evidence"], 115), size=10, colour=INK if rag else GREY)
+    notes(s, ["Roadmap: built by code from the action tracker. Each open item sits at the milestone its 'needed by' stage points to.",
+              "Dates appear only where the change agent quoted them from the data room."] +
+          [f"{x['milestone']}: {x['date']}" + (f" ({x['source']['document']}: \"{x['source']['quote']}\")" if x["source"] else "")
+           for x in stops] +
+          ["", "ADKAR is Prosci's change model. A rating appears only with a quote; otherwise 'not yet known'."] +
+          [f"{r['element']}: {r['rating']}" + (f" ({r['document']}: \"{r['quote']}\")" if r["quote"] else "")
+           for r in status.get("adkar") or []])
+
+    # 6. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")
     text(s, 0.6, 1.8, 7, 0.35, "Top risks", size=14, bold=True, colour=NAVY)
     y = 2.25
@@ -480,7 +532,7 @@ def write_deck(status: dict, path: str) -> str:
         f"{c['from']} challenge to {d['id']}: {c.get('document', '')}: \"{c.get('quote', '')}\""
         for d in status["disputes"] for c in d["challenges"]])
 
-    # 6. What changed and next steps
+    # 7. What changed and next steps
     s = page("What changed and next steps", "Compared with the last report")
     text(s, 0.6, 1.8, 5.8, 0.35, "What changed", size=14, bold=True, colour=NAVY)
     text(s, 6.9, 1.8, 5.8, 0.35, "Next steps", size=14, bold=True, colour=NAVY)

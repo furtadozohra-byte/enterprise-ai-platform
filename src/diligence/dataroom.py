@@ -9,6 +9,8 @@ import os
 from pathlib import Path
 
 DEPARTMENTS = ("legal", "finance", "commercial", "tax", "compliance", "hr", "it")  # "it" is shown as Technology
+# Every clean-team area, including the change agent's (staff survey and integration planning, in aggregate only).
+AREAS = DEPARTMENTS + ("change",)
 DEFAULT_ROOT = Path(__file__).resolve().parents[2] / "data" / "dataroom"
 
 
@@ -21,7 +23,7 @@ def data_room_root() -> Path:
 
 
 def _check_role(role: str) -> None:
-    if role not in DEPARTMENTS:
+    if role not in AREAS:
         raise AccessRefused(f"unknown role '{role}'")
 
 

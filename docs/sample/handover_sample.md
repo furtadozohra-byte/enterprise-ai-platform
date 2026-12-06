@@ -141,3 +141,23 @@ Run date 2026-12-06. Phase: Due diligence. Sample findings written for the sampl
 - TECH-5 Customer data is encrypted at rest
 
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
+
+## Change readiness (change agent)
+
+- **What the agent read:** change/integration_planning_note.txt; change/staff_pulse_survey.txt
+- ADKAR is Prosci's change model. A rating appears only with a quote from the change area; otherwise it is not yet known. A person checks each rating against its quote.
+
+- **Awareness:** partial. Most respondents have heard about a possible sale; only a third know what it means for their role. Source: change/staff_pulse_survey.txt: "71% of respondents said they had heard about a possible sale of the company."
+- **Desire:** weak. Job security is the main worry, which works against support for the change. Source: change/staff_pulse_survey.txt: "The most common concern raised was job security after a sale."
+- **Knowledge:** weak. No training plan for the buyer's systems exists yet. Source: change/integration_planning_note.txt: "No training plan for the buyer's systems has been prepared."
+- **Ability:** not yet known. Nothing in the change area speaks to this yet.
+- **Reinforcement:** not yet known. Nothing in the change area speaks to this yet.
+
+**Milestones**
+
+- Signing: 15 January 2027, 6 open item(s). Source: change/integration_planning_note.txt: "The target signing date is 15 January 2027."
+- Completion: 31 March 2027, 7 open item(s). Source: change/integration_planning_note.txt: "The target completion date is 31 March 2027, which will also be Day 1."
+- Day 1: 31 March 2027, 4 open item(s). Source: change/integration_planning_note.txt: "The target completion date is 31 March 2027, which will also be Day 1."
+- Day 100: 8 July 2027, 6 open item(s). Source: change/integration_planning_note.txt: "The integration plan sets a review on 8 July 2027, Day 100."
+
+**For the reviewer:** 0 rejected item(s), 0 flag(s) from the change agent.

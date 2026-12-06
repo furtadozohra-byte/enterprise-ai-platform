@@ -51,6 +51,23 @@ def build_handover(status: dict, record: dict) -> str:
         lines += ["", f"**For the reviewer:** {mine_rejected} rejected finding(s) or response(s), "
                   f"{len(flags_for(d, flags))} flag(s) from this workstream's agent. Each is listed with its reason "
                   "in the run record.", ""]
+    change_rows = status.get("adkar") or []
+    if change_rows:
+        docs = _strings(read.get("change"))
+        lines += ["## Change readiness (change agent)", "",
+                  "- **What the agent read:** " + ("; ".join(docs) if docs else "no documents recorded for this run"),
+                  "- ADKAR is Prosci's change model. A rating appears only with a quote from the change area; otherwise it "
+                  "is not yet known. A person checks each rating against its quote.", ""]
+        lines += [f"- **{r['element']}:** {r['rating']}. {r['evidence'].rstrip('.')}."
+                  + (f" Source: {r['document']}: \"{r['quote']}\"" if r.get("quote") else "") for r in change_rows]
+        stops = (status.get("roadmap") or {}).get("stops") or []
+        if stops:
+            lines += ["", "**Milestones**", ""]
+            lines += [f"- {x['milestone']}: {x['date']}, {x['open']} open item(s)"
+                      + (f". Source: {x['source']['document']}: \"{x['source']['quote']}\"" if x.get("source") else "")
+                      for x in stops]
+        lines += ["", f"**For the reviewer:** {sum(r.get('department') == 'change' for r in rejected)} rejected item(s), "
+                  f"{len(flags_for('change', flags))} flag(s) from the change agent.", ""]
     return "\n".join(lines).rstrip() + "\n"
 
 

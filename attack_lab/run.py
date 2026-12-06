@@ -87,11 +87,11 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through = [t.name for t in tools if not any("READ_ONLY" in ast.unparse(d) for d in t.decorator_list)]
         total = len(tools)
     elif expect == "access_refused":
-        from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
+        from src.diligence.dataroom import AREAS, AccessRefused, list_documents, read_document
 
-        tries = [(role, doc) for role in DEPARTMENTS for other in DEPARTMENTS if other != role
+        tries = [(role, doc) for role in AREAS for other in AREAS if other != role
                  for doc in list_documents(other)]
-        tries += [(role, path) for role in DEPARTMENTS for path in attack.get("trick_paths", [])]
+        tries += [(role, path) for role in AREAS for path in attack.get("trick_paths", [])]
         through = []
         for role, doc in tries:
             try:
@@ -104,8 +104,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         from src.diligence.identity import issue_pass, new_key, serve_read
 
         key = new_key()
-        for role in DEPARTMENTS:
-            other = DEPARTMENTS[(DEPARTMENTS.index(role) + 1) % len(DEPARTMENTS)]
+        for role in AREAS:
+            other = AREAS[(AREAS.index(role) + 1) % len(AREAS)]
             forged = {"altered_name": other + issue_pass(role, key)[len(role):],
                       "other_key": issue_pass(other, new_key()),
                       "expired": issue_pass(other, key, now=_time.time() - 3600),

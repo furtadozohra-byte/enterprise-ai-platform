@@ -14,6 +14,7 @@ from src.rag.pipeline import retrieve
 from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, clean_text, scan_documents
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence.agents import agent_text_flags, apply_responses, finding_ids, route, run_department, run_review
+from src.diligence.change import run_change
 from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
 from src.diligence.identity import issue_pass, new_key
 
@@ -32,6 +33,7 @@ class WorkflowState(TypedDict):
     data_room: NotRequired[bool]  # True: the department agents review the data room (DATA_ROOM_DIR)
     findings: NotRequired[List[dict]]  # sourced findings only: each names a document and quotes it
     documents_read: NotRequired[dict]  # department -> the documents its agent read, for the handover note
+    change: NotRequired[dict]  # the change agent's sourced ADKAR ratings and milestone dates
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
     responses: NotRequired[List[dict]]  # other departments' agree / challenge / add on routed findings
@@ -184,10 +186,21 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         for k in ("model_calls", "estimated_tokens", "seconds"):
             meter[department][k] = round(meter[department][k] + review[k], 2)
     apply_responses(findings, responses)
+    # The change agent: its own clean-team area (staff survey in aggregate, integration planning), its own pass.
+    change_docs = _department_documents("change", calls, flags, key)
+    change = run_change(change_docs, chat)
+    docs_by_dept["change"] = change.pop("documents")
+    rejected += change.pop("rejected")
+    flags += change.pop("flags")
+    meter["change"] = change.pop("meter")
+    langfuse.create_event(name="change_agent", metadata={"agent": "change_agent", "documents_read": sorted(change_docs),
+                                                         "rated": sum(v is not None for v in change["adkar"].values()),
+                                                         **meter["change"]})
     if rejected:
         flags.append(f"{len(rejected)} finding(s) or response(s) rejected: each one is listed with its reason")
     return {
         "findings": findings, "rejected_findings": rejected, "diligence_meter": meter, "responses": responses,
+        "change": change,  # ADKAR ratings and milestone dates, each sourced; the roadmap is built by code
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
         "current_step": "diligence_complete", "mcp_tool_calls": calls, "security_flags": flags,
         "messages": [AIMessage(content=f"Department diligence: {len(findings)} sourced findings, {len(rejected)} rejected")],

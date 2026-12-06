@@ -581,6 +581,98 @@
     }
   ],
   "score_rule": "Urgency score = seriousness (High: 3, Medium: 2, Low: 1) x how soon (before signing: 3; before completion or Day 1: 2; first 100 days: 1; not stated: 2)",
+  "roadmap": {
+    "stops": [
+      {
+        "milestone": "Signing",
+        "date": "15 January 2027",
+        "open": 6,
+        "high": 2,
+        "source": {
+          "date": "15 January 2027",
+          "document": "change/integration_planning_note.txt",
+          "quote": "The target signing date is 15 January 2027."
+        }
+      },
+      {
+        "milestone": "Completion",
+        "date": "31 March 2027",
+        "open": 7,
+        "high": 1,
+        "source": {
+          "date": "31 March 2027",
+          "document": "change/integration_planning_note.txt",
+          "quote": "The target completion date is 31 March 2027, which will also be Day 1."
+        }
+      },
+      {
+        "milestone": "Day 1",
+        "date": "31 March 2027",
+        "open": 4,
+        "high": 2,
+        "source": {
+          "date": "31 March 2027",
+          "document": "change/integration_planning_note.txt",
+          "quote": "The target completion date is 31 March 2027, which will also be Day 1."
+        }
+      },
+      {
+        "milestone": "Day 100",
+        "date": "8 July 2027",
+        "open": 6,
+        "high": 0,
+        "source": {
+          "date": "8 July 2027",
+          "document": "change/integration_planning_note.txt",
+          "quote": "The integration plan sets a review on 8 July 2027, Day 100."
+        }
+      }
+    ],
+    "here": 0,
+    "unplaced": 0
+  },
+  "adkar": [
+    {
+      "element": "Awareness",
+      "meaning": "do people know a change is coming, and why",
+      "rating": "partial",
+      "evidence": "Most respondents have heard about a possible sale; only a third know what it means for their role.",
+      "document": "change/staff_pulse_survey.txt",
+      "quote": "71% of respondents said they had heard about a possible sale of the company."
+    },
+    {
+      "element": "Desire",
+      "meaning": "do people want to take part and support it",
+      "rating": "weak",
+      "evidence": "Job security is the main worry, which works against support for the change.",
+      "document": "change/staff_pulse_survey.txt",
+      "quote": "The most common concern raised was job security after a sale."
+    },
+    {
+      "element": "Knowledge",
+      "meaning": "do people know how to change: training, information",
+      "rating": "weak",
+      "evidence": "No training plan for the buyer's systems exists yet.",
+      "document": "change/integration_planning_note.txt",
+      "quote": "No training plan for the buyer's systems has been prepared."
+    },
+    {
+      "element": "Ability",
+      "meaning": "can people do it in practice: time, tools, support",
+      "rating": "not yet known",
+      "evidence": "Nothing in the change area speaks to this yet.",
+      "document": "",
+      "quote": ""
+    },
+    {
+      "element": "Reinforcement",
+      "meaning": "will the change stick: follow-up, measures, recognition",
+      "rating": "not yet known",
+      "evidence": "Nothing in the change area speaks to this yet.",
+      "document": "",
+      "quote": ""
+    }
+  ],
   "findings": [
     {
       "department": "finance",
