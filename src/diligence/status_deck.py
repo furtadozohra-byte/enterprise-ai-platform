@@ -15,7 +15,7 @@ import json
 from datetime import date
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
-from src.diligence.ai_law import register as ai_law_register
+from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence.dataroom import DEPARTMENTS
@@ -243,6 +243,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "roadmap": build_roadmap(tracker, record.get("change"), phase),
             "readiness": readiness_rows(record.get("change")),
             "value": value, "value_summary": value_summary(value), "handover": owner_handover(tracker),
+            "ai_law_coverage": AI_LAW_COVERAGE,
             "ai_law": sorted(ai_law, key=lambda r: (0 if any(x["status"] == "prohibited" for x in r["rules"]) else
                                                     1 if any(x["status"].startswith("high-risk") for x in r["rules"]) else
                                                     2 if r["rules"] else 3, str(r["id"]))),
@@ -671,8 +672,8 @@ def write_deck(status: dict, path: str) -> str:
                 return ("No rule matched: a person checks", GREY, False)
             first = r["rules"][0]["status"]
             colour = next((c for k, c in status_colour.items() if first.startswith(k)), INK)
-            return (clip(r["summary"], 90), colour, first != "safeguards required")
-        shown, bottom = table(s, 0.6, 1.8, [3.7, 3.1, 2.73, 2.6],
+            return (clip(r["summary"], 260), colour, first != "safeguards required")
+        shown, bottom = table(s, 0.6, 1.8, [3.3, 3.3, 2.93, 2.6],
                               ["AI found", "What the law may require", "Source", "Impact assessment (Article 27)"],
                               [[(clip(f"{r['id']} {r['use']}", 85), NAVY, True), rule_cell(r),
                                 "; ".join(x["short"] for x in r["rules"]) or "None",
@@ -680,14 +681,15 @@ def write_deck(status: dict, path: str) -> str:
                               bottom=5.95)
         if shown < len(rows):
             more(s, bottom, f"+{len(rows) - shown} more AI finding(s): listed in the notes")
-    text(s, 0.6, 6.32, 12.13, 0.34, "Conditions for each rule (where the AI is used, exceptions, systems already in use) are "
-         "in the notes for a person to confirm. A checklist for the deal's advisers, not legal advice.",
-         size=10, colour=GREY)
+    text(s, 0.6, 6.22, 12.13, 0.46, AI_LAW_COVERAGE + ". Each rule's conditions are in the notes for a person to "
+         "confirm. A checklist for the deal's advisers, not legal advice.", size=10, colour=GREY)
     notes(s, ["How this slide is built: code, not AI. Each rule is fixed, cites its source and is triggered only by "
               "the words of the finding's quote, never by an agent's own wording, so an agent cannot argue a use "
               "out of a rule. The register covers only the AI the agents found: a person checks for any they missed. "
               "Sources read on 6 Dec 2026: EU AI Act as consolidated after Regulation (EU) 2026/1744 (European "
-              "Commission AI Act Service Desk); UK GDPR Articles 22A to 22C (legislation.gov.uk). Not legal advice."] +
+              "Commission AI Act Service Desk); UK GDPR Articles 22A to 22C (legislation.gov.uk); EU GDPR (EUR-Lex); "
+              "ICO guidance on impact assessments; New York City's Department of Consumer and Worker Protection. "
+              + AI_LAW_COVERAGE + ". Not legal advice."] +
           [f"{r['id']} {r['use']}. Source: {r['document']}: \"{r['quote']}\". "
            + (" ".join(f"Rule: {x['rule']} ({x['source']}, applies from {x['applies_from']}; {x['url']}). "
                        f"Condition: {x['condition']}." for x in r["rules"]) or "No rule in the register matched.")

@@ -13,7 +13,9 @@ Commission's AI Act Service Desk; UK text on legislation.gov.uk):
   Article 2 (scope), Article 5(1)(f), Article 6(3), Article 16, Annex III, Article 26, Article 27, Article 50,
   Article 111(2), Article 113;
   UK GDPR Articles 22A to 22C, inserted by section 80 of the Data (Use and Access) Act 2025, in force from
-  5 February 2026 (Herbert Smith Freehills Kramer and Mishcon de Reya summaries).
+  5 February 2026 (Herbert Smith Freehills Kramer and Mishcon de Reya summaries); EU GDPR Articles 3, 22 and 35
+  (EUR-Lex) and UK GDPR Article 35 (ICO guidance); New York City Local Law 144 of 2021 (the city's Department of
+  Consumer and Worker Protection; DLA Piper, January 2026).
 This is a checklist for the people advising on the deal, not legal advice.
 """
 import re
@@ -36,6 +38,12 @@ _PEOPLE = r"(?:staff|employees?|employee's|workers?|contractors?)"  # people alr
 _WORK = r"(?:staff|employees?|workers?|candidates?|applicants?|interviews?|workplace|at work|pupils|students|teachers?|classroom)"
 _PERSON = (r"(?:customers?|consumers?|individuals?|people|persons?|applicants?|borrowers?|members?|policyholders?|"
            r"patients?|households?)")
+
+AUTOMATED_DECISION = re.compile(r"\b(?:reject|declin|refus|approv|decid|accept|dismiss)\w*\b[^.]{0,40}\b" + _PERSON[:-1] + r"|candidates?|"
+                         r"applications?|employees?|staff|claims?)\b[^.]{0,60}\b(?:before a person|without (?:a person|human|any human|review)|"
+                         r"automatically|no human)\b|\b" + _PERSON[:-1] + r"|candidates?|applications?|employees?|staff|claims?)\b"
+                         r"[^.]{0,60}\b(?:reject|declin|refus|approv|decid|accept|dismiss)\w*\b[^.]{0,60}\b(?:before a person|"
+                         r"without (?:a person|human|any human|review)|automatically|no human)\b", re.I)
 
 RULES = (
     {"id": "eu-prohibited-emotion-at-work", "short": "EU AI Act Art. 5(1)(f)",
@@ -105,21 +113,55 @@ RULES = (
      "condition": EU_SCOPE + "; the company carries the duty only as the system's provider",
      "source": "EU AI Act, Article 50(1); general date of application in Article 113", "url": EU + "article-50"},
     {"id": "uk-automated-decisions", "short": "UK GDPR Arts. 22A to 22C",
-     "match": re.compile(r"\b(?:reject|declin|refus|approv|decid|accept|dismiss)\w*\b[^.]{0,40}\b" + _PERSON[:-1] + r"|candidates?|"
-                         r"applications?|employees?|staff|claims?)\b[^.]{0,60}\b(?:before a person|without (?:a person|human|any human|review)|"
-                         r"automatically|no human)\b|\b" + _PERSON[:-1] + r"|candidates?|applications?|employees?|staff|claims?)\b"
-                         r"[^.]{0,60}\b(?:reject|declin|refus|approv|decid|accept|dismiss)\w*\b[^.]{0,60}\b(?:before a person|"
-                         r"without (?:a person|human|any human|review)|automatically|no human)\b", re.I),
+     "match": AUTOMATED_DECISION,
      "rule": "UK: a significant decision about a person, based on personal data and taken solely by automated means, "
              "needs safeguards: information about the decision, a way to make representations, human intervention on "
-             "request, and a way to contest it. Stricter where special category data (such as health) is used. Also "
-             "check whether a data protection impact assessment is needed (UK GDPR Article 35)",
+             "request, and a way to contest it. Stricter where special category data (such as health) is used",
      "applies_from": "5 February 2026", "status": "safeguards required",
      "condition": "only if the decision is based on personal data, has a legal or similarly significant effect on "
                   "the person, and has no meaningful human involvement; a person confirms",
      "source": "UK GDPR, Articles 22A to 22C (Data (Use and Access) Act 2025, section 80)",
      "url": "https://www.legislation.gov.uk/ukpga/2025/18/section/80"},
+    {"id": "eu-gdpr-automated-decisions", "short": "EU GDPR Art. 22",
+     "match": AUTOMATED_DECISION,
+     "rule": "EU: people have the right not to be subject to a decision based solely on automated processing, "
+             "including profiling, that has legal or similarly significant effects on them, unless it is necessary "
+             "for a contract with them, authorised by law, or based on their explicit consent. Where it rests on a contract or consent, safeguards "
+             "apply, at least the right to human intervention, to express their point of view and to contest the "
+             "decision. Special category data may be used only in narrow cases",
+     "applies_from": "25 May 2018", "status": "limits on solely automated decisions",
+     "condition": "only if the EU GDPR applies: the company is established in the EU, or offers goods or services "
+                  "to, or monitors, people in the EU (Article 3); and only for significant decisions taken solely "
+                  "by automated means; a person confirms",
+     "source": "EU GDPR, Articles 3 and 22", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679"},
+    {"id": "gdpr-impact-assessment", "short": "EU and UK GDPR Art. 35",
+     "match": re.compile(AUTOMATED_DECISION.pattern + r"|\bdata protection impact assessments?\b|\bDPIAs?\b", re.I),
+     "rule": "A data protection impact assessment is required before processing likely to result in a high risk to "
+             "people's rights and freedoms, in particular a systematic and extensive evaluation of people based on "
+             "automated processing, including profiling, that leads to decisions with legal or similarly significant "
+             "effects. The EU GDPR and the UK GDPR both set this duty in Article 35",
+     "applies_from": "25 May 2018", "status": "data protection impact assessment",
+     "condition": "only where the processing is likely to result in a high risk to people; a person confirms",
+     "source": "EU GDPR and UK GDPR, Article 35 (ICO guidance on DPIAs, under review after the Data (Use and Access) Act 2025)",
+     "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/"
+            "data-protection-impact-assessments-dpias/"},
+    {"id": "nyc-hiring-tools", "short": "New York City Local Law 144",
+     "match": re.compile(r"\b(?:recruit\w*|job applica\w*|job applicants?|candidates? for (?:a |the )?(?:job|role|post|vacanc\w*)|"
+                         r"(?:screens?|shortlists?|ranks?|filters?|selects?)\b[^.]{0,30}\b(?:candidates|applicants)|"
+                         r"\bCVs?\b|hiring|vacanc\w*)\b|\bpromot\w+\b[^.]{0,40}\b" + _PEOPLE + r"\b|\b" + _PEOPLE +
+                         r"\b[^.]{0,40}\bpromot\w+\b", re.I),
+     "rule": "New York City: an automated employment decision tool used to screen candidates for hiring, or "
+             "employees for promotion, needs a bias audit by an independent auditor within one year before use, a "
+             "public summary of the results, and notice to candidates and employees at least 10 business days before it is used",
+     "applies_from": "5 July 2023 (enforcement)", "status": "bias audit required",
+     "condition": "only for candidates or employees in New York City, and only where the tool substantially "
+                  "assists or replaces discretionary decisions; a person confirms",
+     "source": "New York City Local Law 144 of 2021 (Department of Consumer and Worker Protection; DLA Piper, January 2026)",
+     "url": "https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page"},
 )
+
+COVERAGE = ("Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact assessments, and New York "
+            "City's law on hiring tools, for the uses listed. Other places and other laws: a person checks")
 
 # Where Article 27 also reaches every deployer that is a public body or provides public services. The register
 # never decides this on its own: if the quoted words suggest it, a person decides.

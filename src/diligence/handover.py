@@ -83,7 +83,8 @@ def build_handover(status: dict, record: dict) -> str:
     if law:
         lines += ["## AI in the company: what the law may require (code, from a fixed rulebook)", "",
                   "- Each rule is fixed, cites its source and is triggered only by the words of the finding's quote. "
-                  "Conditions are for a person to confirm. It covers only the AI the agents found. Not legal advice.", ""]
+                  "Conditions are for a person to confirm. It covers only the AI the agents found. Not legal advice.",
+                  "- " + str(status.get("ai_law_coverage") or "") + ".", ""]
         for r in law:
             lines.append(f"- **{r.get('id', '')} {str(r.get('use', '')).rstrip('.')}.** Source: {r.get('document', '')}: "
                          f"\"{r.get('quote', '')}\"")
