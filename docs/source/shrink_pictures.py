@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 DOCS = Path(__file__).resolve().parents[1]
-for name in ("journey", "cleanteam", "finding", "deck", "attacklab", "architecture"):
+for name in ("journey", "cleanteam", "finding", "deck", "attacklab", "architecture", "architecture-overview", "architecture-detailed"):
     path = DOCS / f"{name}.png"
     image = Image.open(path).convert("RGB")
     if image.width > 1600:

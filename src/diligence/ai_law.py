@@ -14,7 +14,7 @@ Commission's AI Act Service Desk; UK text on legislation.gov.uk):
   Article 111(2), Article 113;
   UK GDPR Articles 22A to 22C, inserted by section 80 of the Data (Use and Access) Act 2025, in force from
   5 February 2026 (Herbert Smith Freehills Kramer and Mishcon de Reya summaries); EU GDPR Articles 3, 22 and 35
-  (EUR-Lex) and UK GDPR Article 35 (ICO guidance); New York City Local Law 144 of 2021 (the city's Department of
+  (EUR-Lex) and UK GDPR Article 35 (ICO guidance); EU AI Act Article 4 as amended by Regulation (EU) 2026/1744 (Lewis Silkin, 27 July 2026); New York City Local Law 144 of 2021 (the city's Department of
   Consumer and Worker Protection; DLA Piper, January 2026).
 This is a checklist for the people advising on the deal, not legal advice.
 """
@@ -161,7 +161,9 @@ RULES = (
 )
 
 COVERAGE = ("Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact assessments, and New York "
-            "City's law on hiring tools, for the uses listed. Other places and other laws: a person checks")
+            "City's law on hiring tools, for the uses listed. Any provider or deployer of AI in the EU must also take "
+            "measures to support its staff's AI literacy (EU AI Act Article 4, as amended in 2026). Other places and other "
+            "laws: a person checks")
 
 # Where Article 27 also reaches every deployer that is a public body or provides public services. The register
 # never decides this on its own: if the quoted words suggest it, a person decides.

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<style>
+  @font-face{font-family:"SS4";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2") format("woff2");font-weight:200 900}
+  :root{--navy:#0B1F3A;--teal:#4FD1C5;--navy2:#132A4A;--navy3:#0F2542;--paper:#F2EFE8;--muted:#A3AEBF;--line:#2A3A55;--gold:#C9A45C;--red:#E0917C;--lilac:#B7A3E0;--blue:#7FB2E5}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--navy);font-family:"DM Sans",sans-serif;color:var(--paper);width:1320px;padding:52px 56px 40px}
+  .serif,h1,h2,h3{font-family:"SS4",serif;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .rule{width:40px;height:3px;background:var(--teal);margin:0 0 18px}
+  .eyebrow{font-size:15px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+  h1{font-weight:500;font-size:46px;line-height:1.08;margin:14px 0 12px}
+  .promise{font-size:18px;color:var(--muted);line-height:1.5;max-width:1080px}
+  .promise b{color:var(--paper);font-weight:500}
+
+  /* the flow: six steps, left to right */
+  .flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px;margin-top:34px;position:relative}
+  .step{position:relative;background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--c);padding:16px 15px 15px;display:flex;flex-direction:column}
+  .step:not(:last-child):after{content:"";position:absolute;right:-21px;top:46px;width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:12px solid var(--teal)}
+  .n{font-size:12.5px;font-weight:600;color:var(--c);letter-spacing:.04em}
+  .step h2{font-weight:600;font-size:20px;line-height:1.15;margin:6px 0 8px}
+  .step p{font-size:13.5px;line-height:1.48}
+  .step ul{list-style:none;margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+  .step li{font-size:12.5px;color:var(--muted);line-height:1.45;padding:2px 0}
+  .step li b{color:var(--paper);font-weight:500}
+  .gold{--c:var(--gold)} .lilac{--c:var(--lilac)} .blue{--c:var(--blue)} .cream{--c:var(--paper)} .coral{--c:var(--red)} .teal{--c:var(--teal)}
+  .seal{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:12px;font-size:12.5px;color:var(--gold)}
+  .seal i{width:11px;height:11px;background:var(--gold);transform:rotate(45deg);flex:none}
+
+  /* underneath every step */
+  .base{margin-top:26px;border-top:2px solid var(--teal);padding-top:16px}
+  .base h3{font-weight:500;font-size:20px;margin-bottom:12px}
+  .base h3 span{font-family:"DM Sans",sans-serif;font-size:14.5px;color:var(--muted);margin-left:12px}
+  .four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .four div{border-left:1px solid var(--line);padding:2px 0 2px 14px}
+  .four b{display:block;font-family:"SS4",serif;font-weight:600;font-size:18px;color:var(--teal);margin-bottom:4px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .four p{font-size:13.5px;line-height:1.5}
+  .four p em{font-style:normal;color:var(--muted)}
+
+  /* two closing panels: the wider estate, and what comes next */
+  .two{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-top:24px}
+  .panel{border:1px solid var(--line);padding:15px 18px 14px;background:var(--navy3)}
+  .panel h3{font-weight:600;font-size:18px;margin-bottom:8px}
+  .panel p,.panel li{font-size:13.5px;line-height:1.5}
+  .panel p em{font-style:normal;color:var(--muted)}
+  .panel ul{list-style:none}
+  .panel li{padding:3px 0 3px 18px;position:relative}
+  .panel li:before{content:"";position:absolute;left:2px;top:10px;width:7px;height:7px;border:1.5px solid var(--teal);border-radius:50%}
+  .panel.next{border-style:dashed;border-color:#3B5274}
+  .foot{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:24px;line-height:1.6}
+  .foot .name{font-family:"SS4",serif;font-size:21px;color:var(--paper);white-space:nowrap;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Architecture at a glance</div>
+  <h1>Fenced in, checked by code, decided by a person</h1>
+  <p class="promise"><b>Fifteen agents in one LangGraph workflow, reading an M&amp;A data room over MCP.</b>
+    Each agent sees only its own area, code checks everything it says, and every run stops for a person to sign off.</p>
+
+  <div class="flow">
+    <div class="step coral">
+      <div class="n">1 &nbsp;The door</div>
+      <h2>Input-safety gate</h2>
+      <p>Every request is checked before any agent runs.</p>
+      <ul><li>Requests matching blocked patterns, such as insider trading, go <b>straight to a person</b></li></ul>
+    </div>
+    <div class="step cream">
+      <div class="n">2 &nbsp;The data room</div>
+      <h2>Nine locked areas</h2>
+      <p>Seven department areas, plus one for change and one for value.</p>
+      <ul><li><b>MCP server</b>, 4 read-only tools</li><li>A <b>signed pass</b> for each agent, valid five minutes</li><li>Tool definitions <b>pinned</b> and checked on every call</li></ul>
+    </div>
+    <div class="step lilac">
+      <div class="n">3 &nbsp;The agents</div>
+      <h2>15 agents, one workflow</h2>
+      <p>LangGraph, with conditional routing.</p>
+      <ul><li><b>5 core:</b> retrieval, analysis, governance, report, human review</li><li><b>7 departments:</b> legal, finance, commercial, tax, compliance, HR, technology</li><li><b>Routing, change, value</b></li><li>12 call a model; retrieval, report and review are tool and code steps</li></ul>
+    </div>
+    <div class="step blue">
+      <div class="n">4 &nbsp;Checked by code</div>
+      <h2>No quote, no finding</h2>
+      <p>Code, not AI, decides what stands.</p>
+      <ul><li>Every quote matched <b>word for word</b></li><li>Need-to-know routing under <b>counsel's protocol</b></li><li>An <b>AI-law register</b> for AI in the target</li><li>A <b>behaviour alarm</b> and a kill switch</li></ul>
+    </div>
+    <div class="step teal">
+      <div class="n">5 &nbsp;What comes out</div>
+      <h2>A pack for the steering committee</h2>
+      <p>Built by code from the checked findings, for the person who signs off.</p>
+      <ul><li><b>IMO weekly status deck</b></li><li>Handover notes</li><li>An <b>audit trail</b> of every route and refusal</li></ul>
+    </div>
+    <div class="step gold">
+      <div class="n">6 &nbsp;The decision</div>
+      <h2>A person signs off</h2>
+      <p>Every run waits. Nothing is marked approved by the platform.</p>
+      <ul><li><b>Routine, flagged or blocked</b></li><li>Red, amber or green</li><li>Owners proposed, never appointed</li></ul>
+      <div class="seal"><i></i>Nothing final until approved</div>
+    </div>
+  </div>
+
+  <div class="base">
+    <h3>Underneath every step <span>what keeps it portable, visible and honest</span></h3>
+    <div class="four">
+      <div><b>Any model</b><p>One setting picks the provider through LiteLLM. <em>Anthropic Claude, OpenAI, Google Gemini or Azure OpenAI.</em></p></div>
+      <div><b>Every step traced</b><p>Langfuse records an event for each agent. <em>Time for every step; model calls and estimated tokens for each department-step agent.</em></p></div>
+      <div><b>Defences tested</b><p>21 kinds of attack covering all ten OWASP agentic AI risks. <em>501 of 501 tries and checks held.</em></p></div>
+      <div><b>Built to ship</b><p>96 tests in CI, Docker and GitHub Actions. <em>Answers scored with DeepEval.</em></p></div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h3>One of three working builds</h3>
+      <p>This open-source build (15 agents) sits beside two built separately on Microsoft Foundry (formerly Azure AI Foundry): Project Riverbank (19 agents, M&amp;A governance) and the Delivery Operating Model (9 agents, M&amp;A delivery). <em>42 unique agents in all, one shared. MCP is used in the open-source build only.</em></p>
+    </div>
+    <div class="panel next">
+      <h3>Next, not yet built</h3>
+      <ul>
+        <li>Hash checks on every package, to close the supply chain</li>
+        <li>Long-term memory for the agents, checked like everything else</li>
+        <li>Agents that choose their own route, shipped only if our tests show it does better</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div>Fictional sample deal (Kestrel Bay Analytics). Open source, Apache 2.0. Swap the domain, the model or the cloud; the governance pattern stays.<br>github.com/furtadozohra-byte/enterprise-ai-platform</div>
+    <div class="name">Zohra Furtado</div>
+  </div>
+</body></html>
