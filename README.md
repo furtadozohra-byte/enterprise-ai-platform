@@ -132,7 +132,7 @@ python3 -m pytest -q tests               # fresh-install tests: never read .env,
 
 ## Licence
 
-Apache License 2.0 (see [LICENSE](LICENSE)). Copyright 2026 Zohra Furtado. Anyone may use, change and share the code, including commercially, as long as they keep the copyright notice and the [NOTICE](NOTICE) file that credits the author. The sample data room is fictional: every company, person and figure in it is invented.
+Apache License 2.0 (see [LICENSE](LICENSE)). Copyright 2026 Zohra Furtado. Anyone may use, change and share the code, including commercially, as long as they include a copy of the licence, keep the copyright and attribution notices (the [NOTICE](NOTICE) file credits the author), and mark files they change. It comes with no warranty. The sample data room is fictional: every company, person and figure in it is invented.
 
 ## Built By
 
