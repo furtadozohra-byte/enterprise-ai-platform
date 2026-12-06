@@ -202,13 +202,15 @@ _NOT_NAMES = {"Company", "Agreement", "Board", "Group", "Facility", "Change", "C
               "UK", "EU", "US", "GDPR", "TUPE", "AI", "CEO", "CFO", "CTO"}
 
 
-def hr_safe_to_route(text: str) -> bool:
-    """True only if an HR finding's text shows nothing that could identify or describe one person."""
+def hr_safe_to_route(text: str, check_pay: bool = True) -> bool:
+    """True only if an HR finding's text shows nothing that could identify or describe one person.
+    `check_pay=False` is for business figures (a value case's savings), where a sum a year is not someone's pay;
+    names, job titles and sensitive words are still refused."""
     t = re.sub(r"\s+", " ", text or "").strip()
     t = re.sub(r"\bDay 1\b", "day one", t)  # the deal milestone, not a name ("Sam Day" is still caught)
     if _SENSITIVE.search(t) or _TITLE.search(t):
         return False
-    if _PAY.search(t) and not _AGGREGATE.search(t):
+    if check_pay and _PAY.search(t) and not _AGGREGATE.search(t):
         return False
     for sentence in re.split(r"(?<=[.!?;:])\s+", t):
         words = [w.strip("\"'(),.:;!?") for w in sentence.split()]

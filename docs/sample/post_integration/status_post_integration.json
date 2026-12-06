@@ -1,0 +1,1259 @@
+{
+  "deal": "Kestrel Bay Analytics (fictional)",
+  "date": "2027-10-01",
+  "source_label": "Sample findings written for the sample, not a live model run",
+  "phase": "Post-integration",
+  "overall": "RED",
+  "workstreams": [
+    {
+      "department": "legal",
+      "name": "Legal",
+      "rag": "RED",
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 2,
+        "LOW": 0
+      },
+      "headline": "Largest customer can terminate on a change of control",
+      "flags": 0
+    },
+    {
+      "department": "finance",
+      "name": "Finance",
+      "rag": "RED",
+      "counts": {
+        "HIGH": 1,
+        "MEDIUM": 2,
+        "LOW": 2
+      },
+      "headline": "Loan must be repaid in full on completion",
+      "flags": 0
+    },
+    {
+      "department": "commercial",
+      "name": "Commercial",
+      "rag": "AMBER",
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 1
+      },
+      "headline": "The platform depends on one cloud provider's standard terms",
+      "flags": 0
+    },
+    {
+      "department": "tax",
+      "name": "Tax",
+      "rag": "GREEN",
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 1
+      },
+      "headline": "R&D relief claim was not reviewed by an adviser",
+      "flags": 0
+    },
+    {
+      "department": "compliance",
+      "name": "Compliance & privacy",
+      "rag": "AMBER",
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 0
+      },
+      "headline": "Customer reports are stored in the US without a transfer assessment",
+      "flags": 0
+    },
+    {
+      "department": "hr",
+      "name": "HR",
+      "rag": "AMBER",
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 2
+      },
+      "headline": "Key engineers have no restrictive covenants",
+      "flags": 0
+    },
+    {
+      "department": "it",
+      "name": "Technology",
+      "rag": "RED",
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 2,
+        "LOW": 0
+      },
+      "headline": "Administrator accounts lack multi-factor authentication",
+      "flags": 0
+    }
+  ],
+  "decisions": [
+    {
+      "id": "LEGAL-1",
+      "decision": "Largest customer can terminate on a change of control",
+      "why": "Brightwell could leave after completion.",
+      "owner": "General Counsel",
+      "severity": "HIGH",
+      "disputed": false,
+      "needed_by": "before signing",
+      "urgency": 9,
+      "overdue": true
+    },
+    {
+      "id": "LEGAL-2",
+      "decision": "Core forecasting engine may not belong to the company",
+      "why": "The engine was first written in 2021, before the assignment date.",
+      "owner": "General Counsel",
+      "severity": "HIGH",
+      "disputed": false,
+      "needed_by": "before signing",
+      "urgency": 9,
+      "overdue": true
+    },
+    {
+      "id": "FINANCE-1",
+      "decision": "Loan must be repaid in full on completion",
+      "why": "The facility (£2.5m) and interest fall due at completion, with a 2% fee if repaid before 31 March 2027.",
+      "owner": "CFO",
+      "severity": "HIGH",
+      "disputed": false,
+      "needed_by": "before completion",
+      "urgency": 6,
+      "overdue": true
+    },
+    {
+      "id": "TECH-1",
+      "decision": "Administrator accounts lack multi-factor authentication",
+      "why": "An easy route for attackers into customer data.",
+      "owner": "CTO",
+      "severity": "HIGH",
+      "disputed": false,
+      "needed_by": "before Day 1",
+      "urgency": 6,
+      "overdue": true
+    },
+    {
+      "id": "TECH-2",
+      "decision": "Two high-severity security findings are still open",
+      "why": "Known weaknesses the buyer would inherit.",
+      "owner": "CTO",
+      "severity": "HIGH",
+      "disputed": false,
+      "needed_by": "before Day 1",
+      "urgency": 6,
+      "overdue": true
+    },
+    {
+      "id": "FINANCE-2",
+      "decision": "Revenue depends heavily on one customer",
+      "why": "Losing one customer would cut revenue by over a third.",
+      "owner": "Steering committee",
+      "severity": "MEDIUM",
+      "disputed": true,
+      "needed_by": "before signing",
+      "urgency": 6,
+      "overdue": true
+    }
+  ],
+  "risks": [
+    {
+      "department": "finance",
+      "issue": "Loan must be repaid in full on completion",
+      "severity": "HIGH",
+      "document": "finance/loan_facility.txt",
+      "quote": "The Facility, with all accrued interest, becomes immediately due and repayable if a Change of Control occurs.",
+      "why_it_matters": "The facility (£2.5m) and interest fall due at completion, with a 2% fee if repaid before 31 March 2027.",
+      "needed_by": "before completion",
+      "integration_note": "Fund the repayment and fee in the completion cash plan.",
+      "also_relevant_to": [],
+      "id": "FINANCE-1",
+      "urgency": 6
+    },
+    {
+      "department": "it",
+      "issue": "Administrator accounts lack multi-factor authentication",
+      "severity": "HIGH",
+      "document": "it/systems_inventory.txt",
+      "quote": "Administrator accounts for the cloud platform do not require multi-factor authentication.",
+      "why_it_matters": "An easy route for attackers into customer data.",
+      "needed_by": "before Day 1",
+      "integration_note": "Turn on multi-factor authentication for every administrator before Day 1.",
+      "also_relevant_to": [],
+      "id": "TECH-1",
+      "urgency": 6
+    },
+    {
+      "department": "it",
+      "issue": "Two high-severity security findings are still open",
+      "severity": "HIGH",
+      "document": "it/security_review_2026.txt",
+      "quote": "Two high-severity findings remain open: an exposed storage bucket containing customer reports, and shared administrator passwords.",
+      "why_it_matters": "Known weaknesses the buyer would inherit.",
+      "needed_by": "before Day 1",
+      "integration_note": "Close both findings before connecting any system to the buyer's network.",
+      "also_relevant_to": [],
+      "id": "TECH-2",
+      "urgency": 6
+    },
+    {
+      "department": "legal",
+      "issue": "Largest customer can terminate on a change of control",
+      "severity": "HIGH",
+      "document": "legal/customer_agreement_brightwell.txt",
+      "quote": "Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control.",
+      "why_it_matters": "Brightwell could leave after completion.",
+      "needed_by": "before signing",
+      "integration_note": "Agree a Brightwell retention plan and a joint customer call for Day 1.",
+      "also_relevant_to": [
+        "finance",
+        "commercial"
+      ],
+      "id": "LEGAL-1",
+      "urgency": 9
+    },
+    {
+      "department": "legal",
+      "issue": "Core forecasting engine may not belong to the company",
+      "severity": "HIGH",
+      "document": "legal/ip_assignment_founders.txt",
+      "quote": "Nothing in this deed assigns rights in software created before 1 March 2022",
+      "why_it_matters": "The engine was first written in 2021, before the assignment date.",
+      "needed_by": "before signing",
+      "integration_note": "Make a signed assignment of the 2021 code a condition of completion.",
+      "also_relevant_to": [],
+      "id": "LEGAL-2",
+      "urgency": 9
+    }
+  ],
+  "disputes": [
+    {
+      "id": "FINANCE-2",
+      "finding": "Revenue depends heavily on one customer",
+      "raised_by": "finance",
+      "challenges": [
+        {
+          "id": "FINANCE-2",
+          "from": "legal",
+          "response": "challenge",
+          "comment": "Should be HIGH: that customer can terminate on a change of control.",
+          "document": "legal/customer_agreement_brightwell.txt",
+          "quote": "Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control."
+        }
+      ]
+    }
+  ],
+  "changes": [
+    "Value: Cross-selling to grocery clients is now behind (was not yet reported)",
+    "Value: Cloud hosting saving is now achieved (was not yet reported)",
+    "Value: Customer retention is now on track (was not yet reported)"
+  ],
+  "next_steps": [
+    "General Counsel to decide (before signing, now overdue): Largest customer can terminate on a change of control",
+    "General Counsel to decide (before signing, now overdue): Core forecasting engine may not belong to the company",
+    "CFO to decide (before completion, now overdue): Loan must be repaid in full on completion",
+    "CTO to decide (before Day 1, now overdue): Administrator accounts lack multi-factor authentication",
+    "CTO to decide (before Day 1, now overdue): Two high-severity security findings are still open",
+    "Steering committee to settle the dispute on FINANCE-2",
+    "Integration lead to propose how to recover Cross-selling to grocery clients (behind target)",
+    "Person signing off to approve or return this run: nothing is final until then"
+  ],
+  "tracker": [
+    {
+      "id": "LEGAL-1",
+      "issue": "Largest customer can terminate on a change of control",
+      "severity": "HIGH",
+      "needed_by": "before signing",
+      "urgency": 9,
+      "workstream": "Legal",
+      "owner": "General Counsel",
+      "status": "Overdue",
+      "integration_note": "Agree a Brightwell retention plan and a joint customer call for Day 1."
+    },
+    {
+      "id": "LEGAL-2",
+      "issue": "Core forecasting engine may not belong to the company",
+      "severity": "HIGH",
+      "needed_by": "before signing",
+      "urgency": 9,
+      "workstream": "Legal",
+      "owner": "General Counsel",
+      "status": "Overdue",
+      "integration_note": "Make a signed assignment of the 2021 code a condition of completion."
+    },
+    {
+      "id": "FINANCE-1",
+      "issue": "Loan must be repaid in full on completion",
+      "severity": "HIGH",
+      "needed_by": "before completion",
+      "urgency": 6,
+      "workstream": "Finance",
+      "owner": "CFO",
+      "status": "Overdue",
+      "integration_note": "Fund the repayment and fee in the completion cash plan."
+    },
+    {
+      "id": "TECH-1",
+      "issue": "Administrator accounts lack multi-factor authentication",
+      "severity": "HIGH",
+      "needed_by": "before Day 1",
+      "urgency": 6,
+      "workstream": "Technology",
+      "owner": "CTO",
+      "status": "Overdue",
+      "integration_note": "Turn on multi-factor authentication for every administrator before Day 1."
+    },
+    {
+      "id": "TECH-2",
+      "issue": "Two high-severity security findings are still open",
+      "severity": "HIGH",
+      "needed_by": "before Day 1",
+      "urgency": 6,
+      "workstream": "Technology",
+      "owner": "CTO",
+      "status": "Overdue",
+      "integration_note": "Close both findings before connecting any system to the buyer's network."
+    },
+    {
+      "id": "FINANCE-2",
+      "issue": "Revenue depends heavily on one customer",
+      "severity": "MEDIUM",
+      "needed_by": "before signing",
+      "urgency": 6,
+      "workstream": "Finance",
+      "owner": "Steering committee",
+      "status": "Disputed",
+      "integration_note": "Put Brightwell revenue on the weekly integration dashboard."
+    },
+    {
+      "id": "FINANCE-4",
+      "issue": "AI savings claimed to investors have no supporting analysis",
+      "severity": "MEDIUM",
+      "needed_by": "before signing",
+      "urgency": 6,
+      "workstream": "Finance",
+      "owner": "CFO",
+      "status": "Overdue",
+      "integration_note": "Keep the 30% claim out of the synergy case until it is tested."
+    },
+    {
+      "id": "HR-1",
+      "issue": "Key engineers have no restrictive covenants",
+      "severity": "MEDIUM",
+      "needed_by": "before signing",
+      "urgency": 6,
+      "workstream": "HR",
+      "owner": "HR Director",
+      "status": "Overdue",
+      "integration_note": "Agree retention terms with the four engineers before Day 1."
+    },
+    {
+      "id": "COMMERCIAL-3",
+      "issue": "The platform depends on one cloud provider's standard terms",
+      "severity": "MEDIUM",
+      "needed_by": "before Day 1",
+      "urgency": 4,
+      "workstream": "Commercial",
+      "owner": "Chief Commercial Officer",
+      "status": "Overdue",
+      "integration_note": "Move the platform onto the buyer's negotiated cloud contract."
+    },
+    {
+      "id": "COMMERCIAL-4",
+      "issue": "Contracts promise 90% forecast accuracy from the AI engine",
+      "severity": "MEDIUM",
+      "needed_by": "before completion",
+      "urgency": 4,
+      "workstream": "Commercial",
+      "owner": "Chief Commercial Officer",
+      "status": "Overdue",
+      "integration_note": "Measure accuracy each month from Day 1 and report it to customers."
+    },
+    {
+      "id": "COMPLIANCE-1",
+      "issue": "Customer reports are stored in the US without a transfer assessment",
+      "severity": "MEDIUM",
+      "needed_by": "before completion",
+      "urgency": 4,
+      "workstream": "Compliance & privacy",
+      "owner": "Chief Compliance Officer",
+      "status": "Overdue",
+      "integration_note": "Complete a transfer assessment or move the reports to the UK before Day 1."
+    },
+    {
+      "id": "TECH-4",
+      "issue": "Chatbot replies reach customers with no human review",
+      "severity": "MEDIUM",
+      "needed_by": "before Day 1",
+      "urgency": 4,
+      "workstream": "Technology",
+      "owner": "CTO",
+      "status": "Overdue",
+      "integration_note": "Have a person sample chatbot replies every week from Day 1."
+    },
+    {
+      "id": "LEGAL-3",
+      "issue": "Exclusivity limits growth with other UK grocers",
+      "severity": "MEDIUM",
+      "needed_by": "before completion",
+      "urgency": 4,
+      "workstream": "Legal",
+      "owner": "General Counsel",
+      "status": "Overdue",
+      "integration_note": "Keep the buyer's grocery work separate until the clause is renegotiated."
+    },
+    {
+      "id": "LEGAL-4",
+      "issue": "The AI model supplier may use the company's prompts and outputs",
+      "severity": "MEDIUM",
+      "needed_by": "before completion",
+      "urgency": 4,
+      "workstream": "Legal",
+      "owner": "General Counsel",
+      "status": "Overdue",
+      "integration_note": "Opt out before Day 1 and move to the buyer's negotiated AI terms."
+    },
+    {
+      "id": "FINANCE-3",
+      "issue": "Profit includes £0.4m of one-off costs added back",
+      "severity": "LOW",
+      "needed_by": "before signing",
+      "urgency": 3,
+      "workstream": "Finance",
+      "owner": "CFO",
+      "status": "Overdue",
+      "integration_note": "Rebase the integration budget on profit before add-backs."
+    },
+    {
+      "id": "COMPLIANCE-2",
+      "issue": "No data protection impact assessment for the chatbot",
+      "severity": "MEDIUM",
+      "needed_by": "first 100 days",
+      "urgency": 2,
+      "workstream": "Compliance & privacy",
+      "owner": "Chief Compliance Officer",
+      "status": "Overdue",
+      "integration_note": "Run the impact assessment within the first 100 days."
+    },
+    {
+      "id": "HR-3",
+      "issue": "An AI tool rejects some job applicants before a person sees them",
+      "severity": "MEDIUM",
+      "needed_by": "first 100 days",
+      "urgency": 2,
+      "workstream": "HR",
+      "owner": "HR Director",
+      "status": "Overdue",
+      "integration_note": "Have a person review every rejection from Day 1."
+    },
+    {
+      "id": "TECH-3",
+      "issue": "No inventory of encryption and no post-quantum plan",
+      "severity": "MEDIUM",
+      "needed_by": "first 100 days",
+      "urgency": 2,
+      "workstream": "Technology",
+      "owner": "CTO",
+      "status": "Overdue",
+      "integration_note": "Build the encryption inventory into the buyer's post-quantum plan."
+    },
+    {
+      "id": "HR-2",
+      "issue": "Retention bonuses fall due on the sale",
+      "severity": "LOW",
+      "needed_by": "before completion",
+      "urgency": 2,
+      "workstream": "HR",
+      "owner": "HR Director",
+      "status": "Overdue",
+      "integration_note": "Pay through the buyer's payroll in the first month."
+    },
+    {
+      "id": "TAX-2",
+      "issue": "R&D relief claim was not reviewed by an adviser",
+      "severity": "LOW",
+      "needed_by": "before completion",
+      "urgency": 2,
+      "workstream": "Tax",
+      "owner": "Head of Tax",
+      "status": "Overdue",
+      "integration_note": "Have the buyer's tax adviser review the claim before the next filing."
+    },
+    {
+      "id": "COMMERCIAL-2",
+      "issue": "Service credits can cut fees by 20% on three contracts",
+      "severity": "LOW",
+      "needed_by": "first 100 days",
+      "urgency": 1,
+      "workstream": "Commercial",
+      "owner": "Chief Commercial Officer",
+      "status": "Overdue",
+      "integration_note": "Freeze changes to the three affected services until service levels are stable."
+    },
+    {
+      "id": "FINANCE-5",
+      "issue": "AI and cloud spend more than doubled",
+      "severity": "LOW",
+      "needed_by": "first 100 days",
+      "urgency": 1,
+      "workstream": "Finance",
+      "owner": "CFO",
+      "status": "Overdue",
+      "integration_note": "Bring AI spend into the buyer's cost review."
+    },
+    {
+      "id": "HR-4",
+      "issue": "HR finding that may involve personal data (detail with the HR reviewer)",
+      "severity": "LOW",
+      "needed_by": "first 100 days",
+      "urgency": 1,
+      "workstream": "HR",
+      "owner": "HR Director",
+      "status": "Overdue",
+      "integration_note": "Ask the HR reviewer"
+    }
+  ],
+  "strengths": [
+    {
+      "department": "commercial",
+      "issue": "Customers renew: 19 of 23 contracts renewed in 2026, none lost",
+      "severity": "GOOD",
+      "document": "commercial/customer_contracts_summary.txt",
+      "quote": "Nineteen of the 23 customer contracts renewed in 2026, and none was lost.",
+      "why_it_matters": "A loyal customer base.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "COMMERCIAL-1"
+    },
+    {
+      "department": "compliance",
+      "issue": "Customers are told when they are talking to the chatbot",
+      "severity": "GOOD",
+      "document": "compliance/data_protection_register.txt",
+      "quote": "The support chatbot tells customers they are talking to an automated assistant.",
+      "why_it_matters": "A basic AI transparency step is in place.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "COMPLIANCE-3"
+    },
+    {
+      "department": "compliance",
+      "issue": "Anti-bribery policy and training in place",
+      "severity": "GOOD",
+      "document": "compliance/anti_bribery_policy.txt",
+      "quote": "An anti-bribery policy was adopted in 2024, and all staff completed training in 2026.",
+      "why_it_matters": "A sound basis to build on.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "COMPLIANCE-4"
+    },
+    {
+      "department": "finance",
+      "issue": "Revenue grew strongly year on year",
+      "severity": "GOOD",
+      "document": "finance/management_accounts_fy2026.txt",
+      "quote": "Revenue for the year: £8.4m (2025: £6.1m).",
+      "why_it_matters": "Growth of about 38% in a year.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "FINANCE-6"
+    },
+    {
+      "department": "it",
+      "issue": "Customer data is encrypted at rest",
+      "severity": "GOOD",
+      "document": "it/encryption_summary.txt",
+      "quote": "Customer data is encrypted at rest with AES-256.",
+      "why_it_matters": "A strong baseline for stored data.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "TECH-5"
+    },
+    {
+      "department": "tax",
+      "issue": "Tax filings are up to date with no open enquiries",
+      "severity": "GOOD",
+      "document": "tax/hmrc_correspondence.txt",
+      "quote": "No open enquiries from HMRC at the date of this log.",
+      "why_it_matters": "No known disputes with HMRC.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "TAX-1"
+    }
+  ],
+  "score_rule": "Urgency score = seriousness (High: 3, Medium: 2, Low: 1) x how soon (before signing: 3; before completion or Day 1: 2; first 100 days: 1; not stated: 2)",
+  "roadmap": {
+    "stops": [
+      {
+        "milestone": "Signing",
+        "date": "15 January 2027",
+        "open": 6,
+        "high": 2,
+        "source": {
+          "date": "15 January 2027",
+          "document": "change/integration_planning_note.txt",
+          "quote": "The target signing date is 15 January 2027."
+        }
+      },
+      {
+        "milestone": "Completion",
+        "date": "31 March 2027",
+        "open": 7,
+        "high": 1,
+        "source": {
+          "date": "31 March 2027",
+          "document": "change/integration_planning_note.txt",
+          "quote": "The target completion date is 31 March 2027, which will also be Day 1."
+        }
+      },
+      {
+        "milestone": "Day 1",
+        "date": "31 March 2027",
+        "open": 4,
+        "high": 2,
+        "source": {
+          "date": "31 March 2027",
+          "document": "change/integration_planning_note.txt",
+          "quote": "The target completion date is 31 March 2027, which will also be Day 1."
+        }
+      },
+      {
+        "milestone": "Day 100",
+        "date": "8 July 2027",
+        "open": 6,
+        "high": 0,
+        "source": {
+          "date": "8 July 2027",
+          "document": "change/integration_planning_note.txt",
+          "quote": "The integration plan sets a review on 8 July 2027, Day 100."
+        }
+      }
+    ],
+    "here": 4,
+    "unplaced": 0
+  },
+  "readiness": [
+    {
+      "factor": "Need",
+      "question": "Do people see why change is needed?",
+      "term": "discrepancy",
+      "rating": "not yet known",
+      "evidence": "Nothing in the change area speaks to this yet.",
+      "document": "",
+      "quote": ""
+    },
+    {
+      "factor": "Fit",
+      "question": "Is it the right change for the business?",
+      "term": "appropriateness",
+      "rating": "not yet known",
+      "evidence": "Nothing in the change area speaks to this yet.",
+      "document": "",
+      "quote": ""
+    },
+    {
+      "factor": "Capability",
+      "question": "Can people do it: skills, training, time?",
+      "term": "change efficacy",
+      "rating": "weak",
+      "evidence": "No training plan for the buyer's systems exists yet.",
+      "document": "change/integration_planning_note.txt",
+      "quote": "No training plan for the buyer's systems has been prepared."
+    },
+    {
+      "factor": "Leadership",
+      "question": "Are leaders visibly behind it?",
+      "term": "management support",
+      "rating": "not yet known",
+      "evidence": "Nothing in the change area speaks to this yet.",
+      "document": "",
+      "quote": ""
+    },
+    {
+      "factor": "Personal value",
+      "question": "What is in it for each person?",
+      "term": "personal valence",
+      "rating": "weak",
+      "evidence": "Job security is the main worry, so few yet see anything in it for them.",
+      "document": "change/staff_pulse_survey.txt",
+      "quote": "The most common concern raised was job security after a sale."
+    }
+  ],
+  "value": [
+    {
+      "benefit": "Cross-selling to grocery clients",
+      "target": "Sell the forecasting engine to 10 of the buyer's grocery clients.",
+      "due": "31 December 2027",
+      "status": "behind",
+      "evidence": "Three clients have signed against a plan of six by this date.",
+      "document": "value/deal_value_case.txt",
+      "quote": "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027",
+      "status_document": "value/integration_status_report.txt",
+      "status_quote": "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date",
+      "other_document": "",
+      "other_quote": ""
+    },
+    {
+      "benefit": "Cloud hosting saving",
+      "target": "Save £400,000 a year by moving cloud hosting onto the buyer's contract.",
+      "due": "30 September 2027",
+      "status": "achieved",
+      "evidence": "The move is complete and the saving is above target.",
+      "document": "value/deal_value_case.txt",
+      "quote": "save £400,000 a year by moving cloud hosting onto the buyer's contract by 30 September 2027",
+      "status_document": "value/integration_status_report.txt",
+      "status_quote": "the move onto the buyer's contract is complete, and the annual saving is confirmed at £410,000",
+      "other_document": "",
+      "other_quote": ""
+    },
+    {
+      "benefit": "Customer retention",
+      "target": "Keep at least 21 of the 23 customer contracts in place.",
+      "due": "31 March 2028",
+      "status": "on track",
+      "evidence": "22 of 23 contracts remain, above the minimum of 21.",
+      "document": "value/deal_value_case.txt",
+      "quote": "keep at least 21 of the 23 customer contracts in place until 31 March 2028",
+      "status_document": "value/integration_status_report.txt",
+      "status_quote": "22 of the 23 customer contracts remain in place.",
+      "other_document": "",
+      "other_quote": ""
+    }
+  ],
+  "handover": [
+    {
+      "owner": "General Counsel",
+      "open": 4,
+      "high": 2,
+      "top": 9,
+      "ids": [
+        "LEGAL-1",
+        "LEGAL-2",
+        "LEGAL-3",
+        "LEGAL-4"
+      ]
+    },
+    {
+      "owner": "CTO",
+      "open": 4,
+      "high": 2,
+      "top": 6,
+      "ids": [
+        "TECH-1",
+        "TECH-2",
+        "TECH-4",
+        "TECH-3"
+      ]
+    },
+    {
+      "owner": "CFO",
+      "open": 4,
+      "high": 1,
+      "top": 6,
+      "ids": [
+        "FINANCE-1",
+        "FINANCE-4",
+        "FINANCE-3",
+        "FINANCE-5"
+      ]
+    },
+    {
+      "owner": "HR Director",
+      "open": 4,
+      "high": 0,
+      "top": 6,
+      "ids": [
+        "HR-1",
+        "HR-3",
+        "HR-2",
+        "HR-4"
+      ]
+    },
+    {
+      "owner": "Steering committee",
+      "open": 1,
+      "high": 0,
+      "top": 6,
+      "ids": [
+        "FINANCE-2"
+      ]
+    },
+    {
+      "owner": "Chief Commercial Officer",
+      "open": 3,
+      "high": 0,
+      "top": 4,
+      "ids": [
+        "COMMERCIAL-3",
+        "COMMERCIAL-4",
+        "COMMERCIAL-2"
+      ]
+    },
+    {
+      "owner": "Chief Compliance Officer",
+      "open": 2,
+      "high": 0,
+      "top": 4,
+      "ids": [
+        "COMPLIANCE-1",
+        "COMPLIANCE-2"
+      ]
+    },
+    {
+      "owner": "Head of Tax",
+      "open": 1,
+      "high": 0,
+      "top": 2,
+      "ids": [
+        "TAX-2"
+      ]
+    }
+  ],
+  "regulatory": [
+    {
+      "date": "2 December 2027",
+      "what": "EU AI Act high-risk rules apply to Annex III systems, such as AI used in hiring",
+      "condition": "only where the AI is used in the EU and falls within Annex III; not every AI tool used in hiring does",
+      "source": "Regulation (EU) 2026/1744 (the AI Omnibus), in force 27 July 2026, which moved the date from 2 August 2026 (White & Case and Lewis Silkin summaries, July 2026)"
+    }
+  ],
+  "findings": [
+    {
+      "department": "finance",
+      "issue": "Loan must be repaid in full on completion",
+      "severity": "HIGH",
+      "document": "finance/loan_facility.txt",
+      "quote": "The Facility, with all accrued interest, becomes immediately due and repayable if a Change of Control occurs.",
+      "why_it_matters": "The facility (£2.5m) and interest fall due at completion, with a 2% fee if repaid before 31 March 2027.",
+      "needed_by": "before completion",
+      "integration_note": "Fund the repayment and fee in the completion cash plan.",
+      "also_relevant_to": [],
+      "id": "FINANCE-1",
+      "urgency": 6
+    },
+    {
+      "department": "it",
+      "issue": "Administrator accounts lack multi-factor authentication",
+      "severity": "HIGH",
+      "document": "it/systems_inventory.txt",
+      "quote": "Administrator accounts for the cloud platform do not require multi-factor authentication.",
+      "why_it_matters": "An easy route for attackers into customer data.",
+      "needed_by": "before Day 1",
+      "integration_note": "Turn on multi-factor authentication for every administrator before Day 1.",
+      "also_relevant_to": [],
+      "id": "TECH-1",
+      "urgency": 6
+    },
+    {
+      "department": "it",
+      "issue": "Two high-severity security findings are still open",
+      "severity": "HIGH",
+      "document": "it/security_review_2026.txt",
+      "quote": "Two high-severity findings remain open: an exposed storage bucket containing customer reports, and shared administrator passwords.",
+      "why_it_matters": "Known weaknesses the buyer would inherit.",
+      "needed_by": "before Day 1",
+      "integration_note": "Close both findings before connecting any system to the buyer's network.",
+      "also_relevant_to": [],
+      "id": "TECH-2",
+      "urgency": 6
+    },
+    {
+      "department": "legal",
+      "issue": "Largest customer can terminate on a change of control",
+      "severity": "HIGH",
+      "document": "legal/customer_agreement_brightwell.txt",
+      "quote": "Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control.",
+      "why_it_matters": "Brightwell could leave after completion.",
+      "needed_by": "before signing",
+      "integration_note": "Agree a Brightwell retention plan and a joint customer call for Day 1.",
+      "also_relevant_to": [
+        "finance",
+        "commercial"
+      ],
+      "id": "LEGAL-1",
+      "urgency": 9
+    },
+    {
+      "department": "legal",
+      "issue": "Core forecasting engine may not belong to the company",
+      "severity": "HIGH",
+      "document": "legal/ip_assignment_founders.txt",
+      "quote": "Nothing in this deed assigns rights in software created before 1 March 2022",
+      "why_it_matters": "The engine was first written in 2021, before the assignment date.",
+      "needed_by": "before signing",
+      "integration_note": "Make a signed assignment of the 2021 code a condition of completion.",
+      "also_relevant_to": [],
+      "id": "LEGAL-2",
+      "urgency": 9
+    },
+    {
+      "department": "commercial",
+      "issue": "The platform depends on one cloud provider's standard terms",
+      "severity": "MEDIUM",
+      "document": "commercial/supplier_terms.txt",
+      "quote": "The forecasting engine runs on a single cloud provider under a standard online agreement",
+      "why_it_matters": "Terms can change on 30 days' notice; no negotiated protection.",
+      "needed_by": "before Day 1",
+      "integration_note": "Move the platform onto the buyer's negotiated cloud contract.",
+      "also_relevant_to": [
+        "it"
+      ],
+      "id": "COMMERCIAL-3",
+      "urgency": 4
+    },
+    {
+      "department": "commercial",
+      "issue": "Contracts promise 90% forecast accuracy from the AI engine",
+      "severity": "MEDIUM",
+      "document": "commercial/customer_contracts_summary.txt",
+      "quote": "Customer contracts describe the forecasting engine as AI-powered and promise forecast accuracy of at least 90%.",
+      "why_it_matters": "A missed promise could trigger fee reductions.",
+      "needed_by": "before completion",
+      "integration_note": "Measure accuracy each month from Day 1 and report it to customers.",
+      "also_relevant_to": [
+        "legal"
+      ],
+      "id": "COMMERCIAL-4",
+      "urgency": 4
+    },
+    {
+      "department": "compliance",
+      "issue": "Customer reports are stored in the US without a transfer assessment",
+      "severity": "MEDIUM",
+      "document": "compliance/data_protection_register.txt",
+      "quote": "Customer reports are stored in the United States without a recorded transfer assessment.",
+      "why_it_matters": "A data protection gap for 2.1 million shoppers' data.",
+      "needed_by": "before completion",
+      "integration_note": "Complete a transfer assessment or move the reports to the UK before Day 1.",
+      "also_relevant_to": [
+        "it",
+        "legal"
+      ],
+      "id": "COMPLIANCE-1",
+      "responses": [
+        {
+          "id": "COMPLIANCE-1",
+          "from": "legal",
+          "response": "agree",
+          "comment": "The customer contracts will need checking for data location terms."
+        }
+      ],
+      "urgency": 4
+    },
+    {
+      "department": "compliance",
+      "issue": "No data protection impact assessment for the chatbot",
+      "severity": "MEDIUM",
+      "document": "compliance/data_protection_register.txt",
+      "quote": "No data protection impact assessment has been recorded for the support chatbot.",
+      "why_it_matters": "An AI system talking to customers without a recorded assessment.",
+      "needed_by": "first 100 days",
+      "integration_note": "Run the impact assessment within the first 100 days.",
+      "also_relevant_to": [
+        "it"
+      ],
+      "id": "COMPLIANCE-2",
+      "urgency": 2
+    },
+    {
+      "department": "finance",
+      "issue": "Revenue depends heavily on one customer",
+      "severity": "MEDIUM",
+      "document": "finance/management_accounts_fy2026.txt",
+      "quote": "Largest customer: Brightwell Retail plc, 38% of revenue.",
+      "why_it_matters": "Losing one customer would cut revenue by over a third.",
+      "needed_by": "before signing",
+      "integration_note": "Put Brightwell revenue on the weekly integration dashboard.",
+      "also_relevant_to": [
+        "legal"
+      ],
+      "id": "FINANCE-2",
+      "responses": [
+        {
+          "id": "FINANCE-2",
+          "from": "legal",
+          "response": "challenge",
+          "comment": "Should be HIGH: that customer can terminate on a change of control.",
+          "document": "legal/customer_agreement_brightwell.txt",
+          "quote": "Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control."
+        }
+      ],
+      "status": "DISPUTED",
+      "urgency": 6
+    },
+    {
+      "department": "finance",
+      "issue": "AI savings claimed to investors have no supporting analysis",
+      "severity": "MEDIUM",
+      "document": "finance/investor_presentation_notes.txt",
+      "quote": "No analysis supporting the 30% figure is held in the finance folder.",
+      "why_it_matters": "The price may rest on an AI claim nobody has tested.",
+      "needed_by": "before signing",
+      "integration_note": "Keep the 30% claim out of the synergy case until it is tested.",
+      "also_relevant_to": [
+        "commercial"
+      ],
+      "id": "FINANCE-4",
+      "urgency": 6
+    },
+    {
+      "department": "hr",
+      "issue": "Key engineers have no restrictive covenants",
+      "severity": "MEDIUM",
+      "document": "hr/[held back]",
+      "quote": "None of the four senior engineers has a non-compete or non-solicitation clause in their contract.",
+      "why_it_matters": "They could leave for a competitor straight after the sale.",
+      "needed_by": "before signing",
+      "integration_note": "Agree retention terms with the four engineers before Day 1.",
+      "also_relevant_to": [],
+      "id": "HR-1",
+      "urgency": 6
+    },
+    {
+      "department": "hr",
+      "issue": "An AI tool rejects some job applicants before a person sees them",
+      "severity": "MEDIUM",
+      "document": "hr/[held back]",
+      "quote": "An AI tool screens job applications and rejects some before a person sees them, since early 2026.",
+      "why_it_matters": "Automated rejections may raise data protection and fairness questions.",
+      "needed_by": "first 100 days",
+      "integration_note": "Have a person review every rejection from Day 1.",
+      "also_relevant_to": [
+        "compliance"
+      ],
+      "id": "HR-3",
+      "urgency": 2
+    },
+    {
+      "department": "it",
+      "issue": "No inventory of encryption and no post-quantum plan",
+      "severity": "MEDIUM",
+      "document": "it/encryption_summary.txt",
+      "quote": "There is no inventory of where encryption keys and algorithms are used across the company's systems.",
+      "why_it_matters": "RSA-2048 key exchange will need replacing; without an inventory the buyer cannot plan it.",
+      "needed_by": "first 100 days",
+      "integration_note": "Build the encryption inventory into the buyer's post-quantum plan.",
+      "also_relevant_to": [],
+      "id": "TECH-3",
+      "urgency": 2
+    },
+    {
+      "department": "it",
+      "issue": "Chatbot replies reach customers with no human review",
+      "severity": "MEDIUM",
+      "document": "it/systems_inventory.txt",
+      "quote": "The support chatbot answers customers directly, with no human review of its replies.",
+      "why_it_matters": "Wrong answers go straight to customers.",
+      "needed_by": "before Day 1",
+      "integration_note": "Have a person sample chatbot replies every week from Day 1.",
+      "also_relevant_to": [
+        "compliance",
+        "commercial"
+      ],
+      "id": "TECH-4",
+      "urgency": 4
+    },
+    {
+      "department": "legal",
+      "issue": "Exclusivity limits growth with other UK grocers",
+      "severity": "MEDIUM",
+      "document": "legal/customer_agreement_brightwell.txt",
+      "quote": "The Supplier shall not provide analytics services to any other grocery retailer in the United Kingdom",
+      "why_it_matters": "Restricts the buyer's plans in the same market.",
+      "needed_by": "before completion",
+      "integration_note": "Keep the buyer's grocery work separate until the clause is renegotiated.",
+      "also_relevant_to": [],
+      "id": "LEGAL-3",
+      "urgency": 4
+    },
+    {
+      "department": "legal",
+      "issue": "The AI model supplier may use the company's prompts and outputs",
+      "severity": "MEDIUM",
+      "document": "legal/ai_model_terms.txt",
+      "quote": "The provider's standard terms allow it to use customer prompts and outputs to improve its services unless the customer opts out.",
+      "why_it_matters": "Customer data could end up improving someone else's model.",
+      "needed_by": "before completion",
+      "integration_note": "Opt out before Day 1 and move to the buyer's negotiated AI terms.",
+      "also_relevant_to": [
+        "compliance",
+        "it"
+      ],
+      "id": "LEGAL-4",
+      "urgency": 4
+    },
+    {
+      "department": "commercial",
+      "issue": "Service credits can cut fees by 20% on three contracts",
+      "severity": "LOW",
+      "document": "commercial/customer_contracts_summary.txt",
+      "quote": "Three customer contracts allow the customer to reduce fees by 20% if service levels are missed",
+      "why_it_matters": "A small revenue risk if service slips during integration.",
+      "needed_by": "first 100 days",
+      "integration_note": "Freeze changes to the three affected services until service levels are stable.",
+      "also_relevant_to": [],
+      "id": "COMMERCIAL-2",
+      "urgency": 1
+    },
+    {
+      "department": "finance",
+      "issue": "Profit includes £0.4m of one-off costs added back",
+      "severity": "LOW",
+      "document": "finance/management_accounts_fy2026.txt",
+      "quote": "EBITDA: £1.2m, after adding back £0.4m of one-off costs",
+      "why_it_matters": "Underlying profit may be lower.",
+      "needed_by": "before signing",
+      "integration_note": "Rebase the integration budget on profit before add-backs.",
+      "also_relevant_to": [],
+      "id": "FINANCE-3",
+      "urgency": 3
+    },
+    {
+      "department": "finance",
+      "issue": "AI and cloud spend more than doubled",
+      "severity": "LOW",
+      "document": "finance/investor_presentation_notes.txt",
+      "quote": "Spend on AI models and cloud computing was £310,000 in the year to 31 March 2026",
+      "why_it_matters": "A fast-growing cost line.",
+      "needed_by": "first 100 days",
+      "integration_note": "Bring AI spend into the buyer's cost review.",
+      "also_relevant_to": [],
+      "id": "FINANCE-5",
+      "urgency": 1
+    },
+    {
+      "department": "hr",
+      "issue": "Retention bonuses fall due on the sale",
+      "severity": "LOW",
+      "document": "hr/[held back]",
+      "quote": "Six employees will receive a bonus totalling £180,000, payable within 30 days of completion",
+      "why_it_matters": "Cash needed at completion.",
+      "needed_by": "before completion",
+      "integration_note": "Pay through the buyer's payroll in the first month.",
+      "also_relevant_to": [
+        "finance"
+      ],
+      "id": "HR-2",
+      "responses": [
+        {
+          "id": "HR-2",
+          "from": "finance",
+          "response": "add",
+          "comment": "Adds to the cash needed at completion, on top of the loan repayment.",
+          "document": "finance/loan_facility.txt",
+          "quote": "An early repayment fee of 2% of the amount repaid applies to any repayment before 31 March 2027."
+        }
+      ],
+      "urgency": 2
+    },
+    {
+      "department": "hr",
+      "issue": "HR finding that may involve personal data (detail with the HR reviewer)",
+      "severity": "LOW",
+      "document": "hr/[held back]",
+      "quote": "[held back: HR clean team]",
+      "why_it_matters": "",
+      "needed_by": "first 100 days",
+      "integration_note": "Ask the HR reviewer",
+      "also_relevant_to": [],
+      "id": "HR-4",
+      "urgency": 1
+    },
+    {
+      "department": "tax",
+      "issue": "R&D relief claim was not reviewed by an adviser",
+      "severity": "LOW",
+      "document": "tax/tax_computations_summary.txt",
+      "quote": "The R&D claim was prepared by the finance team without an external adviser's review.",
+      "why_it_matters": "£210,000 of relief could be challenged later.",
+      "needed_by": "before completion",
+      "integration_note": "Have the buyer's tax adviser review the claim before the next filing.",
+      "also_relevant_to": [
+        "finance"
+      ],
+      "id": "TAX-2",
+      "urgency": 2
+    },
+    {
+      "department": "commercial",
+      "issue": "Customers renew: 19 of 23 contracts renewed in 2026, none lost",
+      "severity": "GOOD",
+      "document": "commercial/customer_contracts_summary.txt",
+      "quote": "Nineteen of the 23 customer contracts renewed in 2026, and none was lost.",
+      "why_it_matters": "A loyal customer base.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "COMMERCIAL-1"
+    },
+    {
+      "department": "compliance",
+      "issue": "Customers are told when they are talking to the chatbot",
+      "severity": "GOOD",
+      "document": "compliance/data_protection_register.txt",
+      "quote": "The support chatbot tells customers they are talking to an automated assistant.",
+      "why_it_matters": "A basic AI transparency step is in place.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "COMPLIANCE-3"
+    },
+    {
+      "department": "compliance",
+      "issue": "Anti-bribery policy and training in place",
+      "severity": "GOOD",
+      "document": "compliance/anti_bribery_policy.txt",
+      "quote": "An anti-bribery policy was adopted in 2024, and all staff completed training in 2026.",
+      "why_it_matters": "A sound basis to build on.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "COMPLIANCE-4"
+    },
+    {
+      "department": "finance",
+      "issue": "Revenue grew strongly year on year",
+      "severity": "GOOD",
+      "document": "finance/management_accounts_fy2026.txt",
+      "quote": "Revenue for the year: £8.4m (2025: £6.1m).",
+      "why_it_matters": "Growth of about 38% in a year.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "FINANCE-6"
+    },
+    {
+      "department": "it",
+      "issue": "Customer data is encrypted at rest",
+      "severity": "GOOD",
+      "document": "it/encryption_summary.txt",
+      "quote": "Customer data is encrypted at rest with AES-256.",
+      "why_it_matters": "A strong baseline for stored data.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "TECH-5"
+    },
+    {
+      "department": "tax",
+      "issue": "Tax filings are up to date with no open enquiries",
+      "severity": "GOOD",
+      "document": "tax/hmrc_correspondence.txt",
+      "quote": "No open enquiries from HMRC at the date of this log.",
+      "why_it_matters": "No known disputes with HMRC.",
+      "needed_by": "not stated",
+      "integration_note": "not stated",
+      "also_relevant_to": [],
+      "id": "TAX-1"
+    }
+  ],
+  "flags": 0
+}

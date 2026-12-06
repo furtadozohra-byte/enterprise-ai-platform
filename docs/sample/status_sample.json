@@ -99,7 +99,8 @@
       "severity": "HIGH",
       "disputed": false,
       "needed_by": "before signing",
-      "urgency": 9
+      "urgency": 9,
+      "overdue": false
     },
     {
       "id": "LEGAL-2",
@@ -109,7 +110,8 @@
       "severity": "HIGH",
       "disputed": false,
       "needed_by": "before signing",
-      "urgency": 9
+      "urgency": 9,
+      "overdue": false
     },
     {
       "id": "FINANCE-1",
@@ -119,7 +121,8 @@
       "severity": "HIGH",
       "disputed": false,
       "needed_by": "before completion",
-      "urgency": 6
+      "urgency": 6,
+      "overdue": false
     },
     {
       "id": "TECH-1",
@@ -129,7 +132,8 @@
       "severity": "HIGH",
       "disputed": false,
       "needed_by": "before Day 1",
-      "urgency": 6
+      "urgency": 6,
+      "overdue": false
     },
     {
       "id": "TECH-2",
@@ -139,7 +143,8 @@
       "severity": "HIGH",
       "disputed": false,
       "needed_by": "before Day 1",
-      "urgency": 6
+      "urgency": 6,
+      "overdue": false
     },
     {
       "id": "FINANCE-2",
@@ -149,7 +154,8 @@
       "severity": "MEDIUM",
       "disputed": true,
       "needed_by": "before signing",
-      "urgency": 6
+      "urgency": 6,
+      "overdue": false
     }
   ],
   "risks": [
@@ -676,6 +682,144 @@
       "evidence": "Job security is the main worry, so few yet see anything in it for them.",
       "document": "change/staff_pulse_survey.txt",
       "quote": "The most common concern raised was job security after a sale."
+    }
+  ],
+  "value": [
+    {
+      "benefit": "Cross-selling to grocery clients",
+      "target": "Sell the forecasting engine to 10 of the buyer's grocery clients.",
+      "due": "31 December 2027",
+      "status": "not yet reported",
+      "evidence": "",
+      "document": "value/deal_value_case.txt",
+      "quote": "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027",
+      "status_document": "",
+      "status_quote": "",
+      "other_document": "",
+      "other_quote": ""
+    },
+    {
+      "benefit": "Cloud hosting saving",
+      "target": "Save £400,000 a year by moving cloud hosting onto the buyer's contract.",
+      "due": "30 September 2027",
+      "status": "not yet reported",
+      "evidence": "",
+      "document": "value/deal_value_case.txt",
+      "quote": "save £400,000 a year by moving cloud hosting onto the buyer's contract by 30 September 2027",
+      "status_document": "",
+      "status_quote": "",
+      "other_document": "",
+      "other_quote": ""
+    },
+    {
+      "benefit": "Customer retention",
+      "target": "Keep at least 21 of the 23 customer contracts in place.",
+      "due": "31 March 2028",
+      "status": "not yet reported",
+      "evidence": "",
+      "document": "value/deal_value_case.txt",
+      "quote": "keep at least 21 of the 23 customer contracts in place until 31 March 2028",
+      "status_document": "",
+      "status_quote": "",
+      "other_document": "",
+      "other_quote": ""
+    }
+  ],
+  "handover": [
+    {
+      "owner": "General Counsel",
+      "open": 4,
+      "high": 2,
+      "top": 9,
+      "ids": [
+        "LEGAL-1",
+        "LEGAL-2",
+        "LEGAL-3",
+        "LEGAL-4"
+      ]
+    },
+    {
+      "owner": "CTO",
+      "open": 4,
+      "high": 2,
+      "top": 6,
+      "ids": [
+        "TECH-1",
+        "TECH-2",
+        "TECH-4",
+        "TECH-3"
+      ]
+    },
+    {
+      "owner": "CFO",
+      "open": 4,
+      "high": 1,
+      "top": 6,
+      "ids": [
+        "FINANCE-1",
+        "FINANCE-4",
+        "FINANCE-3",
+        "FINANCE-5"
+      ]
+    },
+    {
+      "owner": "HR Director",
+      "open": 4,
+      "high": 0,
+      "top": 6,
+      "ids": [
+        "HR-1",
+        "HR-3",
+        "HR-2",
+        "HR-4"
+      ]
+    },
+    {
+      "owner": "Steering committee",
+      "open": 1,
+      "high": 0,
+      "top": 6,
+      "ids": [
+        "FINANCE-2"
+      ]
+    },
+    {
+      "owner": "Chief Commercial Officer",
+      "open": 3,
+      "high": 0,
+      "top": 4,
+      "ids": [
+        "COMMERCIAL-3",
+        "COMMERCIAL-4",
+        "COMMERCIAL-2"
+      ]
+    },
+    {
+      "owner": "Chief Compliance Officer",
+      "open": 2,
+      "high": 0,
+      "top": 4,
+      "ids": [
+        "COMPLIANCE-1",
+        "COMPLIANCE-2"
+      ]
+    },
+    {
+      "owner": "Head of Tax",
+      "open": 1,
+      "high": 0,
+      "top": 2,
+      "ids": [
+        "TAX-2"
+      ]
+    }
+  ],
+  "regulatory": [
+    {
+      "date": "2 December 2027",
+      "what": "EU AI Act high-risk rules apply to Annex III systems, such as AI used in hiring",
+      "condition": "only where the AI is used in the EU and falls within Annex III; not every AI tool used in hiring does",
+      "source": "Regulation (EU) 2026/1744 (the AI Omnibus), in force 27 July 2026, which moved the date from 2 August 2026 (White & Case and Lewis Silkin summaries, July 2026)"
     }
   ],
   "findings": [

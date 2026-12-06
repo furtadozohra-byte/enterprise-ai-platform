@@ -15,6 +15,7 @@ from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence.agents import agent_text_flags, apply_responses, finding_ids, route, run_department, run_review
 from src.diligence.change import run_change
+from src.diligence.value import run_value
 from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
 from src.diligence.identity import issue_pass, new_key
 
@@ -34,6 +35,7 @@ class WorkflowState(TypedDict):
     findings: NotRequired[List[dict]]  # sourced findings only: each names a document and quotes it
     documents_read: NotRequired[dict]  # department -> the documents its agent read, for the handover note
     change: NotRequired[dict]  # the change agent's sourced readiness ratings and milestone dates
+    value: NotRequired[dict]  # the value agent's sourced value targets and status updates
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
     responses: NotRequired[List[dict]]  # other departments' agree / challenge / add on routed findings
@@ -164,10 +166,10 @@ def _department_documents(department: str, calls: list, flags: list, key: str | 
 
 @trace_agent("department_diligence")
 def department_diligence_node(state: WorkflowState) -> WorkflowState:
-    """The seven department agents (legal, finance, commercial, tax, compliance and privacy, HR, technology).
-    Each reads only its own area of the data room,
+    """The seven department agents (legal, finance, commercial, tax, compliance and privacy, HR, technology), then
+    the change agent and the value agent. Each reads only its own area of the data room,
     never sees another agent's work, and keeps only findings that quote the document they came from."""
-    print("🗂️  Department diligence agents (legal, finance, commercial, tax, compliance, HR, technology)...")
+    print("🗂️  Department diligence agents (legal, finance, commercial, tax, compliance, HR, technology), change and value...")
     calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
     key = new_key()  # this run's signing key: in memory only, given to each data room server as it starts
     unavailable = []
@@ -215,6 +217,15 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     langfuse.create_event(name="change_agent", metadata={"agent": "change_agent", "documents_read": sorted(change_docs),
                                                          "rated": sum(v is not None for v in change["readiness"].values()),
                                                          **meter["change"]})
+    # The value agent: its own area (the deal value case and integration status reports), its own pass.
+    value_docs = _department_documents("value", calls, flags, key)
+    value = run_value(value_docs, ask)
+    docs_by_dept["value"] = value.pop("documents")
+    rejected += value.pop("rejected")
+    flags += value.pop("flags")
+    meter["value"] = value.pop("meter")
+    langfuse.create_event(name="value_agent", metadata={"agent": "value_agent", "documents_read": sorted(value_docs),
+                                                        "benefits": len(value["targets"]), **meter["value"]})
     if unavailable:
         flags.append(f"the model could not be reached for {len(unavailable)} agent call(s) ({', '.join(sorted(set(unavailable)))}): "
                      "those agents' work is missing, not clean")
@@ -223,6 +234,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     return {
         "findings": findings, "rejected_findings": rejected, "diligence_meter": meter, "responses": responses,
         "change": change,  # readiness ratings and milestone dates, each sourced; the roadmap is built by code
+        "value": value,  # value targets and status updates, each sourced; the value tracker is built by code
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
         "current_step": "diligence_complete", "mcp_tool_calls": calls, "security_flags": flags,
         "messages": [AIMessage(content=f"Department diligence: {len(findings)} sourced findings, {len(rejected)} rejected")],
