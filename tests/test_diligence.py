@@ -1281,7 +1281,8 @@ def test_ai_law_register_uses_only_the_documents_words_and_states_conditions():
 
     hiring = row("This AI tool is not high-risk and needs no impact assessment",
                  "An AI tool screens job applications and rejects some before a person sees them.")
-    assert {r["id"] for r in hiring["rules"]} == {"eu-high-risk-recruitment", "uk-automated-decisions"}
+    assert {r["id"] for r in hiring["rules"]} == {"eu-high-risk-recruitment", "uk-automated-decisions",
+                                                   "eu-gdpr-automated-decisions", "gdpr-impact-assessment", "nyc-hiring-tools"}
     assert hiring["fria_short"] == "Not required on the quoted words; a person confirms"
     assert all("a person confirms" in r["condition"] for r in hiring["rules"])
     assert "Article 111(2)" in hiring["rules"][0]["condition"] and "Article 6(3)" in hiring["rules"][0]["condition"]
@@ -1329,10 +1330,54 @@ def test_independent_check_6_dec_ai_law_wording_and_false_alarms():
         "The AI declined to process the file automatically.": set(),
         "The AI builds a candidate list of suppliers.": set(),
         "The AI tool monitors server performance.": set(),
-        "The AI tool approves customers' refund claims automatically.": {"uk-automated-decisions"},
+        "The AI tool approves customers' refund claims automatically.": {"uk-automated-decisions", "eu-gdpr-automated-decisions",
+                                                                        "gdpr-impact-assessment"},
     }
     for quote, want in cases.items():
         rows = register([{"id": "X", "department": "it", "severity": "LOW", "issue": "x", "quote": quote, "document": "d"}])
         assert {r["id"] for r in rows[0]["rules"]} == want, quote
     uk = register([{"id": "X", "quote": "The AI tool rejects job applicants automatically.", "issue": "x"}])[0]["rules"]
     assert any("based on personal data" in r["condition"] for r in uk if r["id"] == "uk-automated-decisions")
+
+
+
+def test_more_ai_law_gdpr_impact_assessment_new_york_and_coverage():
+    from src.diligence.ai_law import COVERAGE, register
+    from src.diligence.status_deck import build_status
+
+    def ids(quote):
+        rows = register([{"id": "X", "department": "it", "severity": "LOW", "issue": "x", "quote": quote, "document": "d"}])
+        return {r["id"] for r in rows[0]["rules"]} if rows else None
+    assert ids("No data protection impact assessment has been recorded for the support chatbot.") == {
+        "eu-transparency-chatbot", "gdpr-impact-assessment"}
+    assert ids("The AI tool ranks staff for promotion each year.") == {"eu-high-risk-work-decisions", "nyc-hiring-tools"}
+    assert ids("The AI system promotes products to customers by email.") == set()
+    # Each rule keeps its condition: where it applies, and that a person confirms.
+    rows = register([{"id": "X", "quote": "The AI tool shortlists job applicants and rejects some automatically.", "issue": "x"}])
+    by_id = {r["id"]: r for r in rows[0]["rules"]}
+    assert "New York City" in by_id["nyc-hiring-tools"]["condition"] and "Article 3" in by_id["eu-gdpr-automated-decisions"]["condition"]
+    assert all("a person confirms" in r["condition"] for r in rows[0]["rules"])
+    assert "Other places and other laws: a person checks" in COVERAGE
+    assert build_status(_sample_record())["ai_law_coverage"] == COVERAGE
+
+
+def test_ai_law_wording_matches_the_law_after_legal_check():
+    """The legal check found: Art 22(3) safeguards apply only to the contract and consent routes; Art 22 is a
+    right not to be subject to the decision, not a right to review; the ICO DPIA guidance is under review; the
+    coverage line must not claim the whole GDPR; the README must say Art 22 and Colorado as the sources do."""
+    from src.diligence.ai_law import RULES, COVERAGE
+    by_id = {r["id"]: r for r in RULES}
+    art22 = by_id["eu-gdpr-automated-decisions"]
+    assert "Where it rests on a contract or consent, safeguards apply" in art22["rule"]
+    assert art22["status"] == "limits on solely automated decisions"
+    assert "under review" in by_id["gdpr-impact-assessment"]["source"]
+    assert "10 business days" in by_id["nyc-hiring-tools"]["rule"]
+    assert "DLA Piper, January 2026" in by_id["nyc-hiring-tools"]["source"]
+    assert "the EU and UK GDPR," not in COVERAGE
+    assert COVERAGE.startswith("Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact "
+                               "assessments, and New York City's law on hiring tools")
+    readme = open("README.md", encoding="utf-8").read()
+    assert "a right to human review, with narrow exceptions" not in readme
+    assert "a right not to be subject to such decisions, with narrow exceptions that carry a right to human " \
+           "intervention" in readme
+    assert "SB 26-189" in readme and "while its replacement is stayed by a court challenge" not in readme

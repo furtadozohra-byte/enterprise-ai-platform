@@ -897,6 +897,7 @@
       ]
     }
   ],
+  "ai_law_coverage": "Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact assessments, and New York City's law on hiring tools, for the uses listed. Other places and other laws: a person checks",
   "ai_law": [
     {
       "id": "HR-3",
@@ -919,17 +920,47 @@
         {
           "id": "uk-automated-decisions",
           "short": "UK GDPR Arts. 22A to 22C",
-          "rule": "UK: a significant decision about a person, based on personal data and taken solely by automated means, needs safeguards: information about the decision, a way to make representations, human intervention on request, and a way to contest it. Stricter where special category data (such as health) is used. Also check whether a data protection impact assessment is needed (UK GDPR Article 35)",
+          "rule": "UK: a significant decision about a person, based on personal data and taken solely by automated means, needs safeguards: information about the decision, a way to make representations, human intervention on request, and a way to contest it. Stricter where special category data (such as health) is used",
           "applies_from": "5 February 2026",
           "status": "safeguards required",
           "condition": "only if the decision is based on personal data, has a legal or similarly significant effect on the person, and has no meaningful human involvement; a person confirms",
           "source": "UK GDPR, Articles 22A to 22C (Data (Use and Access) Act 2025, section 80)",
           "url": "https://www.legislation.gov.uk/ukpga/2025/18/section/80"
+        },
+        {
+          "id": "eu-gdpr-automated-decisions",
+          "short": "EU GDPR Art. 22",
+          "rule": "EU: people have the right not to be subject to a decision based solely on automated processing, including profiling, that has legal or similarly significant effects on them, unless it is necessary for a contract with them, authorised by law, or based on their explicit consent. Where it rests on a contract or consent, safeguards apply, at least the right to human intervention, to express their point of view and to contest the decision. Special category data may be used only in narrow cases",
+          "applies_from": "25 May 2018",
+          "status": "limits on solely automated decisions",
+          "condition": "only if the EU GDPR applies: the company is established in the EU, or offers goods or services to, or monitors, people in the EU (Article 3); and only for significant decisions taken solely by automated means; a person confirms",
+          "source": "EU GDPR, Articles 3 and 22",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679"
+        },
+        {
+          "id": "gdpr-impact-assessment",
+          "short": "EU and UK GDPR Art. 35",
+          "rule": "A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35",
+          "applies_from": "25 May 2018",
+          "status": "data protection impact assessment",
+          "condition": "only where the processing is likely to result in a high risk to people; a person confirms",
+          "source": "EU GDPR and UK GDPR, Article 35 (ICO guidance on DPIAs, under review after the Data (Use and Access) Act 2025)",
+          "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/"
+        },
+        {
+          "id": "nyc-hiring-tools",
+          "short": "New York City Local Law 144",
+          "rule": "New York City: an automated employment decision tool used to screen candidates for hiring, or employees for promotion, needs a bias audit by an independent auditor within one year before use, a public summary of the results, and notice to candidates and employees at least 10 business days before it is used",
+          "applies_from": "5 July 2023 (enforcement)",
+          "status": "bias audit required",
+          "condition": "only for candidates or employees in New York City, and only where the tool substantially assists or replaces discretionary decisions; a person confirms",
+          "source": "New York City Local Law 144 of 2021 (Department of Consumer and Worker Protection; DLA Piper, January 2026)",
+          "url": "https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page"
         }
       ],
       "fria": "Not required on the quoted words: Article 27 reaches public bodies, companies providing public services, and credit or insurance uses. A person confirms the company provides no public service",
       "fria_short": "Not required on the quoted words; a person confirms",
-      "summary": "high-risk from 2 December 2027; safeguards required from 5 February 2026"
+      "summary": "high-risk from 2 December 2027; safeguards required from 5 February 2026; limits on solely automated decisions from 25 May 2018; data protection impact assessment from 25 May 2018; bias audit required from 5 July 2023 (enforcement)"
     },
     {
       "id": "COMPLIANCE-2",
@@ -948,11 +979,21 @@
           "condition": "only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; the company carries the duty only as the system's provider",
           "source": "EU AI Act, Article 50(1); general date of application in Article 113",
           "url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50"
+        },
+        {
+          "id": "gdpr-impact-assessment",
+          "short": "EU and UK GDPR Art. 35",
+          "rule": "A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35",
+          "applies_from": "25 May 2018",
+          "status": "data protection impact assessment",
+          "condition": "only where the processing is likely to result in a high risk to people; a person confirms",
+          "source": "EU GDPR and UK GDPR, Article 35 (ICO guidance on DPIAs, under review after the Data (Use and Access) Act 2025)",
+          "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/"
         }
       ],
       "fria": null,
       "fria_short": null,
-      "summary": "transparency duty from 2 August 2026"
+      "summary": "transparency duty from 2 August 2026; data protection impact assessment from 25 May 2018"
     },
     {
       "id": "COMPLIANCE-3",
