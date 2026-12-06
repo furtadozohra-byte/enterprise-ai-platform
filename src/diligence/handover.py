@@ -6,7 +6,7 @@ many of its findings were rejected or flagged. HR document names and HR wording 
 data are held back, as in the status deck.
 """
 from src.diligence.agents import CHECKLISTS
-from src.diligence.status_deck import PROPOSED_OWNER, WORKSTREAM, flags_for
+from src.diligence.status_deck import PROPOSED_OWNER, flags_for, ws_name
 
 
 def _strings(value) -> list:
@@ -25,7 +25,7 @@ def build_handover(status: dict, record: dict) -> str:
              "stages and integration actions are the agents' proposals.", ""]
     for w in status["workstreams"]:
         d = w["department"]
-        open_items = [t for t in status["tracker"] if WORKSTREAM.get(d, d) == t["workstream"]]
+        open_items = [t for t in status["tracker"] if ws_name(d) == t["workstream"]]
         good = [g for g in status["strengths"] if g["department"] == d]
         disputes = [x for x in status["disputes"] if x["raised_by"] == d]
         docs = _strings(read.get(d))
@@ -43,7 +43,7 @@ def build_handover(status: dict, record: dict) -> str:
         if disputes:
             lines += ["", "**Disputed by another department**", ""]
             lines += [f"- {x['id']}: {x['finding'].rstrip('.')}. " + " ".join(
-                f"{WORKSTREAM.get(c.get('from'), str(c.get('from', '')))} challenges: {c.get('comment', '')}"
+                f"{ws_name(c.get('from', ''))} challenges: {c.get('comment', '')}"
                 for c in x["challenges"]) for x in disputes]
         lines += ["", "**In good shape**", ""] + ([f"- {g.get('id', '')} {g['issue'].rstrip('.')}".replace("-  ", "- ")
                                                   for g in good] or ["- Nothing reported"])

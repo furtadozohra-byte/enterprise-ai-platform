@@ -5,7 +5,7 @@ traffic light), so every line on a slide traces to a finding, and each finding's
 notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-Six slides: status at a glance (with the deal phase and what is in good shape), decisions needed, the action
+A cover and six slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
 (proposed by the agents), risks and disputes, what changed and next steps.
 """
@@ -107,7 +107,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
         else:
             rag = "GREEN"
         counts = {s: sum(f["severity"] == s for f in mine) for s in ("HIGH", "MEDIUM", "LOW")}
-        workstreams.append({"department": d, "name": WORKSTREAM.get(d, d.title()), "rag": rag, "counts": counts,
+        workstreams.append({"department": d, "name": ws_name(d), "rag": rag, "counts": counts,
                             "headline": mine[0]["issue"] if mine else "No findings", "flags": len(dept_flags)})
     decisions = []
     for f in findings:
@@ -119,7 +119,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                               "needed_by": f["needed_by"], "urgency": f["urgency"]})
     decisions.sort(key=lambda d: -d["urgency"])
     tracker = sorted(({"id": f.get("id", ""), "issue": f["issue"], "severity": f["severity"], "needed_by": f["needed_by"],
-                       "urgency": f["urgency"], "workstream": WORKSTREAM.get(f["department"], f["department"]),
+                       "urgency": f["urgency"], "workstream": ws_name(f["department"]),
                        "owner": "Steering committee" if f.get("status") == "DISPUTED" else PROPOSED_OWNER.get(f["department"], "Steering committee"),
                        "status": "Disputed" if f.get("status") == "DISPUTED" else "Open",
                        "integration_note": f["integration_note"]} for f in findings),
@@ -161,74 +161,169 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
 
 
 # --- The deck -----------------------------------------------------------------------------------------
+# House style: navy text and headers, a teal hairline, white pages; gold only where a person decides.
 
-NAVY, CREAM, GOLD, INK, GREY = "0F1F3D", "F7F3EA", "B8913A", "1B2533", "6B7280"
+NAVY, TEAL, GOLD, INK, GREY, RULE = "0B1F3A", "2BB3A6", "B8913A", "1B2533", "6B7280", "D9DEE5"
+PAPER, BAND, ZEBRA = "FFFFFF", "EEF1F5", "F7F8FA"
 RAG_COLOUR = {"RED": "B3261E", "AMBER": "C77700", "GREEN": "2E7D32"}
+RAG_TINT = {"RED": "F8E1DF", "AMBER": "FCEBD3", "GREEN": "E3F1E4"}
+SEVERITY_RAG = {"HIGH": "RED", "MEDIUM": "AMBER", "LOW": "GREEN", "GOOD": "GREEN"}
+CONTENT_BOTTOM = 6.62  # inches: tables and lists stop here so the "+N more" line and the footer stay clear
+
+
+def clip(text: str, n: int) -> str:
+    """Shorten text for a slide cell; the full wording stays in the speaker notes."""
+    text = str(text)
+    return text if len(text) <= n else text[: n - 3].rstrip(" ,;:.") + "..."
+
+
+def lines_needed(text: str, width_in: float, size: float = 10.5) -> int:
+    """A cautious estimate of wrapped lines for Calibri at this size (fewer characters per line than real)."""
+    per_line = max(8, int(width_in * 170 / size) - 2)
+    return max(1, sum(-(-max(1, len(part)) // per_line) for part in str(text).split("\n")))
+
+
+def ws_name(department: str) -> str:
+    return WORKSTREAM.get(department, str(department).title())
 
 
 def write_deck(status: dict, path: str) -> str:
+    from datetime import datetime
+
     from pptx import Presentation
     from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
     from pptx.util import Inches, Pt
 
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
-    from datetime import datetime
     prs.core_properties.author = prs.core_properties.last_modified_by = "enterprise-ai-platform status deck"
     prs.core_properties.created = prs.core_properties.modified = datetime.now()
     prs.core_properties.title = f"Deal status: {status['deal']}"
     blank = prs.slide_layouts[6]
     rgb = RGBColor.from_string
+    pages = []
 
-    def text(slide, x, y, w, h, value, size=14, bold=False, colour=INK, font="Calibri"):
+    def text(slide, x, y, w, h, value, size=14, bold=False, colour=INK, font="Calibri", align=None, anchor=None):
         box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
         frame = box.text_frame
         frame.word_wrap = True
-        lines = value if isinstance(value, list) else [value]
-        for i, line in enumerate(lines):
+        frame.margin_left = frame.margin_right = Inches(0.02)
+        if anchor:
+            frame.vertical_anchor = anchor
+        for i, line in enumerate(value if isinstance(value, list) else [value]):
             p = frame.paragraphs[0] if i == 0 else frame.add_paragraph()
+            if align:
+                p.alignment = align
             run = p.add_run()
             run.text = line
             run.font.size, run.font.bold, run.font.name = Pt(size), bold, font
             run.font.color.rgb = rgb(colour)
-            p.space_after = Pt(6)
+            p.space_after = Pt(5)
         return box
 
-    def pill(slide, x, y, label, w=1.3, caption=None):
-        from pptx.enum.shapes import MSO_SHAPE
-        shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(0.42))
-        shape.fill.solid()
-        shape.fill.fore_color.rgb = rgb(RAG_COLOUR.get(label, GREY))
-        shape.line.fill.background()
-        tf = shape.text_frame
-        tf.text = caption or label
-        tf.paragraphs[0].runs[0].font.size = Pt(13)
-        tf.paragraphs[0].runs[0].font.bold = True
-        tf.paragraphs[0].runs[0].font.color.rgb = rgb("FFFFFF")
+    def rect(slide, x, y, w, h, fill, line=None, shape=MSO_SHAPE.RECTANGLE):
+        r = slide.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
+        r.fill.solid()
+        r.fill.fore_color.rgb = rgb(fill)
+        if line:
+            r.line.color.rgb = rgb(line)
+            r.line.width = Pt(1.25)
+        else:
+            r.line.fill.background()
+        r.shadow.inherit = False
+        return r
 
-    def slide_box(slide, x, y, w, h):
-        from pptx.enum.shapes import MSO_SHAPE
-        shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
-        shape.fill.solid()
-        shape.fill.fore_color.rgb = rgb("EEF5EC")
-        shape.line.color.rgb = rgb("2E7D32")
-        shape.shadow.inherit = False
-        return shape
+    def chip(slide, x, y, rag, label=None, w=1.05):
+        """A small status chip: tinted fill, coloured dot and label."""
+        r = rect(slide, x, y, w, 0.32, RAG_TINT.get(rag, BAND), shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+        tf = r.text_frame
+        tf.margin_left = tf.margin_right = Inches(0.04)
+        tf.margin_top = tf.margin_bottom = 0
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.CENTER
+        run = p.add_run()
+        run.text = f"\u25CF {label or rag}"
+        run.font.size, run.font.bold, run.font.name = Pt(10.5), True, "Calibri"
+        run.font.color.rgb = rgb(RAG_COLOUR.get(rag, GREY))
+
+    def table(slide, x, y, widths, header, rows, size=10.5, min_h=0.4, fills=None, bottom=CONTENT_BOTTOM):
+        """A native, editable table: navy header text on a pale band, zebra rows, no heavy borders.
+        Rows are added only while their estimated height fits above `bottom`; returns (rows shown, table bottom)."""
+        def plain(v):
+            return v[0] if isinstance(v, tuple) else v
+        heights = [max(min_h, 0.12 + 0.2 * max(lines_needed(plain(v), w - 0.18, size) for v, w in zip(r, widths)))
+                   for r in [header] + rows]
+        shown, used = 0, heights[0]
+        while shown < len(rows) and y + used + heights[shown + 1] <= bottom:
+            used += heights[shown + 1]
+            shown += 1
+        if shown == 0:
+            return 0, y
+        frame = slide.shapes.add_table(shown + 1, len(widths), Inches(x), Inches(y), Inches(sum(widths)), Inches(used))
+        t = frame.table
+        t.first_row = True
+        t.horz_banding = False
+        for i, w in enumerate(widths):
+            t.columns[i].width = Inches(w)
+        for r in range(shown + 1):
+            t.rows[r].height = Inches(heights[r])
+        for r, values in enumerate([header] + rows[:shown]):
+            for c, value in enumerate(values):
+                cell = t.cell(r, c)
+                colour, bold = (GREY, True) if r == 0 else (INK, False)
+                if isinstance(value, tuple):  # (text, colour, bold)
+                    value, colour, bold = value
+                cell.text = ""
+                tf = cell.text_frame
+                tf.word_wrap = True
+                cell.margin_left = cell.margin_right = Inches(0.08)
+                cell.margin_top = cell.margin_bottom = Inches(0.04)
+                cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+                run = tf.paragraphs[0].add_run()
+                run.text = str(value)
+                run.font.size, run.font.bold, run.font.name = Pt(size - (1 if r == 0 else 0)), bold, "Calibri"
+                run.font.color.rgb = rgb(colour)
+                cell.fill.solid()
+                fill = BAND if r == 0 else (ZEBRA if r % 2 == 0 else PAPER)
+                if fills and r > 0 and fills.get((r - 1, c)):
+                    fill = fills[(r - 1, c)]
+                cell.fill.fore_color.rgb = rgb(fill)
+        return shown, y + used
+
+    def listing(slide, x, y, w, items, label, size=11, bottom=CONTENT_BOTTOM, keep_last=None):
+        """Bullet lines that stop before `bottom`, then a "+N more" line; `keep_last` is always shown at the end."""
+        lines, used = [], 0.0
+        for i, item in enumerate(items):
+            h = 0.06 + 0.19 * lines_needed(item, w - 0.1, size) * size / 10.5
+            if y + used + h + 0.32 > bottom and i < len(items):
+                break
+            lines.append(f"\u2022 {item}")
+            used += h
+        hidden = len(items) - len(lines)
+        if hidden:
+            lines.append(f"+{hidden} more {label}: listed in the notes")
+        if lines:
+            text(slide, x, y, w, max(0.3, used + 0.3), lines, size=size)
+        return hidden
 
     def page(title, kicker):
         slide = prs.slides.add_slide(blank)
         slide.background.fill.solid()
-        slide.background.fill.fore_color.rgb = rgb(CREAM)
-        band = slide.shapes.add_shape(1, 0, 0, prs.slide_width, Inches(1.25))
-        band.fill.solid()
-        band.fill.fore_color.rgb = rgb(NAVY)
-        band.line.fill.background()
-        text(slide, 0.6, 0.18, 11, 0.6, title, size=26, colour=CREAM, font="Georgia")
-        text(slide, 0.6, 0.78, 12, 0.4, kicker, size=12, colour=GOLD)
-        foot = f"{status['deal']}  |  {status['date']}  |  Each finding's source is in the speaker notes"
+        slide.background.fill.fore_color.rgb = rgb(PAPER)
+        rect(slide, 0, 0, 13.333, 0.08, NAVY)
+        text(slide, 0.6, 0.32, 9, 0.3, f"{status['deal']}  \u00B7  IMO weekly status", size=10, bold=True, colour=TEAL)
+        text(slide, 0.6, 0.58, 12, 0.6, title, size=26, colour=NAVY, font="Georgia")
+        rect(slide, 0.6, 1.2, 12.13, 0.025, TEAL)
+        text(slide, 0.6, 1.27, 12.1, 0.35, kicker, size=11, colour=GREY)
+        rect(slide, 0.6, 6.98, 12.13, 0.01, RULE)
+        foot = f"{status['date']}  |  Phase: {status.get('phase', PHASES[0])}  |  Each finding's source is in the speaker notes"
         if status.get("source_label"):
             foot += f"  |  {status['source_label']}"
-        text(slide, 0.6, 7.0, 12.2, 0.35, foot, size=9, colour=GREY)
+        text(slide, 0.6, 7.03, 11, 0.3, foot, size=8.5, colour=GREY)
+        pages.append(slide)
         return slide
 
     def notes(slide, lines):
@@ -237,73 +332,102 @@ def write_deck(status: dict, path: str) -> str:
     def source_lines(fs):
         return [f"{f.get('id', '')} [{f['severity']}] {f['issue']}: {f['document']}: \"{f['quote']}\"" for f in fs]
 
-    # 1. Status at a glance
-    s = page("Deal status at a glance", f"IMO weekly status: overall and by workstream. Phase: {status.get('phase', PHASES[0])}")
-    text(s, 0.6, 1.55, 3, 0.4, "Overall", size=16, bold=True)
-    pill(s, 2.0, 1.52, status["overall"])
-    y = 2.15
-    text(s, 0.6, y, 2, 0.4, "Workstream", size=11, bold=True, colour=GREY)
-    text(s, 2.5, y, 1.4, 0.4, "Status", size=11, bold=True, colour=GREY)
-    text(s, 3.85, y, 1.5, 0.4, "High/Med/Low", size=11, bold=True, colour=GREY)
-    text(s, 5.4, y, 3.9, 0.4, "Headline", size=11, bold=True, colour=GREY)
-    for w in status["workstreams"]:
-        y += 0.62
-        text(s, 0.6, y, 1.9, 0.5, w["name"], size=13, bold=True)
-        pill(s, 2.5, y - 0.02, w["rag"], w=1.15)
-        c = w["counts"]
-        text(s, 3.85, y, 1.5, 0.5, f"{c['HIGH']} / {c['MEDIUM']} / {c['LOW']}", size=13)
-        text(s, 5.4, y, 3.9, 0.6, w["headline"], size=11)
-    box = slide_box(s, 9.6, 1.55, 3.2, 5.2)
-    text(s, 9.8, 1.65, 2.9, 0.4, "In good shape", size=15, bold=True, colour="2E7D32")
-    good = [f"{WORKSTREAM.get(g['department'], g['department'])}: {g['issue']}" for g in status["strengths"]] or ["Nothing reported yet"]
-    text(s, 9.8, 2.15, 2.9, 4.0, good[:6], size=11)
-    if len(good) > 6:
-        text(s, 9.8, 6.2, 2.9, 0.4, f"+{len(good) - 6} more: listed in the notes", size=11, bold=True, colour=GOLD)
-    notes(s, ["RED: a HIGH finding or a flag. AMBER: a MEDIUM finding or a dispute. GREEN: none of those.",
-              "'In good shape' items are sourced like findings and never change a colour unless another department disputes them.",
-              "In good shape:"] + good + [
+    def more(slide, y, label):
+        text(slide, 0.6, min(y + 0.04, 6.66), 12, 0.3, label, size=10.5, bold=True, colour=TEAL)
 
-              "Every colour still waits for a person to sign off.", ""] + source_lines(status["findings"]))
+    def sign_off(slide, x, y, w, h, words):
+        """Gold is used only here: the point where a person decides."""
+        rect(slide, x, y, w, h, "FBF6EC", line=GOLD)
+        rect(slide, x, y, 0.09, h, GOLD)
+        text(slide, x + 0.25, y + 0.1, w - 0.4, h - 0.15, words, size=12, bold=True, colour=NAVY, anchor=MSO_ANCHOR.MIDDLE)
+
+    counts = {k: sum(f["severity"] == k for f in status["findings"]) for k in ("HIGH", "MEDIUM", "LOW")}
+
+    # 0. Cover
+    s = prs.slides.add_slide(blank)
+    s.background.fill.solid()
+    s.background.fill.fore_color.rgb = rgb(NAVY)
+    rect(s, 0.8, 2.15, 0.9, 0.04, TEAL)
+    text(s, 0.8, 1.6, 10, 0.4, "IMO weekly status", size=14, bold=True, colour=TEAL)
+    text(s, 0.8, 2.35, 11.5, 1.2, status["deal"], size=40, colour="FFFFFF", font="Georgia")
+    text(s, 0.8, 3.45, 11, 0.5, f"Phase: {status.get('phase', PHASES[0])}  \u00B7  {status['date']}", size=16, colour="C9D3E0")
+    chip(s, 0.8, 4.25, status["overall"], f"Overall {status['overall']}", w=1.9)
+    text(s, 2.95, 4.25, 9, 0.35, f"{counts['HIGH']} high, {counts['MEDIUM']} medium, {counts['LOW']} low risks  \u00B7  "
+         f"{len(status['decisions'])} decision(s)  \u00B7  {len(status['disputes'])} dispute(s)", size=13, colour="C9D3E0")
+    sign_off(s, 0.8, 5.35, 7.2, 0.75, "A person signs off this run: nothing in it is final until then.")
+    if status.get("source_label"):
+        text(s, 0.8, 6.75, 11.5, 0.35, status["source_label"], size=10, colour="9FB0C6")
+    pages.append(s)
+    notes(s, ["Cover. The overall colour is the run's traffic light; every colour waits for a person to sign off."])
+
+    # 1. Status at a glance
+    s = page("Deal status at a glance", "Overall and by workstream, with what is in good shape")
+    tiles = [("Overall", status["overall"], RAG_COLOUR.get(status["overall"], NAVY)),
+             ("High risks", str(counts["HIGH"]), RAG_COLOUR["RED"] if counts["HIGH"] else NAVY),
+             ("Decisions needed", str(len(status["decisions"])), NAVY),
+             ("Disputes", str(len(status["disputes"])), RAG_COLOUR["AMBER"] if status["disputes"] else NAVY),
+             ("Open items", str(len(status["tracker"])), NAVY)]
+    for i, (label, value, colour) in enumerate(tiles):
+        x = 0.6 + i * 1.78
+        rect(s, x, 1.75, 1.62, 0.95, BAND)
+        rect(s, x, 1.75, 1.62, 0.04, colour)
+        text(s, x + 0.12, 1.86, 1.45, 0.3, label, size=9.5, bold=True, colour=GREY)
+        text(s, x + 0.12, 2.1, 1.45, 0.5, value, size=22, bold=True, colour=colour, font="Georgia")
+    rows, fills = [], {}
+    for i, w in enumerate(status["workstreams"]):
+        c = w["counts"]
+        rows.append([(clip(w["name"], 22), NAVY, True), (f"\u25CF {w['rag']}", RAG_COLOUR.get(w["rag"], GREY), True),
+                     f"{c['HIGH']} / {c['MEDIUM']} / {c['LOW']}", clip(w["headline"], 70)])
+    shown, bottom = table(s, 0.6, 2.95, [2.05, 1.05, 1.1, 4.5], ["Workstream", "Status", "High/Med/Low", "Headline"], rows,
+                          size=10.5, min_h=0.42)
+    if shown < len(rows):
+        more(s, bottom, f"+{len(rows) - shown} more workstream(s): listed in the notes")
+    rect(s, 9.55, 1.75, 3.18, 5.0, "F3F8F3")
+    rect(s, 9.55, 1.75, 0.06, 5.0, RAG_COLOUR["GREEN"])
+    text(s, 9.78, 1.85, 2.9, 0.35, "In good shape", size=13, bold=True, colour=RAG_COLOUR["GREEN"])
+    good = [f"{ws_name(g['department'])}: {g['issue']}" for g in status["strengths"]] or ["Nothing reported yet"]
+    text(s, 9.78, 2.3, 2.85, 3.85, [clip(g, 75) for g in good[:6]], size=10.5)
+    if len(good) > 6:
+        text(s, 9.78, 6.3, 2.85, 0.35, f"+{len(good) - 6} more: listed in the notes", size=10.5, bold=True, colour=TEAL)
+    notes(s, ["RED: a HIGH finding or a flag. AMBER: a MEDIUM finding or a dispute. GREEN: none of those.",
+              "Workstreams:"] + [f"{w['name']}: {w['rag']} ({w['headline']})" for w in status["workstreams"]] + [
+              "'In good shape' items are sourced like findings and never change a colour unless another department disputes them.",
+              "In good shape:"] + good + ["Every colour still waits for a person to sign off.", ""] + source_lines(status["findings"]))
 
     # 2. Decisions needed
     s = page("Decisions needed", "Each with a proposed owner; nothing is decided by the system")
     rows = status["decisions"]
-    y = 1.6
     if not rows:
-        text(s, 0.6, y, 9, 0.5, "No decision needed this week", size=14)
-    for d in rows[:6]:
-        text(s, 0.6, y, 1.3, 0.5, d["id"], size=12, colour=GREY)
-        pill(s, 1.8, y - 0.02, {"HIGH": "RED", "MEDIUM": "AMBER"}.get(d["severity"], "GREEN"), w=1.1, caption=d["severity"])
-        label = ("DISPUTED: " if d["disputed"] else "") + d["decision"]
-        text(s, 3.1, y, 6.6, 0.9, [label] + ([d["why"]] if d["why"] else []), size=14)
-        text(s, 9.9, y, 3, 0.8, [d["owner"], d["needed_by"]], size=12, bold=True, colour=NAVY)
-        y += 0.9
-    if len(rows) > 6:
-        text(s, 3.1, y, 9, 0.4, f"+{len(rows) - 6} more decision(s): listed in the notes", size=12, bold=True, colour=GOLD)
+        text(s, 0.6, 1.8, 9, 0.5, "No decision needed this week", size=14)
+    else:
+        shown, bottom = table(s, 0.6, 1.8, [1.25, 1.15, 6.65, 1.85, 1.23],
+                              ["ID", "Seriousness", "Decision, and why it matters", "Proposed owner", "Needed by"],
+                              [[(d["id"], GREY, False), (f"\u25CF {d['severity']}", RAG_COLOUR[SEVERITY_RAG.get(d["severity"], "GREEN")], True),
+                                (clip(("DISPUTED: " if d["disputed"] else "") + d["decision"] + (f". {d['why']}" if d["why"] else ""), 190), INK, False),
+                                (d["owner"], NAVY, True), d["needed_by"]] for d in rows], size=11, min_h=0.6)
+        if shown < len(rows):
+            more(s, bottom, f"+{len(rows) - shown} more decision(s): listed in the notes")
     notes(s, ["Owners are proposed role titles. Disputed findings go to the steering committee.", "All decisions:"] +
           [f"{d['id']} [{d['severity']}{' DISPUTED' if d['disputed'] else ''}] {d['decision']} (owner: {d['owner']})" for d in rows] +
           [""] + source_lines([f for f in status["findings"] if f.get("id") in {d["id"] for d in rows}]))
 
     # 3. Action tracker
     s = page("Action tracker", status["score_rule"])
-    hdr = [("ID", 0.6, 1.1), ("Issue", 1.75, 4.2), ("Seriousness", 6.0, 1.3), ("Needed by", 7.4, 1.8),
-           ("Score", 9.25, 0.8), ("Proposed owner", 10.1, 2.0), ("Status", 12.15, 1.0)]
-    for label, x, w in hdr:
-        text(s, x, 1.55, w, 0.4, label, size=11, bold=True, colour=GREY)
-    y = 2.0
-    for t in status["tracker"][:8]:
-        text(s, 0.6, y, 1.1, 0.5, t["id"], size=10, colour=GREY)
-        text(s, 1.75, y, 4.2, 0.55, f"{t['workstream']}: {t['issue']}", size=11)
-        pill(s, 6.0, y - 0.03, {"HIGH": "RED", "MEDIUM": "AMBER"}.get(t["severity"], "GREEN"), w=1.15, caption=t["severity"])
-        text(s, 7.4, y, 1.8, 0.5, t["needed_by"], size=11)
-        text(s, 9.25, y - 0.05, 0.8, 0.5, str(t["urgency"]), size=18, bold=True, colour=NAVY)
-        text(s, 10.1, y, 2.0, 0.5, t["owner"], size=11, bold=True, colour=NAVY)
-        text(s, 12.15, y, 1.0, 0.5, t["status"], size=11, colour=RAG_COLOUR["AMBER"] if t["status"] == "Disputed" else INK)
-        y += 0.6
-    if not status["tracker"]:
-        text(s, 0.6, y, 9, 0.5, "No open items", size=14)
-    if len(status["tracker"]) > 8:
-        text(s, 1.75, y, 9, 0.4, f"+{len(status['tracker']) - 8} more item(s): listed in the notes", size=12, bold=True, colour=GOLD)
+    items = status["tracker"]
+    if not items:
+        text(s, 0.6, 1.8, 9, 0.5, "No open items", size=14)
+    else:
+        band = lambda n: "RED" if n >= 7 else "AMBER" if n >= 4 else "GREEN"
+        fills = {(i, 4): RAG_TINT[band(t["urgency"])] for i, t in enumerate(items)}
+        shown, bottom = table(s, 0.6, 1.8, [1.35, 4.55, 1.2, 1.55, 0.75, 1.9, 0.83],
+                              ["ID", "Issue", "Seriousness", "Needed by", "Score", "Proposed owner", "Status"],
+                              [[(t["id"], GREY, False), clip(f"{t['workstream']}: {t['issue']}", 120),
+                                (f"\u25CF {t['severity']}", RAG_COLOUR[SEVERITY_RAG.get(t["severity"], "GREEN")], True), t["needed_by"],
+                                (str(t["urgency"]), NAVY, True), (t["owner"], NAVY, True),
+                                (t["status"], RAG_COLOUR["AMBER"] if t["status"] == "Disputed" else INK, t["status"] == "Disputed")]
+                               for t in items], size=10.5, fills=fills, min_h=0.42)
+        if shown < len(items):
+            more(s, bottom, f"+{len(items) - shown} more item(s): listed in the notes")
     notes(s, [status["score_rule"] + ". The needed-by stage is proposed by the agent; owners are proposed role titles.",
               "All items:"] + [f"{t['id']} score {t['urgency']} [{t['severity']}, {t['needed_by']}] {t['issue']} "
                                f"(owner: {t['owner']}, {t['status']})" for t in status["tracker"]])
@@ -314,57 +438,65 @@ def write_deck(status: dict, path: str) -> str:
     order = {stage: i for i, stage in enumerate(("before Day 1", "first 100 days", "before completion", "before signing", "not stated"))}
     actions = sorted((t for t in status["tracker"] if t.get("integration_note", "not stated") != "not stated"),
                      key=lambda t: (order.get(t["needed_by"], 4), -t["urgency"]))
-    for label, x, w in (("Needed by", 0.6, 1.8), ("Item", 2.5, 4.2), ("Proposed integration action", 6.8, 4.4), ("Proposed owner", 11.3, 1.9)):
-        text(s, x, 1.55, w, 0.4, label, size=11, bold=True, colour=GREY)
-    y = 2.0
-    for t in actions[:7]:
-        note = t["integration_note"] if len(t["integration_note"]) <= 110 else t["integration_note"][:107].rstrip() + "..."
-        text(s, 0.6, y, 1.8, 0.55, t["needed_by"], size=11, bold=True, colour=NAVY)
-        text(s, 2.5, y, 4.2, 0.55, f"{t['id']} {t['workstream']}: {t['issue']}", size=11)
-        text(s, 6.8, y, 4.4, 0.55, note, size=11)
-        text(s, 11.3, y, 1.9, 0.55, t["owner"], size=11, bold=True, colour=NAVY)
-        y += 0.6
     if not actions:
-        text(s, 0.6, y, 9, 0.5, "No integration actions proposed yet", size=14)
-    if len(actions) > 7:
-        text(s, 2.5, y, 9, 0.4, f"+{len(actions) - 7} more action(s): listed in the notes", size=12, bold=True, colour=GOLD)
+        text(s, 0.6, 1.8, 9, 0.5, "No integration actions proposed yet", size=14)
+    else:
+        shown, bottom = table(s, 0.6, 1.8, [1.55, 4.35, 4.4, 1.83], ["Needed by", "Item", "Proposed integration action", "Proposed owner"],
+                              [[(t["needed_by"], NAVY, True), clip(f"{t['id']} {t['workstream']}: {t['issue']}", 110),
+                                clip(t["integration_note"], 110), (t["owner"], NAVY, True)] for t in actions], size=10.5, min_h=0.5)
+        if shown < len(actions):
+            more(s, bottom, f"+{len(actions) - shown} more action(s): listed in the notes")
     notes(s, ["Each action is proposed by the department agent, not decided. The integration team and the owner decide.",
               "Items with no proposed action are left off this slide; they are still on the action tracker.", "All actions:"] +
           [f"{t['id']} [{t['needed_by']}] {t['issue']}: {t['integration_note']} (owner: {t['owner']})" for t in actions])
 
     # 5. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")
-    text(s, 0.6, 1.55, 7, 0.4, "Top risks", size=16, bold=True, colour=NAVY)
-    y = 2.1
+    text(s, 0.6, 1.8, 7, 0.35, "Top risks", size=14, bold=True, colour=NAVY)
+    y = 2.25
     for f in status["risks"] or []:
-        pill(s, 0.6, y, "RED" if f["severity"] == "HIGH" else "AMBER" if f["severity"] == "MEDIUM" else "GREEN", w=1.1,
-             caption=f["severity"])
-        text(s, 1.9, y, 5.9, 0.8, [f"{WORKSTREAM.get(f['department'], f['department'])}: {f['issue']}"] + ([f["why_it_matters"]] if f.get("why_it_matters") else []), size=13)
+        rag = SEVERITY_RAG.get(f["severity"], "GREEN")
+        rect(s, 0.6, y, 7.4, 0.8, ZEBRA)
+        rect(s, 0.6, y, 0.06, 0.8, RAG_COLOUR[rag])
+        chip(s, 0.8, y + 0.22, rag, f["severity"], w=1.0)
+        text(s, 1.95, y + 0.06, 5.95, 0.75, [clip(f"{ws_name(f['department'])}: {f['issue']}", 85)] +
+             ([clip(f["why_it_matters"], 85)] if f.get("why_it_matters") else []), size=11)
         y += 0.9
     if not status["risks"]:
         text(s, 0.6, y, 7, 0.5, "No risks found", size=14)
-    dispute_lines = []
-    for d in status["disputes"]:
-        dispute_lines.append(f"{d['id']} raised by {WORKSTREAM.get(d['raised_by'], d['raised_by'])}: {d['finding']}")
-        dispute_lines += [f"  {WORKSTREAM.get(c['from'], c['from'])} challenges: {c['comment']}" for c in d["challenges"]]
-    text(s, 8.3, 1.55, 4.5, 0.4, "Disputes", size=16, bold=True, colour=NAVY)
-    text(s, 8.3, 2.1, 4.5, 4.7, dispute_lines or ["None this week"], size=13)
-    notes(s, source_lines(status["risks"]) + [
+    text(s, 8.4, 1.8, 4.3, 0.35, "Disputes", size=14, bold=True, colour=NAVY)
+    rect(s, 8.4, 2.25, 4.33, 4.45, ZEBRA)
+    rect(s, 8.4, 2.25, 0.06, 4.45, RAG_COLOUR["AMBER"])
+    entries = [clip(f"{d['id']} raised by {ws_name(d['raised_by'])}: {d['finding']}. " +
+                    " ".join(f"{ws_name(c['from'])} challenges: {c['comment']}" for c in d["challenges"]), 170)
+               for d in status["disputes"]]
+    if entries:
+        listing(s, 8.55, 2.38, 4.1, entries, "dispute(s)", size=10.5, bottom=6.6)
+    else:
+        text(s, 8.62, 2.38, 4.0, 0.4, "None this week", size=11)
+    notes(s, source_lines(status["risks"]) + ["Disputes:"] + [
+        f"{d['id']} raised by {ws_name(d['raised_by'])}: {d['finding']}. " + " ".join(
+            f"{ws_name(c['from'])} challenges: {c['comment']}" for c in d["challenges"]) for d in status["disputes"]] + [
         f"{c['from']} challenge to {d['id']}: {c.get('document', '')}: \"{c.get('quote', '')}\""
         for d in status["disputes"] for c in d["challenges"]])
 
     # 6. What changed and next steps
     s = page("What changed and next steps", "Compared with the last report")
-    text(s, 0.6, 1.55, 6, 0.4, "What changed", size=16, bold=True, colour=NAVY)
-    text(s, 6.9, 1.55, 6, 0.4, "Next steps", size=16, bold=True, colour=NAVY)
+    text(s, 0.6, 1.8, 5.8, 0.35, "What changed", size=14, bold=True, colour=NAVY)
+    text(s, 6.9, 1.8, 5.8, 0.35, "Next steps", size=14, bold=True, colour=NAVY)
+    rect(s, 0.6, 2.2, 5.8, 0.02, RULE)
+    rect(s, 6.9, 2.2, 5.83, 0.02, RULE)
     steps = status["next_steps"]
-    shown = steps if len(steps) <= 8 else steps[:6] + [f"+{len(steps) - 7} more step(s): listed in the notes", steps[-1]]
-    text(s, 6.9, 2.05, 6, 4.8, shown, size=13)  # the sign-off step is always the last line shown
+    body, final = steps[:-1], steps[-1]  # the sign-off step always closes the slide, in its own box
+    listing(s, 6.9, 2.35, 5.8, [clip(x, 120) for x in body], "step(s)", bottom=5.75)
+    sign_off(s, 6.9, 5.85, 5.83, 0.85, final)
     changes = status["changes"]
-    text(s, 0.6, 2.05, 6, 4.8, changes if len(changes) <= 8 else changes[:7] + [f"+{len(changes) - 7} more: listed in the notes"], size=13)
+    listing(s, 0.6, 2.35, 5.8, [clip(x, 120) for x in changes], "change(s)", bottom=6.85)
     notes(s, ["Changes compare findings and workstream colours with the previous report's saved status.",
               f"Flags raised in this run: {status['flags']}.", "All changes:"] + changes + ["All next steps:"] + steps)
 
+    for n, slide in enumerate(pages[1:], start=2):  # page numbers, cover excluded
+        text(slide, 12.0, 7.03, 0.73, 0.3, str(n), size=8.5, colour=GREY, align=PP_ALIGN.RIGHT)
     prs.save(path)
     return path
 

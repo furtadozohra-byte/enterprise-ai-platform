@@ -22,6 +22,17 @@ GOOD_LEGAL = json.dumps([{
     "why_it_matters": "38% of revenue could leave after completion."}])
 
 
+
+def _slide_text(slide) -> str:
+    """Every word on a slide, including the cells of native tables."""
+    out = []
+    for sh in slide.shapes:
+        if sh.has_text_frame:
+            out.append(sh.text_frame.text)
+        if getattr(sh, "has_table", False) and sh.has_table:
+            out += [cell.text for row in sh.table.rows for cell in row.cells]
+    return "\n".join(out)
+
 def _docs(department):
     return {n: read_document(department, n) for n in list_documents(department)}
 
@@ -399,16 +410,16 @@ def test_status_deck_compares_with_last_week():
     assert "No longer reported as a strength: Customer data is encrypted at rest (it)" in this_week["changes"]
 
 
-def test_status_deck_file_has_six_slides_with_sources_in_the_notes(tmp_path):
+def test_status_deck_file_has_a_cover_and_six_slides_with_sources_in_the_notes(tmp_path):
     from pptx import Presentation
     from src.diligence.status_deck import build_status, write_deck
 
     path = write_deck(build_status(_sample_record(), source_label="Sample"), str(tmp_path / "deck.pptx"))
     deck = Presentation(path)
-    assert len(deck.slides) == 6
+    assert len(deck.slides) == 7  # a cover and six content slides
     notes = "\n".join(s.notes_slide.notes_text_frame.text for s in deck.slides)
     assert "legal/customer_agreement_brightwell.txt" in notes and "Okafor" not in notes
-    slide_text = "\n".join(sh.text_frame.text for s in deck.slides for sh in s.shapes if sh.has_text_frame)
+    slide_text = "\n".join(_slide_text(s) for s in deck.slides)
     assert "Sample" in slide_text and "nothing is final" in slide_text.lower()
 
 
@@ -429,13 +440,13 @@ def test_status_deck_colours_by_severity_keeps_the_sign_off_line_and_survives_ba
     from src.diligence.status_deck import build_status, write_deck
 
     many = [{"id": f"LEGAL-{i}", "department": "legal", "issue": f"Issue {i}", "severity": "HIGH", "document": "legal/x.txt",
-             "quote": "q", "why_it_matters": ""} for i in range(11)]
+             "quote": "q", "why_it_matters": ""} for i in range(20)]  # more steps than fit above the sign-off box
     many[0]["status"] = "DISPUTED"
     many += [{"issue": "no department"}, {"department": "tax", "issue": "Unknown team", "severity": "LOW", "document": "tax/a.txt"}, None]
     status = build_status({"findings": many, "traffic_light": "RED"}, previous={"findings": [{"issue": "x"}], "workstreams": [{}]})
     assert status["decisions"][0]["severity"] == "HIGH" and status["decisions"][0]["disputed"]
     deck = Presentation(write_deck(status, str(tmp_path / "d.pptx")))
-    texts = ["\n".join(sh.text_frame.text for sh in s.shapes if sh.has_text_frame) for s in deck.slides]
+    texts = [_slide_text(s) for s in list(deck.slides)[1:]]  # content slides, after the cover
     assert "more decision(s)" in texts[1] and "Person signing off" in texts[5] and "more step(s)" in texts[5]
     assert "more item(s)" in texts[2] and "Urgency score" in texts[2]
     assert "Tax" in texts[0] and deck.core_properties.author == "enterprise-ai-platform status deck"
@@ -513,8 +524,8 @@ def test_in_good_shape_box_says_how_many_more_and_lists_them_all_in_the_notes(tm
     good = [{"department": "tax", "issue": f"Strength {i}", "severity": "GOOD", "document": "tax/a.txt", "quote": "q"}
             for i in range(10)]
     deck = Presentation(write_deck(build_status({"findings": good, "traffic_light": "GREEN"}), str(tmp_path / "g.pptx")))
-    first = deck.slides[0]
-    text = "\n".join(sh.text_frame.text for sh in first.shapes if sh.has_text_frame)
+    first = deck.slides[1]  # the glance page, after the cover
+    text = _slide_text(first)
     notes = first.notes_slide.notes_text_frame.text
     assert "+4 more: listed in the notes" in text and "Strength 9" not in text
     assert all(f"Tax: Strength {i}" in notes for i in range(10))
@@ -562,7 +573,7 @@ def test_day_one_slide_lists_integration_actions_first(tmp_path):
                                         dict(base, id="LEGAL-3", issue="No note", needed_by="before signing")]},
                           phase="Signing to completion")
     deck = Presentation(write_deck(status, str(tmp_path / "d.pptx")))
-    texts = ["\n".join(sh.text_frame.text for sh in s.shapes if sh.has_text_frame) for s in deck.slides]
+    texts = [_slide_text(s) for s in list(deck.slides)[1:]]  # content slides, after the cover
     day1 = texts[3]  # integration items (first 100 days) come before deal items (before signing)
     assert "Day 1 and integration actions" in day1 and day1.index("Do B.") < day1.index("Do A.") and "No note" not in day1
     assert "Phase: Signing to completion" in texts[0]
@@ -625,3 +636,62 @@ def test_live_run_record_keeps_documents_read_and_the_phase_comes_from_the_run()
 
     source = inspect.getsource(demo.main)
     assert '"documents_read"' in source and 'os.environ.get("DEAL_PHASE"' in source
+
+
+def test_deck_uses_gold_only_for_the_sign_off_and_has_a_cover(tmp_path):
+    from pptx import Presentation
+    from src.diligence.status_deck import GOLD, build_status, write_deck
+
+    status = build_status(_sample_record(), run_date="2026-12-06", source_label="Sample")
+    deck = Presentation(write_deck(status, str(tmp_path / "gold_check.pptx")))
+    cover = _slide_text(deck.slides[0])
+    assert "IMO weekly status" in cover and "A person signs off this run" in cover
+    gold_texts = []
+    for slide in deck.slides:
+        for sh in slide.shapes:
+            fill = getattr(sh, "fill", None)
+            try:
+                is_gold = fill is not None and fill.type == 1 and str(fill.fore_color.rgb) == GOLD
+            except (AttributeError, TypeError):
+                is_gold = False
+            if is_gold:
+                gold_texts.append(slide)
+            if sh.has_text_frame:
+                for p in sh.text_frame.paragraphs:
+                    for r in p.runs:
+                        assert not (r.font.color and r.font.color.type is not None and str(r.font.color.rgb) == GOLD), r.text
+    assert gold_texts and all("signs off" in _slide_text(s).lower() or "signing off" in _slide_text(s).lower() for s in gold_texts)
+
+
+def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(tmp_path):
+    from pptx import Presentation
+    from pptx.util import Emu
+    from src.diligence.status_deck import build_status, write_deck
+
+    long = "a deliberately long sentence that keeps going so it wraps across several lines in any cell " * 3
+    depts = ["legal", "finance", "commercial", "tax", "compliance", "hr", "it", "esg", "property", "pensions", "insurance", "treasury"]
+    stages = ["before signing", "before completion", "before Day 1", "first 100 days"]
+    findings = []
+    for i in range(40):
+        f = {"id": f"X-{i}", "department": depts[i % 12], "severity": "HIGH" if i < 20 else "MEDIUM", "document": "x/y.txt",
+             "quote": "q", "issue": f"Issue {i} {long[:120]}", "why_it_matters": long[:150], "needed_by": stages[i % 4],
+             "integration_note": long[:240]}
+        if 20 <= i < 28:
+            f.update(status="DISPUTED", responses=[{"from": "legal", "response": "challenge", "comment": long[:120]}])
+        findings.append(f)
+    findings += [{"department": depts[i], "issue": f"Strength {i} {long[:60]}", "severity": "GOOD", "document": "x/g.txt", "quote": "q"}
+                 for i in range(10)]
+    previous = {"findings": [{"department": "legal", "issue": f"Old {k}"} for k in range(30)],
+                "workstreams": [{"department": d, "rag": "GREEN"} for d in depts]}
+    deck = Presentation(write_deck(build_status({"findings": findings, "traffic_light": "RED"}, previous=previous),
+                                   str(tmp_path / "stress.pptx")))
+    footer_top = Emu(int(6.98 * 914400))
+    for n, slide in enumerate(list(deck.slides)[1:], start=2):
+        for sh in slide.shapes:
+            if sh.top >= footer_top:  # the footer line, footer text and page number themselves
+                continue
+            assert sh.top + sh.height <= footer_top, (n, getattr(sh, "name", ""), sh.top + sh.height)
+    texts = [_slide_text(s) for s in list(deck.slides)[1:]]
+    for i, label in [(0, "more workstream(s)"), (1, "more decision(s)"), (2, "more item(s)"), (3, "more action(s)"),
+                     (4, "more dispute(s)"), (5, "more step(s)"), (5, "more change(s)")]:
+        assert label in texts[i], label
