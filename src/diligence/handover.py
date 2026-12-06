@@ -51,14 +51,15 @@ def build_handover(status: dict, record: dict) -> str:
         lines += ["", f"**For the reviewer:** {mine_rejected} rejected finding(s) or response(s), "
                   f"{len(flags_for(d, flags))} flag(s) from this workstream's agent. Each is listed with its reason "
                   "in the run record.", ""]
-    change_rows = status.get("adkar") or []
+    change_rows = status.get("readiness") or []
     if change_rows:
         docs = _strings(read.get("change"))
-        lines += ["## Change readiness (change agent)", "",
+        lines += ["## Readiness for change (change agent)", "",
                   "- **What the agent read:** " + ("; ".join(docs) if docs else "no documents recorded for this run"),
-                  "- ADKAR is Prosci's change model. A rating appears only with a quote from the change area; otherwise it "
-                  "is not yet known. A person checks each rating against its quote.", ""]
-        lines += [f"- **{r['element']}:** {r['rating']}. {r['evidence'].rstrip('.')}."
+                  "- Five readiness questions, this project's own method built on research by Armenakis and colleagues "
+                  "(1993) and Holt and colleagues (2007). A rating appears only with a quote from the change area; otherwise "
+                  "it is not yet known. A person checks each rating against its quote.", ""]
+        lines += [f"- **{r['factor']}** ({r['question']}): {r['rating']}. {r['evidence'].rstrip('.')}."
                   + (f" Source: {r['document']}: \"{r['quote']}\"" if r.get("quote") else "") for r in change_rows]
         stops = (status.get("roadmap") or {}).get("stops") or []
         if stops:

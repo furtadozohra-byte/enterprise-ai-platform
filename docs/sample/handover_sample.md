@@ -142,16 +142,16 @@ Run date 2026-12-06. Phase: Due diligence. Sample findings written for the sampl
 
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
-## Change readiness (change agent)
+## Readiness for change (change agent)
 
 - **What the agent read:** change/integration_planning_note.txt; change/staff_pulse_survey.txt
-- ADKAR is Prosci's change model. A rating appears only with a quote from the change area; otherwise it is not yet known. A person checks each rating against its quote.
+- Five readiness questions, this project's own method built on research by Armenakis and colleagues (1993) and Holt and colleagues (2007). A rating appears only with a quote from the change area; otherwise it is not yet known. A person checks each rating against its quote.
 
-- **Awareness:** partial. Most respondents have heard about a possible sale; only a third know what it means for their role. Source: change/staff_pulse_survey.txt: "71% of respondents said they had heard about a possible sale of the company."
-- **Desire:** weak. Job security is the main worry, which works against support for the change. Source: change/staff_pulse_survey.txt: "The most common concern raised was job security after a sale."
-- **Knowledge:** weak. No training plan for the buyer's systems exists yet. Source: change/integration_planning_note.txt: "No training plan for the buyer's systems has been prepared."
-- **Ability:** not yet known. Nothing in the change area speaks to this yet.
-- **Reinforcement:** not yet known. Nothing in the change area speaks to this yet.
+- **Need** (Do people see why change is needed?): not yet known. Nothing in the change area speaks to this yet.
+- **Fit** (Is it the right change for the business?): not yet known. Nothing in the change area speaks to this yet.
+- **Capability** (Can people do it: skills, training, time?): weak. No training plan for the buyer's systems exists yet. Source: change/integration_planning_note.txt: "No training plan for the buyer's systems has been prepared."
+- **Leadership** (Are leaders visibly behind it?): not yet known. Nothing in the change area speaks to this yet.
+- **Personal value** (What is in it for each person?): weak. Job security is the main worry, so few yet see anything in it for them. Source: change/staff_pulse_survey.txt: "The most common concern raised was job security after a sale."
 
 **Milestones**
 

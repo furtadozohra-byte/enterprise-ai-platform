@@ -162,17 +162,15 @@ RESPONSES = {
 }
 
 
-# The change agent's sample reply: three ADKAR ratings and four milestone dates, each quoted from the change
-# area. Ability and Reinforcement are left out on purpose: nothing in the documents speaks to them.
+# The change agent's sample reply: two readiness ratings and four milestone dates, each quoted from the change
+# area. Need, Fit and Leadership are left out on purpose: nothing in the documents shows them. (Hearing about a
+# sale is not the same as seeing why change is needed.)
 S, P = "change/staff_pulse_survey.txt", "change/integration_planning_note.txt"
 CHANGE = [
-    {"kind": "adkar", "element": "Awareness", "rating": "partial", "document": S,
-     "evidence": "Most respondents have heard about a possible sale; only a third know what it means for their role.",
-     "quote": "71% of respondents said they had heard about a possible sale of the company."},
-    {"kind": "adkar", "element": "Desire", "rating": "weak", "document": S,
-     "evidence": "Job security is the main worry, which works against support for the change.",
+    {"kind": "readiness", "factor": "Personal value", "rating": "weak", "document": S,
+     "evidence": "Job security is the main worry, so few yet see anything in it for them.",
      "quote": "The most common concern raised was job security after a sale."},
-    {"kind": "adkar", "element": "Knowledge", "rating": "weak", "document": P,
+    {"kind": "readiness", "factor": "Capability", "rating": "weak", "document": P,
      "evidence": "No training plan for the buyer's systems exists yet.",
      "quote": "No training plan for the buyer's systems has been prepared."},
     {"kind": "milestone", "milestone": "Signing", "date": "15 January 2027", "document": P,

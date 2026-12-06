@@ -631,46 +631,51 @@
     "here": 0,
     "unplaced": 0
   },
-  "adkar": [
+  "readiness": [
     {
-      "element": "Awareness",
-      "meaning": "do people know a change is coming, and why",
-      "rating": "partial",
-      "evidence": "Most respondents have heard about a possible sale; only a third know what it means for their role.",
-      "document": "change/staff_pulse_survey.txt",
-      "quote": "71% of respondents said they had heard about a possible sale of the company."
+      "factor": "Need",
+      "question": "Do people see why change is needed?",
+      "term": "discrepancy",
+      "rating": "not yet known",
+      "evidence": "Nothing in the change area speaks to this yet.",
+      "document": "",
+      "quote": ""
     },
     {
-      "element": "Desire",
-      "meaning": "do people want to take part and support it",
-      "rating": "weak",
-      "evidence": "Job security is the main worry, which works against support for the change.",
-      "document": "change/staff_pulse_survey.txt",
-      "quote": "The most common concern raised was job security after a sale."
+      "factor": "Fit",
+      "question": "Is it the right change for the business?",
+      "term": "appropriateness",
+      "rating": "not yet known",
+      "evidence": "Nothing in the change area speaks to this yet.",
+      "document": "",
+      "quote": ""
     },
     {
-      "element": "Knowledge",
-      "meaning": "do people know how to change: training, information",
+      "factor": "Capability",
+      "question": "Can people do it: skills, training, time?",
+      "term": "change efficacy",
       "rating": "weak",
       "evidence": "No training plan for the buyer's systems exists yet.",
       "document": "change/integration_planning_note.txt",
       "quote": "No training plan for the buyer's systems has been prepared."
     },
     {
-      "element": "Ability",
-      "meaning": "can people do it in practice: time, tools, support",
+      "factor": "Leadership",
+      "question": "Are leaders visibly behind it?",
+      "term": "management support",
       "rating": "not yet known",
       "evidence": "Nothing in the change area speaks to this yet.",
       "document": "",
       "quote": ""
     },
     {
-      "element": "Reinforcement",
-      "meaning": "will the change stick: follow-up, measures, recognition",
-      "rating": "not yet known",
-      "evidence": "Nothing in the change area speaks to this yet.",
-      "document": "",
-      "quote": ""
+      "factor": "Personal value",
+      "question": "What is in it for each person?",
+      "term": "personal valence",
+      "rating": "weak",
+      "evidence": "Job security is the main worry, so few yet see anything in it for them.",
+      "document": "change/staff_pulse_survey.txt",
+      "quote": "The most common concern raised was job security after a sale."
     }
   ],
   "findings": [

@@ -7,14 +7,14 @@ as a gist (the same rule as routing between departments).
 
 A cover and seven slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
-(proposed by the agents), the integration roadmap and change readiness (the change agent), risks and disputes,
+(proposed by the agents), the integration roadmap and readiness for change (the change agent), risks and disputes,
 what changed and next steps.
 """
 import json
 from datetime import date
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
-from src.diligence.change import adkar_rows, build_roadmap
+from src.diligence.change import build_roadmap, readiness_rows
 from src.diligence.dataroom import DEPARTMENTS
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
@@ -160,7 +160,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "risks": findings[:5], "disputes": disputes, "changes": changes, "next_steps": next_steps,
             "tracker": tracker, "strengths": strengths, "score_rule": SCORE_RULE,
             "roadmap": build_roadmap(tracker, record.get("change"), phase if phase in PHASES else PHASES[0]),
-            "adkar": adkar_rows(record.get("change")),
+            "readiness": readiness_rows(record.get("change")),
             "findings": findings + strengths, "flags": len(flags)}
 
 
@@ -454,9 +454,9 @@ def write_deck(status: dict, path: str) -> str:
               "Items with no proposed action are left off this slide; they are still on the action tracker.", "All actions:"] +
           [f"{t['id']} [{t['needed_by']}] {t['issue']}: {t['integration_note']} (owner: {t['owner']})" for t in actions])
 
-    # 5. Integration roadmap and change readiness (the change agent)
-    s = page("Integration roadmap and change readiness",
-             "Open items placed at the milestone they are needed by; ADKAR (Prosci) rated only from quoted evidence")
+    # 5. Integration roadmap and readiness for change (the change agent)
+    s = page("Integration roadmap and readiness for change",
+             "Open items placed at the milestone they are needed by; readiness rated only from quoted evidence")
     road = status.get("roadmap") or {"stops": [], "here": 0, "unplaced": 0}
     stops = road["stops"]
     x0, gap, w = 0.6, 0.18, 2.88
@@ -482,25 +482,28 @@ def write_deck(status: dict, path: str) -> str:
     if road.get("unplaced"):
         text(s, 6.0, 3.28, 6.73, 0.3, f"{road['unplaced']} open item(s) with no stage proposed: on the action tracker",
              size=10, colour=GREY, align=PP_ALIGN.RIGHT)
-    text(s, 0.6, 3.75, 6, 0.35, "Change readiness (ADKAR)", size=14, bold=True, colour=NAVY)
+    text(s, 0.6, 3.75, 6, 0.35, "Readiness for change", size=14, bold=True, colour=NAVY)
+    text(s, 3.3, 3.79, 9.43, 0.3, "Based on readiness research by Armenakis and colleagues; full credits in the notes",
+         size=9.5, colour=GREY, align=PP_ALIGN.RIGHT)
     rating_rag = {"strong": "GREEN", "partial": "AMBER", "weak": "RED"}
-    for i, row in enumerate(status.get("adkar") or []):
+    for i, row in enumerate(status.get("readiness") or []):
         x = 0.6 + i * 2.45
         rect(s, x, 4.2, 2.3, 2.4, ZEBRA)
-        text(s, x + 0.12, 4.28, 2.1, 0.35, row["element"], size=13, bold=True, colour=NAVY, font="Georgia")
+        text(s, x + 0.12, 4.26, 2.1, 0.32, row["factor"], size=13, bold=True, colour=NAVY, font="Georgia")
+        text(s, x + 0.12, 4.6, 2.1, 0.45, row["question"], size=9.5, colour=GREY)
         rag = rating_rag.get(row["rating"])
         if rag:
-            chip(s, x + 0.12, 4.68, rag, row["rating"].capitalize(), w=1.15)
+            chip(s, x + 0.12, 5.08, rag, row["rating"].capitalize(), w=1.15)
         else:
-            text(s, x + 0.12, 4.68, 2.1, 0.32, "Not yet known", size=10.5, bold=True, colour=GREY)
-        text(s, x + 0.12, 5.1, 2.1, 1.45, clip(row["evidence"], 115), size=10, colour=INK if rag else GREY)
+            text(s, x + 0.12, 5.08, 2.1, 0.32, "Not yet known", size=10.5, bold=True, colour=GREY)
+        text(s, x + 0.12, 5.48, 2.1, 1.08, clip(row["evidence"], 115), size=10, colour=INK if rag else GREY)
     notes(s, ["Roadmap: built by code from the action tracker. Each open item sits at the milestone its 'needed by' stage points to.",
               "Dates appear only where the change agent quoted them from the data room."] +
           [f"{x['milestone']}: {x['date']}" + (f" ({x['source']['document']}: \"{x['source']['quote']}\")" if x["source"] else "")
            for x in stops] +
-          ["", "ADKAR is Prosci's change model. A rating appears only with a quote; otherwise 'not yet known'."] +
-          [f"{r['element']}: {r['rating']}" + (f" ({r['document']}: \"{r['quote']}\")" if r["quote"] else "")
-           for r in status.get("adkar") or []])
+          ["", "Readiness questions: this project's own method and wording, built on published research on readiness for organisational change: Armenakis, Harris and Mossholder (1993), 'Creating readiness for organizational change', Human Relations 46(6), 681-703; Holt, Armenakis, Feild and Harris (2007), 'Readiness for organizational change: the systematic development of a scale', Journal of Applied Behavioral Science 43(2), 232-255. Evaluating readiness is also one of the five areas of ACMP's Standard for Change Management.", "A rating appears only with a quote; otherwise 'not yet known'. A person checks each rating."] +
+          [f"{r['factor']} ({r['term']}): {r['rating']}" + (f" ({r['document']}: \"{r['quote']}\")" if r["quote"] else "")
+           for r in status.get("readiness") or []])
 
     # 6. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")
