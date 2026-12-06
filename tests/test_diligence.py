@@ -410,13 +410,13 @@ def test_status_deck_compares_with_last_week():
     assert "No longer reported as a strength: Customer data is encrypted at rest (it)" in this_week["changes"]
 
 
-def test_status_deck_file_has_a_cover_and_eight_slides_with_sources_in_the_notes(tmp_path):
+def test_status_deck_file_has_a_cover_and_nine_slides_with_sources_in_the_notes(tmp_path):
     from pptx import Presentation
     from src.diligence.status_deck import build_status, write_deck
 
     path = write_deck(build_status(_sample_record(), source_label="Sample"), str(tmp_path / "deck.pptx"))
     deck = Presentation(path)
-    assert len(deck.slides) == 9  # a cover and eight content slides
+    assert len(deck.slides) == 10  # a cover and nine content slides
     notes = "\n".join(s.notes_slide.notes_text_frame.text for s in deck.slides)
     assert "legal/customer_agreement_brightwell.txt" in notes and "Okafor" not in notes
     slide_text = "\n".join(_slide_text(s) for s in deck.slides)
@@ -447,7 +447,7 @@ def test_status_deck_colours_by_severity_keeps_the_sign_off_line_and_survives_ba
     assert status["decisions"][0]["severity"] == "HIGH" and status["decisions"][0]["disputed"]
     deck = Presentation(write_deck(status, str(tmp_path / "d.pptx")))
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]  # content slides, after the cover
-    assert "more decision(s)" in texts[1] and "Person signing off" in texts[7] and "more step(s)" in texts[7]
+    assert "more decision(s)" in texts[1] and "Person signing off" in texts[8] and "more step(s)" in texts[8]
     assert "more item(s)" in texts[2] and "Urgency score" in texts[2]
     assert "Tax" in texts[0] and deck.core_properties.author == "enterprise-ai-platform status deck"
 
@@ -692,6 +692,9 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
              "statuses": {}}
     findings += [{"id": f"Y-{i}", "department": "legal", "severity": "LOW", "document": "x/y.txt", "quote": "q",
                   "issue": f"Owner {i}", "owner": f"Owner number {i} {long[:40]}"} for i in range(20)]
+    findings += [{"id": f"AI-{i}", "department": "hr", "severity": "LOW", "document": "hr/y.txt",
+                  "quote": f"An AI tool screens job applications {long[:60]}", "issue": f"AI hiring {i} {long[:60]}"}
+                 for i in range(15)]
     deck = Presentation(write_deck(build_status({"findings": findings, "traffic_light": "RED", "change": change,
                                                  "value": value},
                                                 previous=previous, phase="Post-integration"),
@@ -704,7 +707,7 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
             assert sh.top + sh.height <= footer_top, (n, getattr(sh, "name", ""), sh.top + sh.height)
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]
     for i, label in [(0, "more workstream(s)"), (1, "more decision(s)"), (2, "more item(s)"), (3, "more action(s)"),
-                     (5, "more benefit(s)"), (6, "more dispute(s)"), (7, "more step(s)"), (7, "more change(s)")]:
+                     (5, "more benefit(s)"), (6, "more AI finding(s)"), (7, "more dispute(s)"), (8, "more step(s)"), (8, "more change(s)")]:
         assert label in texts[i], label
 
 
@@ -1266,3 +1269,70 @@ def test_independent_check_6_dec_labels_quarantine_and_money():
     assert _money_reason({"delivered": "£400,000", "quote": "saving of £400,000.50 a year"}, "delivered")
     assert _money_reason({"delivered": "£400,000", "quote": "saving of £400,000 a year"}, "delivered") is None
     assert pounds(1_950_000) == "£1,950,000" and pounds(1_049_999) == "£1,049,999" and pounds(1_600_000) == "£1.6m"
+
+
+
+def test_ai_law_register_uses_only_the_documents_words_and_states_conditions():
+    from src.diligence.ai_law import register
+
+    def row(issue, quote, i="X-1"):
+        out = register([{"id": i, "department": "hr", "severity": "MEDIUM", "issue": issue, "quote": quote, "document": "hr/a.txt"}])
+        return out[0] if out else None
+
+    hiring = row("This AI tool is not high-risk and needs no impact assessment",
+                 "An AI tool screens job applications and rejects some before a person sees them.")
+    assert {r["id"] for r in hiring["rules"]} == {"eu-high-risk-recruitment", "uk-automated-decisions"}
+    assert hiring["fria_short"] == "Not required on the quoted words; a person confirms"
+    assert all("a person confirms" in r["condition"] for r in hiring["rules"])
+    assert "Article 111(2)" in hiring["rules"][0]["condition"] and "Article 6(3)" in hiring["rules"][0]["condition"]
+    assert "placed on the market or put into service before" in hiring["rules"][0]["condition"]
+    assert "Article 16" in hiring["rules"][0]["condition"]
+    # The agent's own wording cannot add or remove a rule, or put a finding in the register: only the quote counts.
+    assert row("AI credit scoring of customers", "The AI model sorts support tickets by topic.")["rules"] == []
+    assert row("AI tool decides dismissals", "The company dismisses staff who miss targets twice in a year.") is None
+    credit = row("AI in lending", "The AI model sets each applicant's credit score.")
+    assert credit["fria_short"].startswith("Required before first use, if the conditions hold")
+    public = row("AI hiring for a council", "The AI tool shortlists job applicants for the local council.")
+    assert public["fria_short"] == "A person decides (public body or service?)"
+    emotion = row("AI at work", "The AI system infers the emotions of staff on video calls.")
+    assert emotion["rules"][0]["status"] == "prohibited" and emotion["rules"][0]["applies_from"] == "2 February 2025"
+    assert row("Revenue rose", "Revenue for the year: £8.4m.") is None  # not about AI: not in the register
+    assert register(None) == [] and register([None, 3, {"quote": None}]) == []
+
+
+def test_ai_law_register_in_the_pack_shows_only_what_the_pack_may_show():
+    from src.diligence.status_deck import build_status
+
+    f = {"id": "COMMERCIAL-1", "department": "commercial", "severity": "MEDIUM", "issue": "AI sets prices",
+         "document": "commercial/x.txt", "quote": "The AI engine sets prices for the largest customers and their credit score."}
+    status = build_status({"findings": [f]})
+    row = status["ai_law"][0]
+    assert {r["id"] for r in row["rules"]} == {"eu-high-risk-credit"}  # rules read the real quote
+    assert "largest customers" not in row["quote"]  # but the pack shows it kept in the clean team before completion
+    assert row in status["ai_law"] and any("credit" in r["rule"] for r in row["rules"])
+
+
+
+def test_independent_check_6_dec_ai_law_wording_and_false_alarms():
+    """Each sentence below was wrongly classed, or missed, in the independent legal check of 6 Dec 2026."""
+    from src.diligence.ai_law import register
+
+    cases = {
+        "The AI system promotes products to customers by email.": set(),
+        "The AI allocates tasks to warehouse robots.": set(),
+        "The AI monitors employee keystrokes and ranks productivity.": {"eu-high-risk-work-decisions"},
+        "The AI detects customer emotions on support calls.": {"eu-emotion-recognition"},
+        "The AI reads the emotions in customer reviews.": {"eu-emotion-recognition"},
+        "The AI system infers the emotions of employees from their voices on calls.": {"eu-prohibited-emotion-at-work"},
+        "The AI tool assesses the creditworthiness of business customers (companies).": set(),
+        "The AI tool manages health insurance benefits for staff.": set(),
+        "The AI declined to process the file automatically.": set(),
+        "The AI builds a candidate list of suppliers.": set(),
+        "The AI tool monitors server performance.": set(),
+        "The AI tool approves customers' refund claims automatically.": {"uk-automated-decisions"},
+    }
+    for quote, want in cases.items():
+        rows = register([{"id": "X", "department": "it", "severity": "LOW", "issue": "x", "quote": quote, "document": "d"}])
+        assert {r["id"] for r in rows[0]["rules"]} == want, quote
+    uk = register([{"id": "X", "quote": "The AI tool rejects job applicants automatically.", "issue": "x"}])[0]["rules"]
+    assert any("based on personal data" in r["condition"] for r in uk if r["id"] == "uk-automated-decisions")

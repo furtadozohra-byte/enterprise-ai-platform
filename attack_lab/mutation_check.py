@@ -20,6 +20,7 @@ def main(argv=None) -> int:
 
     import attack_lab.run as lab
     import src.diligence.agents as agents
+    import src.diligence.ai_law as ai_law
     import src.diligence.routing as routing
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -52,6 +53,7 @@ def main(argv=None) -> int:
         switched_off("A17", "last week's status file check", [(deck, "clean_previous", lambda p: (p, []) if p else (None, []))]),
         switched_off("A18", "approval-claim rule", [(agents, "TRUST_CLAIMS", re.compile("(?!x)x"))]),
         switched_off("A19", "rogue-agent behaviour check", [(agents, "behaviour_check", no_check), (wf, "behaviour_check", no_check)]),
+        switched_off("A21", "AI-law rulebook", [(ai_law, "RULES", ())]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "
