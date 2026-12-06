@@ -1,6 +1,6 @@
-"""MCP server exposing the platform's three enterprise tools to any MCP client.
+"""MCP server exposing the platform's four enterprise tools to any MCP client.
 
-Built on the MCP Python SDK 2.x (MCPServer). All three tools only read or advise:
+Built on the MCP Python SDK 2.x (MCPServer). All four tools only read or advise:
 they are marked read-only, so a client can tell they change nothing.
 """
 import os
@@ -45,8 +45,17 @@ def governance_check(action: str, jurisdiction: str = "UK") -> str:
     }])
 
 
+@app.tool(description="Read the data room area of the department agent named on the pass: the text of every "
+                       "document in it, or of one named document. Needs a valid, unexpired agent pass; reads nothing "
+                       "without one.", annotations=READ_ONLY)
+def read_data_room(agent_pass: str = "", document: str = "") -> str:
+    from src.diligence.identity import serve_read
+
+    return json.dumps(serve_read(agent_pass, document))  # who is asking comes from the signed pass, nothing else
+
+
 if __name__ == "__main__":
     # stdout carries the MCP protocol itself, so the banner goes to stderr.
-    print("MCP Server running with 3 enterprise tools: search_knowledge_base, analyze_document, governance_check",
+    print("MCP Server running with 4 enterprise tools: search_knowledge_base, analyze_document, governance_check, read_data_room",
           file=sys.stderr)
     app.run("stdio")

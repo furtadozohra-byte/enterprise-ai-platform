@@ -1,0 +1,5 @@
+STANDARD TERMS SUMMARY for the third-party language model used by Kestrel Bay Analytics Ltd. Fictional sample.
+
+The provider's standard terms allow it to use customer prompts and outputs to improve its services unless the customer opts out.
+The company has not opted out.
+The terms give the company no ownership of the model and no promise that outputs do not infringe the rights of others.

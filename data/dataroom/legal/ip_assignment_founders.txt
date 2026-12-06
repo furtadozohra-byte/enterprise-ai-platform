@@ -1,0 +1,7 @@
+DEED OF ASSIGNMENT between Priya Shah and Tom Alder (the "Founders") and Kestrel Bay Analytics Ltd. Fictional sample.
+
+1. Each Founder assigns to the Company all intellectual property rights in software created by that Founder for the Company on or after 1 March 2022.
+
+2. Nothing in this deed assigns rights in software created before 1 March 2022, which remain with the Founder who created it.
+
+Schedule: the Company's core forecasting engine was first written by the Founders in 2021.

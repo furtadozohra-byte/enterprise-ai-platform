@@ -1,0 +1,9 @@
+MASTER SERVICES AGREEMENT between Kestrel Bay Analytics Ltd ("Supplier") and Brightwell Retail plc ("Customer"). Fictional sample.
+
+3.1 This Agreement starts on 1 April 2024 and renews automatically for successive periods of 12 months unless either party gives 90 days' written notice.
+
+9.4 The Supplier shall not provide analytics services to any other grocery retailer in the United Kingdom during the term of this Agreement.
+
+14.2 Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control.
+
+14.3 "Change of Control" means any person acquiring more than 50% of the voting shares of a party.

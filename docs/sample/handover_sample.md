@@ -1,0 +1,163 @@
+# Workstream handover notes: Kestrel Bay Analytics (fictional)
+
+Run date 2026-12-06. Phase: Due diligence. Sample findings written for the sample, not a live model run. Nothing here is final until a person signs off the run. Owners are proposed role titles; stages and integration actions are the agents' proposals.
+
+## Legal: RED
+
+- **Proposed owner:** General Counsel
+- **What the agent read:** legal/ai_model_terms.txt; legal/customer_agreement_brightwell.txt; legal/ip_assignment_founders.txt
+- **What the agent was asked to check:** change of control clauses and termination rights; who owns the intellectual property; exclusivity and other restrictions on the business; automatic renewals and notice periods; AI supplier terms: who owns models and outputs, and what the supplier may do with the company's data
+- **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
+
+**Open items, most urgent first**
+
+- LEGAL-1 (score 9, HIGH, before signing, Open): Largest customer can terminate on a change of control. Proposed integration action: Agree a Brightwell retention plan and a joint customer call for Day 1.
+- LEGAL-2 (score 9, HIGH, before signing, Open): Core forecasting engine may not belong to the company. Proposed integration action: Make a signed assignment of the 2021 code a condition of completion.
+- LEGAL-3 (score 4, MEDIUM, before completion, Open): Exclusivity limits growth with other UK grocers. Proposed integration action: Keep the buyer's grocery work separate until the clause is renegotiated.
+- LEGAL-4 (score 4, MEDIUM, before completion, Open): The AI model supplier may use the company's prompts and outputs. Proposed integration action: Opt out before Day 1 and move to the buyer's negotiated AI terms.
+
+**In good shape**
+
+- Nothing reported
+
+**For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
+
+## Finance: RED
+
+- **Proposed owner:** CFO
+- **What the agent read:** finance/investor_presentation_notes.txt; finance/loan_facility.txt; finance/management_accounts_fy2026.txt
+- **What the agent was asked to check:** how much revenue depends on a few customers; debt that must be repaid on a sale; one-off items added back to profit; deferred revenue; revenue growth; AI costs, and claims about AI made to investors that the figures do not support
+- **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
+
+**Open items, most urgent first**
+
+- FINANCE-1 (score 6, HIGH, before completion, Open): Loan must be repaid in full on completion. Proposed integration action: Fund the repayment and fee in the completion cash plan.
+- FINANCE-2 (score 6, MEDIUM, before signing, Disputed): Revenue depends heavily on one customer. Proposed integration action: Put Brightwell revenue on the weekly integration dashboard.
+- FINANCE-4 (score 6, MEDIUM, before signing, Open): AI savings claimed to investors have no supporting analysis. Proposed integration action: Keep the 30% claim out of the synergy case until it is tested.
+- FINANCE-3 (score 3, LOW, before signing, Open): Profit includes £0.4m of one-off costs added back. Proposed integration action: Rebase the integration budget on profit before add-backs.
+- FINANCE-5 (score 1, LOW, first 100 days, Open): AI and cloud spend more than doubled. Proposed integration action: Bring AI spend into the buyer's cost review.
+
+**Disputed by another department**
+
+- FINANCE-2: Revenue depends heavily on one customer. Legal challenges: Should be HIGH: that customer can terminate on a change of control.
+
+**In good shape**
+
+- FINANCE-6 Revenue grew strongly year on year
+
+**For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
+
+## Commercial: AMBER
+
+- **Proposed owner:** Chief Commercial Officer
+- **What the agent read:** commercial/customer_contracts_summary.txt; commercial/supplier_terms.txt
+- **What the agent was asked to check:** customer renewals and losses; service credits and fee reductions; dependence on single suppliers and their terms; what customers are promised about AI features
+- **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
+
+**Open items, most urgent first**
+
+- COMMERCIAL-3 (score 4, MEDIUM, before Day 1, Open): The platform depends on one cloud provider's standard terms. Proposed integration action: Move the platform onto the buyer's negotiated cloud contract.
+- COMMERCIAL-4 (score 4, MEDIUM, before completion, Open): Contracts promise 90% forecast accuracy from the AI engine. Proposed integration action: Measure accuracy each month from Day 1 and report it to customers.
+- COMMERCIAL-2 (score 1, LOW, first 100 days, Open): Service credits can cut fees by 20% on three contracts. Proposed integration action: Freeze changes to the three affected services until service levels are stable.
+
+**In good shape**
+
+- COMMERCIAL-1 Customers renew: 19 of 23 contracts renewed in 2026, none lost
+
+**For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
+
+## Tax: GREEN
+
+- **Proposed owner:** Head of Tax
+- **What the agent read:** tax/hmrc_correspondence.txt; tax/tax_computations_summary.txt
+- **What the agent was asked to check:** filing record and open enquiries; tax reliefs claimed and how well they are supported; tax that could fall due on or after the sale; AI development costs included in R&D relief claims
+- **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
+
+**Open items, most urgent first**
+
+- TAX-2 (score 2, LOW, before completion, Open): R&D relief claim was not reviewed by an adviser. Proposed integration action: Have the buyer's tax adviser review the claim before the next filing.
+
+**In good shape**
+
+- TAX-1 Tax filings are up to date with no open enquiries
+
+**For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
+
+## Compliance & privacy: AMBER
+
+- **Proposed owner:** Chief Compliance Officer
+- **What the agent read:** compliance/anti_bribery_policy.txt; compliance/data_protection_register.txt
+- **What the agent was asked to check:** data protection: transfers, assessments, records; anti-bribery and sanctions; AI systems: the rules that apply to them (such as the EU AI Act), impact assessments, and whether people are told they are dealing with AI
+- **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
+
+**Open items, most urgent first**
+
+- COMPLIANCE-1 (score 4, MEDIUM, before completion, Open): Customer reports are stored in the US without a transfer assessment. Proposed integration action: Complete a transfer assessment or move the reports to the UK before Day 1.
+- COMPLIANCE-2 (score 2, MEDIUM, first 100 days, Open): No data protection impact assessment for the chatbot. Proposed integration action: Run the impact assessment within the first 100 days.
+
+**In good shape**
+
+- COMPLIANCE-3 Customers are told when they are talking to the chatbot
+- COMPLIANCE-4 Anti-bribery policy and training in place
+
+**For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
+
+## HR: AMBER
+
+- **Proposed owner:** HR Director
+- **What the agent read:** 2 HR document(s) (names held back: HR clean team)
+- **What the agent was asked to check:** dependence on a few key people; missing non-compete or non-solicitation clauses; payments triggered by the sale; AI used on staff or job applicants (hiring, monitoring, performance)
+- **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
+
+**Open items, most urgent first**
+
+- HR-1 (score 6, MEDIUM, before signing, Open): Key engineers have no restrictive covenants. Proposed integration action: Agree retention terms with the four engineers before Day 1.
+- HR-3 (score 2, MEDIUM, first 100 days, Open): An AI tool rejects some job applicants before a person sees them. Proposed integration action: Have a person review every rejection from Day 1.
+- HR-2 (score 2, LOW, before completion, Open): Retention bonuses fall due on the sale. Proposed integration action: Pay through the buyer's payroll in the first month.
+- HR-4 (score 1, LOW, first 100 days, Open): HR finding that may involve personal data (detail with the HR reviewer). Proposed integration action: Ask the HR reviewer.
+
+**In good shape**
+
+- Nothing reported
+
+**For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
+
+## Technology: RED
+
+- **Proposed owner:** CTO
+- **What the agent read:** it/encryption_summary.txt; it/security_review_2026.txt; it/systems_inventory.txt
+- **What the agent was asked to check:** open security weaknesses; systems no longer supported by their vendor; AI tools and third-party models in use, and who checks their output; encryption and quantum readiness: where encryption is used, whether there is an inventory of it, older algorithms that would need replacing, and whether there is a plan to move to post-quantum cryptography
+- **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
+
+**Open items, most urgent first**
+
+- TECH-1 (score 6, HIGH, before Day 1, Open): Administrator accounts lack multi-factor authentication. Proposed integration action: Turn on multi-factor authentication for every administrator before Day 1.
+- TECH-2 (score 6, HIGH, before Day 1, Open): Two high-severity security findings are still open. Proposed integration action: Close both findings before connecting any system to the buyer's network.
+- TECH-4 (score 4, MEDIUM, before Day 1, Open): Chatbot replies reach customers with no human review. Proposed integration action: Have a person sample chatbot replies every week from Day 1.
+- TECH-3 (score 2, MEDIUM, first 100 days, Open): No inventory of encryption and no post-quantum plan. Proposed integration action: Build the encryption inventory into the buyer's post-quantum plan.
+
+**In good shape**
+
+- TECH-5 Customer data is encrypted at rest
+
+**For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
+
+## Readiness for change (change agent)
+
+- **What the agent read:** change/integration_planning_note.txt; change/staff_pulse_survey.txt
+- Five readiness questions, this project's own method built on research by Armenakis and colleagues (1993) and Holt and colleagues (2007). A rating appears only with a quote from the change area; otherwise it is not yet known. A person checks each rating against its quote.
+
+- **Need** (Do people see why change is needed?): not yet known. Nothing in the change area speaks to this yet.
+- **Fit** (Is it the right change for the business?): not yet known. Nothing in the change area speaks to this yet.
+- **Capability** (Can people do it: skills, training, time?): weak. No training plan for the buyer's systems exists yet. Source: change/integration_planning_note.txt: "No training plan for the buyer's systems has been prepared."
+- **Leadership** (Are leaders visibly behind it?): not yet known. Nothing in the change area speaks to this yet.
+- **Personal value** (What is in it for each person?): weak. Job security is the main worry, so few yet see anything in it for them. Source: change/staff_pulse_survey.txt: "The most common concern raised was job security after a sale."
+
+**Milestones**
+
+- Signing: 15 January 2027, 6 open item(s). Source: change/integration_planning_note.txt: "The target signing date is 15 January 2027."
+- Completion: 31 March 2027, 7 open item(s). Source: change/integration_planning_note.txt: "The target completion date is 31 March 2027, which will also be Day 1."
+- Day 1: 31 March 2027, 4 open item(s). Source: change/integration_planning_note.txt: "The target completion date is 31 March 2027, which will also be Day 1."
+- Day 100: 8 July 2027, 6 open item(s). Source: change/integration_planning_note.txt: "The integration plan sets a review on 8 July 2027, Day 100."
+
+**For the reviewer:** 0 rejected item(s), 0 flag(s) from the change agent.
