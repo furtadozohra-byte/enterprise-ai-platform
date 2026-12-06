@@ -5,16 +5,18 @@ traffic light), so every line on a slide traces to a finding, and each finding's
 notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-A cover and seven slides: status at a glance (with what is in good shape), decisions needed, the action
+A cover and eight slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
-(proposed by the agents), the integration roadmap and readiness for change (the change agent), risks and disputes,
+(proposed by the agents), the integration roadmap and readiness for change (the change agent), value tracking and what each owner
+takes on (the value agent), risks and disputes,
 what changed and next steps.
 """
 import json
 from datetime import date
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
-from src.diligence.change import build_roadmap, readiness_rows
+from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
+from src.diligence.value import owner_handover, value_rows
 from src.diligence.dataroom import DEPARTMENTS
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
@@ -25,6 +27,8 @@ WORKSTREAM = {"legal": "Legal", "finance": "Finance", "commercial": "Commercial"
 # Urgency score = how serious x how soon it is needed: a fixed rule, shown on the slide, so "urgent" means the same
 # thing every week. 1 (low, can wait) to 9 (high, before signing). "not stated" counts as the middle.
 SEVERITY_WEIGHT = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
+# The first phase in which each stage has passed: an item still open then is overdue.
+PAST_FROM = {"before signing": 1, "before completion": 2, "before Day 1": 2, "first 100 days": 3}
 STAGE_WEIGHT = {"before signing": 3, "before completion": 2, "before Day 1": 2, "first 100 days": 1, "not stated": 2}
 SCORE_RULE = ("Urgency score = seriousness (High: 3, Medium: 2, Low: 1) x how soon (before signing: 3; before completion "
               "or Day 1: 2; first 100 days: 1; not stated: 2)")
@@ -90,6 +94,8 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     # Strengths never change a colour on their own. One another department challenges stays with the risks as a dispute.
     strengths = [f for f in findings if f["severity"] == "GOOD" and f.get("status") != "DISPUTED"]
     findings = [f for f in findings if not (f["severity"] == "GOOD" and f.get("status") != "DISPUTED")]
+    phase = phase if phase in PHASES else PHASES[0]
+    now = PHASES.index(phase)
     for f in findings:
         f["needed_by"] = f.get("needed_by") if f.get("needed_by") in STAGE_WEIGHT else "not stated"
         f["urgency"] = urgency(f)
@@ -118,18 +124,21 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             owner = "Steering committee" if disputed else PROPOSED_OWNER.get(f["department"], "Steering committee")
             decisions.append({"id": f.get("id", ""), "decision": f["issue"], "why": f.get("why_it_matters", ""),
                               "owner": owner, "severity": f["severity"], "disputed": disputed,
-                              "needed_by": f["needed_by"], "urgency": f["urgency"]})
+                              "needed_by": f["needed_by"], "urgency": f["urgency"],
+                              "overdue": now >= PAST_FROM.get(f["needed_by"], 99)})
     decisions.sort(key=lambda d: -d["urgency"])
     tracker = sorted(({"id": f.get("id", ""), "issue": f["issue"], "severity": f["severity"], "needed_by": f["needed_by"],
                        "urgency": f["urgency"], "workstream": ws_name(f["department"]),
                        "owner": "Steering committee" if f.get("status") == "DISPUTED" else PROPOSED_OWNER.get(f["department"], "Steering committee"),
-                       "status": "Disputed" if f.get("status") == "DISPUTED" else "Open",
+                       "status": "Disputed" if f.get("status") == "DISPUTED"
+                       else "Overdue" if now >= PAST_FROM.get(f["needed_by"], 99) else "Open",
                        "integration_note": f["integration_note"]} for f in findings),
                      key=lambda t: (-t["urgency"], SEVERITY_ORDER.get(t["severity"], 3)))
     disputes = [{"id": f.get("id", ""), "finding": f["issue"], "raised_by": f["department"],
                  "challenges": [r for r in f.get("responses", []) if r["response"] == "challenge"]}
                 for f in findings if f.get("status") == "DISPUTED"]
     changes = []
+    value = value_rows(record.get("value"))
     if previous:
         old = [f for f in (previous.get("findings") or []) if isinstance(f, dict)]
         for label, was, is_now in (("", [f for f in old if f.get("severity") != "GOOD"], findings),
@@ -142,26 +151,43 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
         old_rag = {w.get("department"): w.get("rag") for w in (previous.get("workstreams") or []) if isinstance(w, dict) and w.get("rag")}
         changes += [f"{w['name']}: {old_rag[w['department']]} to {w['rag']}" for w in workstreams
                     if w["department"] in old_rag and old_rag[w["department"]] != w["rag"]]
+        old_value = {v.get("benefit"): v.get("status") for v in (previous.get("value") or []) if isinstance(v, dict)}
+        changes += [f"Value: {v['benefit']} is now {v['status']}" + (f" (was {old_value[v['benefit']]})"
+                    if v["benefit"] in old_value else " (new in the value case)")
+                    for v in value if old_value.get(v["benefit"]) != v["status"]]
         if not changes:
             changes = ["No change since the last report"]
     else:
         changes = ["First report: nothing earlier to compare with"]
-    next_steps = [f"{d['owner']} to decide ({d['needed_by']}): {d['decision']}" for d in decisions
+    next_steps = [f"{d['owner']} to decide ({d['needed_by']}{', now overdue' if d['overdue'] else ''}): {d['decision']}"
+                  for d in decisions
                   if d["severity"] == "HIGH" and not d["disputed"]]
     next_steps += [f"Steering committee to settle the dispute on {d['id']}" for d in disputes]
     if record.get("rejected_findings"):
         next_steps.append(f"Reviewer to check {len(record['rejected_findings'])} rejected finding(s) or response(s)")
     if flags:
         next_steps.append(f"Reviewer to check {len(flags)} flag(s) raised during the run")
+    next_steps += [f"Integration lead to propose how to recover {v['benefit']} (behind target)" for v in value
+                   if v["status"] == "behind"]
+    next_steps += [f"Integration lead to settle the conflicting reports on {v['benefit']}" for v in value
+                   if v["status"] == "conflicting reports"]
     next_steps.append("Person signing off to approve or return this run: nothing is final until then")
     return {"deal": deal, "date": run_date or date.today().isoformat(), "source_label": source_label,
-            "phase": phase if phase in PHASES else PHASES[0],
+            "phase": phase,
             "overall": record.get("traffic_light", "RED"), "workstreams": workstreams, "decisions": decisions,
             "risks": findings[:5], "disputes": disputes, "changes": changes, "next_steps": next_steps,
             "tracker": tracker, "strengths": strengths, "score_rule": SCORE_RULE,
-            "roadmap": build_roadmap(tracker, record.get("change"), phase if phase in PHASES else PHASES[0]),
+            "roadmap": build_roadmap(tracker, record.get("change"), phase),
             "readiness": readiness_rows(record.get("change")),
+            "value": value, "handover": owner_handover(tracker),
+            "regulatory": [dict(r) for r in REGULATORY_DATES],
             "findings": findings + strengths, "flags": len(flags)}
+
+
+def regulatory_line(r: dict) -> str:
+    """The one line shown on the roadmap for a regulatory date; the full condition and source go in the notes."""
+    return (f"Regulatory date: {r['date']}. {r['what']}, if used in the EU. A person confirms whether and when it "
+            "applies; details in the notes")
 
 
 # --- The deck -----------------------------------------------------------------------------------------
@@ -408,7 +434,10 @@ def write_deck(status: dict, path: str) -> str:
                               ["ID", "Seriousness", "Decision, and why it matters", "Proposed owner", "Needed by"],
                               [[(d["id"], GREY, False), (f"\u25CF {d['severity']}", RAG_COLOUR[SEVERITY_RAG.get(d["severity"], "GREEN")], True),
                                 (clip(("DISPUTED: " if d["disputed"] else "") + d["decision"] + (f". {d['why']}" if d["why"] else ""), 190), INK, False),
-                                (d["owner"], NAVY, True), d["needed_by"]] for d in rows], size=11, min_h=0.6)
+                                (d["owner"], NAVY, True),
+                                (d["needed_by"] + (" (overdue)" if d.get("overdue") else ""),
+                                 RAG_COLOUR["RED"] if d.get("overdue") else INK, bool(d.get("overdue")))] for d in rows],
+                              size=11, min_h=0.6)
         if shown < len(rows):
             more(s, bottom, f"+{len(rows) - shown} more decision(s): listed in the notes")
     notes(s, ["Owners are proposed role titles. Disputed findings go to the steering committee.", "All decisions:"] +
@@ -428,7 +457,8 @@ def write_deck(status: dict, path: str) -> str:
                               [[(t["id"], GREY, False), clip(f"{t['workstream']}: {t['issue']}", 120),
                                 (f"\u25CF {t['severity']}", RAG_COLOUR[SEVERITY_RAG.get(t["severity"], "GREEN")], True), t["needed_by"],
                                 (str(t["urgency"]), NAVY, True), (t["owner"], NAVY, True),
-                                (t["status"], RAG_COLOUR["AMBER"] if t["status"] == "Disputed" else INK, t["status"] == "Disputed")]
+                                (t["status"], RAG_COLOUR["AMBER"] if t["status"] == "Disputed" else RAG_COLOUR["RED"]
+                                 if t["status"] == "Overdue" else INK, t["status"] != "Open")]
                                for t in items], size=10.5, fills=fills, min_h=0.42)
         if shown < len(items):
             more(s, bottom, f"+{len(items) - shown} more item(s): listed in the notes")
@@ -479,33 +509,76 @@ def write_deck(status: dict, path: str) -> str:
         rect(s, hx, 1.7, 0.1, 1.55, TEAL)
         lx = min(max(0.2, hx + 0.05 - 0.65), 13.333 - 1.5)
         text(s, lx, 3.28, 1.3, 0.3, "We are here", size=10, bold=True, colour=TEAL, align=PP_ALIGN.CENTER)
+    for i, r in enumerate(status.get("regulatory") or []):  # fixed, sourced and conditional
+        text(s, 0.6, 3.58 + i * 0.26, 12.13, 0.26, regulatory_line(r), size=10, colour=GREY)
     if road.get("unplaced"):
         text(s, 6.0, 3.28, 6.73, 0.3, f"{road['unplaced']} open item(s) with no stage proposed: on the action tracker",
              size=10, colour=GREY, align=PP_ALIGN.RIGHT)
-    text(s, 0.6, 3.75, 6, 0.35, "Readiness for change", size=14, bold=True, colour=NAVY)
-    text(s, 3.3, 3.79, 9.43, 0.3, "Based on readiness research by Armenakis and colleagues; full credits in the notes",
+    text(s, 0.6, 3.95, 6, 0.35, "Readiness for change", size=14, bold=True, colour=NAVY)
+    text(s, 3.3, 3.99, 9.43, 0.3, "Based on readiness research by Armenakis and colleagues; full credits in the notes",
          size=9.5, colour=GREY, align=PP_ALIGN.RIGHT)
     rating_rag = {"strong": "GREEN", "partial": "AMBER", "weak": "RED"}
     for i, row in enumerate(status.get("readiness") or []):
         x = 0.6 + i * 2.45
-        rect(s, x, 4.2, 2.3, 2.4, ZEBRA)
-        text(s, x + 0.12, 4.26, 2.1, 0.32, row["factor"], size=13, bold=True, colour=NAVY, font="Georgia")
-        text(s, x + 0.12, 4.6, 2.1, 0.45, row["question"], size=9.5, colour=GREY)
+        rect(s, x, 4.4, 2.3, 2.25, ZEBRA)
+        text(s, x + 0.12, 4.46, 2.1, 0.32, row["factor"], size=13, bold=True, colour=NAVY, font="Georgia")
+        text(s, x + 0.12, 4.8, 2.1, 0.45, row["question"], size=9.5, colour=GREY)
         rag = rating_rag.get(row["rating"])
         if rag:
-            chip(s, x + 0.12, 5.08, rag, row["rating"].capitalize(), w=1.15)
+            chip(s, x + 0.12, 5.26, rag, row["rating"].capitalize(), w=1.15)
         else:
-            text(s, x + 0.12, 5.08, 2.1, 0.32, "Not yet known", size=10.5, bold=True, colour=GREY)
-        text(s, x + 0.12, 5.48, 2.1, 1.08, clip(row["evidence"], 115), size=10, colour=INK if rag else GREY)
+            text(s, x + 0.12, 5.26, 2.1, 0.32, "Not yet known", size=10.5, bold=True, colour=GREY)
+        text(s, x + 0.12, 5.64, 2.1, 0.95, clip(row["evidence"], 100), size=10, colour=INK if rag else GREY)
     notes(s, ["Roadmap: built by code from the action tracker. Each open item sits at the milestone its 'needed by' stage points to.",
               "Dates appear only where the change agent quoted them from the data room."] +
           [f"{x['milestone']}: {x['date']}" + (f" ({x['source']['document']}: \"{x['source']['quote']}\")" if x["source"] else "")
            for x in stops] +
           ["", "Readiness questions: this project's own method and wording, built on published research on readiness for organisational change: Armenakis, Harris and Mossholder (1993), 'Creating readiness for organizational change', Human Relations 46(6), 681-703; Holt, Armenakis, Feild and Harris (2007), 'Readiness for organizational change: the systematic development of a scale', Journal of Applied Behavioral Science 43(2), 232-255. Evaluating readiness is also one of the five areas of ACMP's Standard for Change Management.", "A rating appears only with a quote; otherwise 'not yet known'. A person checks each rating."] +
           [f"{r['factor']} ({r['term']}): {r['rating']}" + (f" ({r['document']}: \"{r['quote']}\")" if r["quote"] else "")
-           for r in status.get("readiness") or []])
+           for r in status.get("readiness") or []] +
+          ["", "Regulatory dates are fixed in code, each with its source, and shown with the condition under which they apply:"] +
+          [f"{r['date']}: {r['what']} ({r['condition']}). Source: {r['source']}." for r in status.get("regulatory") or []])
 
-    # 6. Risks and disputes
+    # 6. Value tracking and handover to business as usual (the value agent)
+    s = page("Value tracking and handover to business as usual",
+             "Benefits from the deal value case, with status only where a report quotes it; what each owner takes on")
+    rows = status.get("value") or []
+    status_rag = {"achieved": "GREEN", "on track": "GREEN", "behind": "RED", "conflicting reports": "AMBER"}
+    text(s, 0.6, 1.75, 8, 0.35, "Value tracker", size=14, bold=True, colour=NAVY)
+    if not rows:
+        text(s, 0.6, 2.2, 8, 0.5, "No value case in the data room yet", size=12, colour=GREY)
+    else:
+        shown, bottom = table(s, 0.6, 2.15, [2.0, 3.25, 1.5, 1.35],
+                              ["Benefit", "Target", "Due", "Status"],
+                              [[(clip(r["benefit"], 40), NAVY, True), clip(r["target"], 110), r["due"],
+                                (("\u25CF " + r["status"].capitalize()) if r["status"] in status_rag else "Not yet reported",
+                                 RAG_COLOUR[status_rag[r["status"]]] if r["status"] in status_rag else GREY, True)]
+                               for r in rows], size=10.5, min_h=0.5)
+        if shown < len(rows):
+            more(s, bottom, f"+{len(rows) - shown} more benefit(s): listed in the notes")
+    text(s, 8.95, 1.75, 3.8, 0.35, "What each owner takes on", size=14, bold=True, colour=NAVY)
+    owners = status.get("handover") or []
+    if not owners:
+        text(s, 8.95, 2.2, 3.8, 0.5, "No open items to hand over", size=12, colour=GREY)
+    else:
+        shown, bottom = table(s, 8.95, 2.15, [1.85, 0.55, 0.55, 0.83], ["Proposed owner", "Open", "High", "Top score"],
+                              [[(clip(o["owner"], 30), NAVY, True), str(o["open"]), str(o["high"]), str(o["top"])]
+                               for o in owners], size=10.5, min_h=0.4)
+        if shown < len(owners):
+            text(s, 8.95, min(bottom + 0.04, 6.66), 3.8, 0.3, f"+{len(owners) - shown} more owner(s): in the notes",
+                 size=10.5, bold=True, colour=TEAL)
+    notes(s, ["Value tracker: each benefit, target and due date is quoted from the deal value case; a status appears "
+              "only where an integration status report quotes it, otherwise 'not yet reported'. The agent may not guess.",
+              "What each owner takes on: built by code from the action tracker (open items, high ones, most urgent score), "
+              "for the handover from the integration team to business as usual. Owners are proposed role titles."] +
+          [f"{r['benefit']}: {r['target']} Due {r['due']}. Status: {r['status']}."
+           + (f" Target source: {r['document']}: \"{r['quote']}\"" if r["quote"] else "")
+           + (f" Status source: {r['status_document']}: \"{r['status_quote']}\"" if r["status_quote"] else "")
+           + (f" Conflicting source: {r['other_document']}: \"{r['other_quote']}\"" if r.get("other_quote") else "")
+           for r in rows] +
+          [f"{o['owner']}: {o['open']} open, {o['high']} high, top score {o['top']} ({', '.join(o['ids'])})" for o in owners])
+
+    # 7. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")
     text(s, 0.6, 1.8, 7, 0.35, "Top risks", size=14, bold=True, colour=NAVY)
     y = 2.25
@@ -535,7 +608,7 @@ def write_deck(status: dict, path: str) -> str:
         f"{c['from']} challenge to {d['id']}: {c.get('document', '')}: \"{c.get('quote', '')}\""
         for d in status["disputes"] for c in d["challenges"]])
 
-    # 7. What changed and next steps
+    # 8. What changed and next steps
     s = page("What changed and next steps", "Compared with the last report")
     text(s, 0.6, 1.8, 5.8, 0.35, "What changed", size=14, bold=True, colour=NAVY)
     text(s, 6.9, 1.8, 5.8, 0.35, "Next steps", size=14, bold=True, colour=NAVY)

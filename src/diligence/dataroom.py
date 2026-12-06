@@ -9,8 +9,9 @@ import os
 from pathlib import Path
 
 DEPARTMENTS = ("legal", "finance", "commercial", "tax", "compliance", "hr", "it")  # "it" is shown as Technology
-# Every clean-team area, including the change agent's (staff survey and integration planning, in aggregate only).
-AREAS = DEPARTMENTS + ("change",)
+# Every clean-team area: the departments, the change agent's (staff survey and integration planning, in
+# aggregate only) and the value agent's (the deal value case and integration status reports).
+AREAS = DEPARTMENTS + ("change", "value")
 DEFAULT_ROOT = Path(__file__).resolve().parents[2] / "data" / "dataroom"
 
 

@@ -161,3 +161,25 @@ Run date 2026-12-06. Phase: Due diligence. Sample findings written for the sampl
 - Day 100: 8 July 2027, 6 open item(s). Source: change/integration_planning_note.txt: "The integration plan sets a review on 8 July 2027, Day 100."
 
 **For the reviewer:** 0 rejected item(s), 0 flag(s) from the change agent.
+
+## Value tracking (value agent)
+
+- **What the agent read:** value/deal_value_case.txt
+- Each benefit, target and due date is quoted from the deal value case. A status appears only where an integration status report quotes it; otherwise it is not yet reported. Where two reports disagree, both are shown and a person decides.
+
+- **Cross-selling to grocery clients**: Sell the forecasting engine to 10 of the buyer's grocery clients, due 31 December 2027. Status: not yet reported. Target source: value/deal_value_case.txt: "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027"
+- **Cloud hosting saving**: Save £400,000 a year by moving cloud hosting onto the buyer's contract, due 30 September 2027. Status: not yet reported. Target source: value/deal_value_case.txt: "save £400,000 a year by moving cloud hosting onto the buyer's contract by 30 September 2027"
+- **Customer retention**: Keep at least 21 of the 23 customer contracts in place, due 31 March 2028. Status: not yet reported. Target source: value/deal_value_case.txt: "keep at least 21 of the 23 customer contracts in place until 31 March 2028"
+
+**Handover to business as usual: what each proposed owner takes on**
+
+- General Counsel: 4 open item(s), 2 high, top score 9 (LEGAL-1, LEGAL-2, LEGAL-3, LEGAL-4)
+- CTO: 4 open item(s), 2 high, top score 6 (TECH-1, TECH-2, TECH-4, TECH-3)
+- CFO: 4 open item(s), 1 high, top score 6 (FINANCE-1, FINANCE-4, FINANCE-3, FINANCE-5)
+- HR Director: 4 open item(s), 0 high, top score 6 (HR-1, HR-3, HR-2, HR-4)
+- Steering committee: 1 open item(s), 0 high, top score 6 (FINANCE-2)
+- Chief Commercial Officer: 3 open item(s), 0 high, top score 4 (COMMERCIAL-3, COMMERCIAL-4, COMMERCIAL-2)
+- Chief Compliance Officer: 2 open item(s), 0 high, top score 4 (COMPLIANCE-1, COMPLIANCE-2)
+- Head of Tax: 1 open item(s), 0 high, top score 2 (TAX-2)
+
+**For the reviewer:** 0 rejected item(s), 0 flag(s) from the value agent.

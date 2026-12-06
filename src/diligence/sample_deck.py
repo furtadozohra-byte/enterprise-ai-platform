@@ -19,7 +19,8 @@ from src.diligence.identity import serve_read
 from src.diligence.handover import write_handover
 from src.diligence.status_deck import build_status, save_status, write_deck
 
-OUT = Path(__file__).resolve().parents[2] / "docs" / "sample"
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "docs" / "sample"
 
 
 def f(issue, severity, document, quote, why, also=(), needed_by=None, note=None):
@@ -184,10 +185,39 @@ CHANGE = [
 ]
 
 
+# The value agent's sample reply: three targets from the deal value case; statuses only when the integration
+# status report (in the post-integration sample) is in the agent's area.
+V, R = "value/deal_value_case.txt", "value/integration_status_report.txt"
+VALUE_TARGETS = [
+    {"kind": "target", "benefit": "Cross-selling to grocery clients", "document": V, "due": "31 December 2027",
+     "target": "Sell the forecasting engine to 10 of the buyer's grocery clients.",
+     "quote": "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027"},
+    {"kind": "target", "benefit": "Cloud hosting saving", "document": V, "due": "30 September 2027",
+     "target": "Save £400,000 a year by moving cloud hosting onto the buyer's contract.",
+     "quote": "save £400,000 a year by moving cloud hosting onto the buyer's contract by 30 September 2027"},
+    {"kind": "target", "benefit": "Customer retention", "document": V, "due": "31 March 2028",
+     "target": "Keep at least 21 of the 23 customer contracts in place.",
+     "quote": "keep at least 21 of the 23 customer contracts in place until 31 March 2028"},
+]
+VALUE_STATUSES = [
+    {"kind": "status", "benefit": "Cross-selling to grocery clients", "status": "behind", "document": R,
+     "evidence": "Three clients have signed against a plan of six by this date.",
+     "quote": "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date"},
+    {"kind": "status", "benefit": "Cloud hosting saving", "status": "achieved", "document": R,
+     "evidence": "The move is complete and the saving is above target.",
+     "quote": "the move onto the buyer's contract is complete, and the annual saving is confirmed at £410,000"},
+    {"kind": "status", "benefit": "Customer retention", "status": "on track", "document": R,
+     "evidence": "22 of 23 contracts remain, above the minimum of 21.",
+     "quote": "22 of the 23 customer contracts remain in place."},
+]
+
+
 def scripted(messages):
     prompt = messages[0]["content"]
     if "You are the change management agent" in prompt:
         return json.dumps(CHANGE)
+    if "You are the value tracking agent" in prompt:
+        return json.dumps(VALUE_TARGETS + (VALUE_STATUSES if R in prompt else []))
     for dept in FINDINGS:
         if f"You are the {dept} due diligence agent" in prompt:
             if "Other departments flagged these findings" in prompt:
@@ -196,7 +226,9 @@ def scripted(messages):
     return "[]"
 
 
-def run_sample() -> dict:
+def run_sample(data_room_dir: str | None = None) -> dict:
+    """The sample run. `data_room_dir` points at another data room (the post-integration sample uses a copy
+    with an integration status report added)."""
     async def tools(name, args, server_env=None):
         if name == "read_data_room":
             return json.dumps(serve_read(args.get("agent_pass"), args.get("document", ""), key=server_env["DATA_ROOM_PASS_KEY"]))
@@ -205,7 +237,10 @@ def run_sample() -> dict:
                 "governance_check": "RISK LEVEL: HIGH\nSeveral HIGH findings need decisions before signing."}[name]
 
     original = wf.call_mcp_tool, wf.chat
+    saved_dir = os.environ.get("DATA_ROOM_DIR")
     wf.call_mcp_tool, wf.chat = tools, scripted  # stand-ins for this run only, put back afterwards
+    if data_room_dir:
+        os.environ["DATA_ROOM_DIR"] = data_room_dir
     try:
         return wf.build_mcp_workflow().invoke({
             "messages": [HumanMessage(content="Weekly status: Kestrel Bay Analytics data room")], "documents": [],
@@ -213,6 +248,11 @@ def run_sample() -> dict:
             "mcp_tool_calls": [], "data_room": True})
     finally:
         wf.call_mcp_tool, wf.chat = original
+        if data_room_dir:
+            if saved_dir is None:
+                os.environ.pop("DATA_ROOM_DIR", None)
+            else:
+                os.environ["DATA_ROOM_DIR"] = saved_dir
 
 
 def main() -> None:
@@ -225,6 +265,23 @@ def main() -> None:
     write_handover(status, record, str(OUT / "handover_sample.md"))
     print(f"Overall {status['overall']}; decisions {len(status['decisions'])}; disputes {len(status['disputes'])}; "
           f"written to {OUT}")
+    # The same deal later on: the data room plus an integration status report, phase Post-integration.
+    import shutil
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        room = Path(tmp) / "dataroom"
+        shutil.copytree(ROOT / "data" / "dataroom", room)
+        shutil.copy(ROOT / "data" / "samples" / "post_integration" / "value" / "integration_status_report.txt",
+                    room / "value" / "integration_status_report.txt")
+        later = run_sample(str(room))
+    post = OUT / "post_integration"
+    post.mkdir(parents=True, exist_ok=True)
+    status = build_status(later, previous=status, phase="Post-integration", run_date="2027-10-01",
+                          source_label="Sample findings written for the sample, not a live model run")
+    save_status(status, str(post / "status_post_integration.json"))
+    write_deck(status, str(post / "status_deck_post_integration.pptx"))
+    write_handover(status, later, str(post / "handover_post_integration.md"))
+    print(f"Post-integration sample: value {[(r['benefit'], r['status']) for r in status['value']]}; written to {post}")
 
 
 if __name__ == "__main__":

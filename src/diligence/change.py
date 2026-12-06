@@ -37,6 +37,14 @@ STAGE_TO_MILESTONE = {"before signing": "Signing", "before completion": "Complet
                       "first 100 days": "Day 100"}
 # "We are here": the position between milestones for each deal phase (0 = before signing).
 PHASE_POSITION = {"Due diligence": 0, "Signing to completion": 1, "Day 1 to 100 days": 3, "Post-integration": 4}
+# Regulatory dates shown on the roadmap. Fixed, sourced and conditional: a person confirms whether they apply.
+REGULATORY_DATES = (
+    {"date": "2 December 2027",
+     "what": "EU AI Act high-risk rules apply to Annex III systems, such as AI used in hiring",
+     "condition": "only where the AI is used in the EU and falls within Annex III; not every AI tool used in hiring does",
+     "source": "Regulation (EU) 2026/1744 (the AI Omnibus), in force 27 July 2026, which moved the date from 2 August "
+               "2026 (White & Case and Lewis Silkin summaries, July 2026)"},
+)
 _DATE = re.compile(r"\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b")
 
 

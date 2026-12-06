@@ -69,6 +69,27 @@ def build_handover(status: dict, record: dict) -> str:
                       for x in stops]
         lines += ["", f"**For the reviewer:** {sum(r.get('department') == 'change' for r in rejected)} rejected item(s), "
                   f"{len(flags_for('change', flags))} flag(s) from the change agent.", ""]
+    value_rows = [v for v in status.get("value") or [] if isinstance(v, dict)]
+    if value_rows or read.get("value"):
+        docs = _strings(read.get("value"))
+        lines += ["## Value tracking (value agent)", "",
+                  "- **What the agent read:** " + ("; ".join(docs) if docs else "no documents recorded for this run"),
+                  "- Each benefit, target and due date is quoted from the deal value case. A status appears only where an "
+                  "integration status report quotes it; otherwise it is not yet reported. Where two reports disagree, "
+                  "both are shown and a person decides.", ""]
+        lines += [f"- **{v['benefit']}**: {v['target'].rstrip('.')}, due {v['due']}. Status: {v['status']}."
+                  + (f" {v['evidence'].rstrip('.')}." if v.get("evidence") else "")
+                  + (f" Target source: {v['document']}: \"{v['quote']}\"" if v.get("quote") else "")
+                  + (f" Status source: {v['status_document']}: \"{v['status_quote']}\"" if v.get("status_quote") else "")
+                  + (f" Conflicting source: {v['other_document']}: \"{v['other_quote']}\"" if v.get("other_quote") else "")
+                  for v in value_rows]
+        owners = [o for o in status.get("handover") or [] if isinstance(o, dict)]
+        if owners:
+            lines += ["", "**Handover to business as usual: what each proposed owner takes on**", ""]
+            lines += [f"- {o['owner']}: {o['open']} open item(s), {o['high']} high, top score {o['top']} "
+                      f"({', '.join(o['ids'])})" for o in owners]
+        lines += ["", f"**For the reviewer:** {sum(r.get('department') == 'value' for r in rejected)} rejected item(s), "
+                  f"{len(flags_for('value', flags))} flag(s) from the value agent.", ""]
     return "\n".join(lines).rstrip() + "\n"
 
 
