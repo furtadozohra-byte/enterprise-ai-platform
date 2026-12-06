@@ -3,3 +3,4 @@ TAX COMPUTATIONS SUMMARY, Kestrel Bay Analytics Ltd. Fictional sample.
 Corporation tax returns for the years to 31 March 2023, 2024 and 2025 were filed on time.
 Research and development tax relief of £210,000 was claimed for the year to 31 March 2025.
 The R&D claim was prepared by the finance team without an external adviser's review.
+The R&D claim includes £95,000 of staff costs for developing the AI forecasting engine.

@@ -4,3 +4,4 @@ Headcount: 42 employees.
 The four senior engineers who maintain the forecasting engine are on one month's notice.
 None of the four senior engineers has a non-compete or non-solicitation clause in their contract.
 Annual salary of the head of engineering, Dana Okafor: £128,000.
+An AI tool screens job applications and rejects some before a person sees them, since early 2026.

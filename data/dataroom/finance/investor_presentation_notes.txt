@@ -1,0 +1,5 @@
+INVESTOR PRESENTATION NOTES, Kestrel Bay Analytics Ltd, 2026. Fictional sample.
+
+Slide 7 states that the AI forecasting engine cuts customers' stock waste by 30%.
+No analysis supporting the 30% figure is held in the finance folder.
+Spend on AI models and cloud computing was £310,000 in the year to 31 March 2026 (2025: £140,000).

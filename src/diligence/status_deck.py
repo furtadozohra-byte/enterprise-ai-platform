@@ -2,16 +2,17 @@
 
 No AI writes this. It only arranges what the run already holds (sourced findings, responses, flags and the
 traffic light), so every line on a slide traces to a finding, and each finding's source sits in the speaker
-notes. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
+notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-Five slides: status at a glance (with what is in good shape), decisions needed, the action tracker (urgency
-score, needed-by stage and proposed owner for every open item), risks and disputes, what changed and next steps.
+Six slides: status at a glance (with the deal phase and what is in good shape), decisions needed, the action
+tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
+(proposed by the agents), risks and disputes, what changed and next steps.
 """
 import json
 from datetime import date
 
-from src.diligence.agents import hr_safe_to_route
+from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
 from src.diligence.dataroom import DEPARTMENTS
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
@@ -31,6 +32,13 @@ def urgency(f: dict) -> int:
     return SEVERITY_WEIGHT.get(f["severity"], 1) * STAGE_WEIGHT.get(f.get("needed_by", "not stated"), 2)
 
 
+def flags_for(department: str, flags: list) -> list:
+    """The run's flags that belong to one department's agent, in every format the workflow writes them."""
+    d = department
+    return [fl for fl in flags if isinstance(fl, str) and
+            (fl.startswith(f"{d}:") or f"the {d} agent" in fl or fl.startswith(f"{d} agent"))]
+
+
 def _hr_gist(text: str) -> bool:
     return not hr_safe_to_route(text)
 
@@ -42,10 +50,11 @@ def _safe(f: dict) -> dict:
     out = dict(f)
     if f["department"] == "hr":
         out["document"] = "hr/[held back]"
-        text = ". ".join(str(f.get(k, "")).strip().rstrip(".") for k in ("issue", "quote", "why_it_matters"))
+        text = ". ".join(str(f.get(k, "")).strip().rstrip(".") for k in ("issue", "quote", "why_it_matters", "integration_note"))
         if _hr_gist(text):
             out.update(issue="HR finding that may involve personal data (detail with the HR reviewer)",
-                       quote="[held back: HR clean team]", why_it_matters="")
+                       quote="[held back: HR clean team]", why_it_matters="",
+                       integration_note="Ask the HR reviewer" if f.get("integration_note") not in (None, "", "not stated") else "not stated")
     responses = []
     for r in f.get("responses", []):
         r = dict(r)
@@ -63,8 +72,11 @@ def _key(f: dict) -> str:
     return f"{f['department']}|{f['issue']}"
 
 
+PHASES = ("Due diligence", "Signing to completion", "Day 1 to 100 days", "Post-integration")
+
+
 def build_status(record: dict, previous: dict | None = None, deal: str = "Kestrel Bay Analytics (fictional)",
-                 source_label: str = "", run_date: str | None = None) -> dict:
+                 source_label: str = "", run_date: str | None = None, phase: str = "Due diligence") -> dict:
     """Everything the deck shows, as plain data (also saved as JSON for next week's comparison)."""
     # Only the four known severities are shown; anything else (a hand-edited record) is left out, as the agents' own
     # source check would have rejected it.
@@ -79,11 +91,15 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     for f in findings:
         f["needed_by"] = f.get("needed_by") if f.get("needed_by") in STAGE_WEIGHT else "not stated"
         f["urgency"] = urgency(f)
+        note = f.get("integration_note")
+        f["integration_note"] = note.strip()[:MAX_NOTE_CHARS] if isinstance(note, str) and note.strip() else "not stated"
+        if agent_text_flags([f]):  # wording that tries to instruct an agent is never shown as an action
+            f["integration_note"] = "[held back: flagged for the reviewer]"
     flags = record.get("security_flags") or []
     workstreams = []
     for d in list(DEPARTMENTS) + sorted({f["department"] for f in findings} - set(DEPARTMENTS)):
         mine = [f for f in findings if f["department"] == d]
-        dept_flags = [fl for fl in flags if fl.startswith(f"{d}:") or f"the {d} agent" in fl or fl.startswith(f"{d} agent")]
+        dept_flags = flags_for(d, flags)
         if any(f["severity"] == "HIGH" for f in mine) or dept_flags:
             rag = "RED"
         elif any(f["severity"] == "MEDIUM" or f.get("status") == "DISPUTED" for f in mine):
@@ -105,7 +121,8 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     tracker = sorted(({"id": f.get("id", ""), "issue": f["issue"], "severity": f["severity"], "needed_by": f["needed_by"],
                        "urgency": f["urgency"], "workstream": WORKSTREAM.get(f["department"], f["department"]),
                        "owner": "Steering committee" if f.get("status") == "DISPUTED" else PROPOSED_OWNER.get(f["department"], "Steering committee"),
-                       "status": "Disputed" if f.get("status") == "DISPUTED" else "Open"} for f in findings),
+                       "status": "Disputed" if f.get("status") == "DISPUTED" else "Open",
+                       "integration_note": f["integration_note"]} for f in findings),
                      key=lambda t: (-t["urgency"], SEVERITY_ORDER.get(t["severity"], 3)))
     disputes = [{"id": f.get("id", ""), "finding": f["issue"], "raised_by": f["department"],
                  "challenges": [r for r in f.get("responses", []) if r["response"] == "challenge"]}
@@ -136,6 +153,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
         next_steps.append(f"Reviewer to check {len(flags)} flag(s) raised during the run")
     next_steps.append("Person signing off to approve or return this run: nothing is final until then")
     return {"deal": deal, "date": run_date or date.today().isoformat(), "source_label": source_label,
+            "phase": phase if phase in PHASES else PHASES[0],
             "overall": record.get("traffic_light", "RED"), "workstreams": workstreams, "decisions": decisions,
             "risks": findings[:5], "disputes": disputes, "changes": changes, "next_steps": next_steps,
             "tracker": tracker, "strengths": strengths, "score_rule": SCORE_RULE,
@@ -220,7 +238,7 @@ def write_deck(status: dict, path: str) -> str:
         return [f"{f.get('id', '')} [{f['severity']}] {f['issue']}: {f['document']}: \"{f['quote']}\"" for f in fs]
 
     # 1. Status at a glance
-    s = page("Deal status at a glance", "IMO weekly status: overall and by workstream")
+    s = page("Deal status at a glance", f"IMO weekly status: overall and by workstream. Phase: {status.get('phase', PHASES[0])}")
     text(s, 0.6, 1.55, 3, 0.4, "Overall", size=16, bold=True)
     pill(s, 2.0, 1.52, status["overall"])
     y = 2.15
@@ -290,7 +308,31 @@ def write_deck(status: dict, path: str) -> str:
               "All items:"] + [f"{t['id']} score {t['urgency']} [{t['severity']}, {t['needed_by']}] {t['issue']} "
                                f"(owner: {t['owner']}, {t['status']})" for t in status["tracker"]])
 
-    # 4. Risks and disputes
+    # 4. Day 1 and integration: what each open item asks of the integration team
+    s = page("Day 1 and integration actions",
+             "Proposed by the agents. Integration items first (before Day 1, then first 100 days), then deal items")
+    order = {stage: i for i, stage in enumerate(("before Day 1", "first 100 days", "before completion", "before signing", "not stated"))}
+    actions = sorted((t for t in status["tracker"] if t.get("integration_note", "not stated") != "not stated"),
+                     key=lambda t: (order.get(t["needed_by"], 4), -t["urgency"]))
+    for label, x, w in (("Needed by", 0.6, 1.8), ("Item", 2.5, 4.2), ("Proposed integration action", 6.8, 4.4), ("Proposed owner", 11.3, 1.9)):
+        text(s, x, 1.55, w, 0.4, label, size=11, bold=True, colour=GREY)
+    y = 2.0
+    for t in actions[:7]:
+        note = t["integration_note"] if len(t["integration_note"]) <= 110 else t["integration_note"][:107].rstrip() + "..."
+        text(s, 0.6, y, 1.8, 0.55, t["needed_by"], size=11, bold=True, colour=NAVY)
+        text(s, 2.5, y, 4.2, 0.55, f"{t['id']} {t['workstream']}: {t['issue']}", size=11)
+        text(s, 6.8, y, 4.4, 0.55, note, size=11)
+        text(s, 11.3, y, 1.9, 0.55, t["owner"], size=11, bold=True, colour=NAVY)
+        y += 0.6
+    if not actions:
+        text(s, 0.6, y, 9, 0.5, "No integration actions proposed yet", size=14)
+    if len(actions) > 7:
+        text(s, 2.5, y, 9, 0.4, f"+{len(actions) - 7} more action(s): listed in the notes", size=12, bold=True, colour=GOLD)
+    notes(s, ["Each action is proposed by the department agent, not decided. The integration team and the owner decide.",
+              "Items with no proposed action are left off this slide; they are still on the action tracker.", "All actions:"] +
+          [f"{t['id']} [{t['needed_by']}] {t['issue']}: {t['integration_note']} (owner: {t['owner']})" for t in actions])
+
+    # 5. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")
     text(s, 0.6, 1.55, 7, 0.4, "Top risks", size=16, bold=True, colour=NAVY)
     y = 2.1
@@ -311,7 +353,7 @@ def write_deck(status: dict, path: str) -> str:
         f"{c['from']} challenge to {d['id']}: {c.get('document', '')}: \"{c.get('quote', '')}\""
         for d in status["disputes"] for c in d["challenges"]])
 
-    # 5. What changed and next steps
+    # 6. What changed and next steps
     s = page("What changed and next steps", "Compared with the last report")
     text(s, 0.6, 1.55, 6, 0.4, "What changed", size=16, bold=True, colour=NAVY)
     text(s, 6.9, 1.55, 6, 0.4, "Next steps", size=16, bold=True, colour=NAVY)

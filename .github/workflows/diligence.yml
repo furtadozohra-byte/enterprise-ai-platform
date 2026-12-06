@@ -8,6 +8,11 @@ on:
       model:
         description: "Gemini model (free tier)"
         default: "gemini-3.6-flash"
+      phase:
+        description: "Deal phase shown on the deck"
+        type: choice
+        default: "Due diligence"
+        options: ["Due diligence", "Signing to completion", "Day 1 to 100 days", "Post-integration"]
 
 permissions:
   contents: read
@@ -33,6 +38,7 @@ jobs:
           CHROMA_PERSIST_DIR: ./data/vectors
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           LLM_MODEL: gemini/${{ inputs.model }}
+          DEAL_PHASE: ${{ inputs.phase }}
         shell: bash
         run: |
           set -o pipefail
@@ -46,3 +52,4 @@ jobs:
             diligence_run.json
             status.json
             status_deck.pptx
+            handover.md
