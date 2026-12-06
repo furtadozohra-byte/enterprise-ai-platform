@@ -1,0 +1,15 @@
+{
+  "deal": "Kestrel Bay Analytics (fictional sample)",
+  "set_by": "Buyer's competition counsel (fictional sample)",
+  "gatekeeper": "Buyer's competition counsel",
+  "note": "Need to know only. A finding goes, without the gatekeeper, only to departments every one of its labels allows. Anything else, and every deal-critical finding, waits for the gatekeeper. Country rules can only narrow these lists.",
+  "may_go_to": {
+    "general": ["legal", "finance", "commercial", "tax", "compliance", "hr", "it"],
+    "competitively sensitive": ["legal", "finance"],
+    "personal data": ["hr", "legal", "compliance"]
+  },
+  "countries": {
+    "EU": {"personal data": ["hr", "legal"]},
+    "US": {"personal data": ["hr", "legal"]}
+  }
+}

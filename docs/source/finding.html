@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<style>
+  .flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:30px;position:relative}
+  .step{background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--teal);padding:14px 14px 13px;display:flex;flex-direction:column}
+  .step .n{font-size:12.5px;color:var(--teal);margin-bottom:6px}
+  .step h2{font-family:"SS4",serif;font-weight:600;font-size:19px;line-height:1.15;margin-bottom:8px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .step p{font-size:13.5px;line-height:1.48;color:var(--paper)}
+  .step .proof{margin-top:10px;background:var(--navy3);border-left:2px solid var(--teal);padding:9px 10px}
+  .step .proof .q{font-family:"SS4",serif;font-style:italic;font-size:13.5px;line-height:1.4;font-optical-sizing:none;font-variation-settings:"opsz" 16}
+  .step .proof .src{font-size:11.5px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+  .step.gold{border-top-color:var(--gold)} .step.gold .n{color:var(--gold)}
+  .step .foot2{margin-top:auto;padding-top:10px;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .rej{margin-top:22px;display:grid;grid-template-columns:260px 1fr;gap:20px;border-top:2px solid var(--teal);padding-top:16px}
+  .rej h3{font-family:"SS4",serif;font-weight:500;font-size:20px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .rej h3 + p{font-size:13.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .reasons{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}
+  .reasons div{font-size:13.5px;line-height:1.45;padding:7px 0;border-top:1px solid var(--line)}
+  .reasons q{color:var(--paper);quotes:"“" "”"} .reasons span{color:var(--muted)}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Quoted and need-to-know · picture 3 of 5 · an example from the sample deal</div>
+  <h1>One finding, both sides</h1>
+  <p class="lede"><b>Need to know, and no agent settles a disagreement.</b> One example, followed step by step from the sample deal: raised by
+    Finance, released by counsel to the teams that need it, challenged by Legal with its own quote, and handed to a person with both sides on the page.</p>
+
+  <div class="flow">
+    <div class="step">
+      <div class="n">1 · Finance agent</div>
+      <h2>Raises a finding</h2>
+      <p>Revenue depends heavily on one customer. Medium, needed before signing, also relevant to Legal.</p>
+      <div class="proof"><div class="q">“Largest customer: Brightwell Retail plc, 38% of revenue.”</div><div class="src">finance/management_accounts_fy2026.txt</div></div>
+    </div>
+    <div class="step">
+      <div class="n">2 · Code, not AI</div>
+      <h2>Checks the quote</h2>
+      <p>The document must be one this agent was allowed to read, and the quote must appear in it word for word: whole words, 5 to 40 of them.</p>
+      <div class="proof"><div class="q">Found, word for word.</div><div class="src">The finding is kept and given its ID: FINANCE-2</div></div>
+    </div>
+    <div class="step">
+      <div class="n">3 · Routing agent and counsel</div>
+      <h2>Goes only to those who need it</h2>
+      <p>The routing agent proposes Legal and Commercial, with a reason each, and labels it competitively sensitive and deal-critical. So it waits for counsel, the gatekeeper, who releases it to those two.</p>
+      <div class="foot2">The finding travels, never the documents. Every route is logged.</div>
+    </div>
+    <div class="step">
+      <div class="n">4 · Legal agent</div>
+      <h2>Challenges, with its own quote</h2>
+      <p>“Should be HIGH: that customer can terminate on a change of control.”</p>
+      <div class="proof"><div class="q">“Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control.”</div><div class="src">legal/customer_agreement_brightwell.txt</div></div>
+    </div>
+    <div class="step gold">
+      <div class="n">5 · A person</div>
+      <h2>Decides</h2>
+      <p>The finding is marked DISPUTED and goes to the steering committee. The deck shows Finance's view and Legal's challenge side by side.</p>
+      <div class="foot2">The agents propose. Nothing is final until a person signs off.</div>
+    </div>
+  </div>
+
+  <div class="rej">
+    <div><h3>What gets thrown out</h3><p>Every rejection is kept, with its reason, and shown to the reviewer. Real reasons the code gives:</p></div>
+    <div class="reasons">
+      <div><q>quote not found in finance/management_accounts_fy2026.txt</q> <span>the words are not in the document</span></div>
+      <div><q>quote too short (fewer than 5 words) to show where the finding comes from</q></div>
+      <div><q>cites 'hr/employee_terms_summary.txt', which this agent did not read</q> <span>another area's file</span></div>
+      <div><q>the target or benefit has a figure that is not in the quote</q> <span>value agent: an invented figure</span></div>
+    </div>
+  </div>
+
+  <div class="foot" style="margin-top:24px">
+    <div>Fictional sample deal (Kestrel Bay Analytics). Every quote and reason is copied from the sample run and the platform's own code.<br>github.com/furtadozohra-byte/enterprise-ai-platform</div>
+    <div class="name">Zohra Furtado</div>
+  </div>
+</body></html>

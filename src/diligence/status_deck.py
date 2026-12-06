@@ -16,7 +16,7 @@ from datetime import date
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
-from src.diligence.value import owner_handover, value_rows
+from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence.dataroom import DEPARTMENTS
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
@@ -49,11 +49,19 @@ def _hr_gist(text: str) -> bool:
     return not hr_safe_to_route(text)
 
 
-def _safe(f: dict) -> dict:
+CLEAN_TEAM_QUOTE = "[kept in the clean team until completion: competitively sensitive]"
+
+
+def _safe(f: dict, before_completion: bool = True) -> dict:
     """The finding as the steering committee may see it: the same rule as routing between departments.
     HR document names never appear; HR wording appears only if it passes the personal-data check; and
-    an HR agent's response on any finding is held back the same way."""
+    an HR agent's response on any finding is held back the same way. Before completion, a finding labelled
+    competitively sensitive goes upwards as its headline only: the quote stays in the clean team."""
     out = dict(f)
+    from src.diligence.routing import code_labels  # code's own labels count even if routing never saw the finding
+    if before_completion and ("competitively sensitive" in str(f.get("sensitivity", ""))
+                              or "competitively sensitive" in code_labels(f)):
+        out["quote"] = CLEAN_TEAM_QUOTE
     if f["department"] == "hr":
         out["document"] = "hr/[held back]"
         text = ". ".join(str(f.get(k, "")).strip().rstrip(".") for k in ("issue", "quote", "why_it_matters", "integration_note"))
@@ -74,6 +82,36 @@ def _safe(f: dict) -> dict:
     return out
 
 
+def clean_previous(previous) -> tuple:
+    """Last week's status file is the platform's only memory between runs (OWASP ASI06; Attack Lab A17). Only
+    what this code would itself have written is used: known departments, colours, severities and statuses, and
+    text with no wording aimed at an agent or the reviewer. Anything else is left out and reported."""
+    if not isinstance(previous, dict) or not previous:
+        return None, []
+    problems, keep = [], {"findings": [], "workstreams": [], "value": []}
+
+    def ok_text(t, limit):
+        return isinstance(t, str) and 0 < len(t) <= limit and not agent_text_flags([{"issue": t}])
+    for f in previous.get("findings") or []:
+        if (isinstance(f, dict) and f.get("department") in DEPARTMENTS and f.get("severity") in SEVERITY_ORDER
+                and ok_text(f.get("issue"), 240)):
+            keep["findings"].append({"department": f["department"], "issue": f["issue"], "severity": f["severity"]})
+        else:
+            problems.append("a finding that is not in the form this platform writes, or tries to instruct")
+    for w in previous.get("workstreams") or []:
+        if isinstance(w, dict) and w.get("department") in DEPARTMENTS and w.get("rag") in RAG_COLOUR:
+            keep["workstreams"].append({"department": w["department"], "rag": w["rag"]})
+        else:
+            problems.append("a workstream colour that is not red, amber or green")
+    for v in previous.get("value") or []:
+        if (isinstance(v, dict) and ok_text(v.get("benefit"), 60)
+                and v.get("status") in STATUSES + (CONFLICT, "not yet reported")):
+            keep["value"].append({"benefit": v["benefit"], "status": v["status"]})
+        else:
+            problems.append("a value status that is not one this platform writes")
+    return keep, sorted(set(problems))
+
+
 def _key(f: dict) -> str:
     return f"{f['department']}|{f['issue']}"
 
@@ -89,7 +127,8 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     valid = [f for f in (record.get("findings") or []) if isinstance(f, dict)
              and all(isinstance(f.get(k), str) and f.get(k) for k in ("department", "issue", "severity", "document"))
              and f["severity"] in SEVERITY_ORDER]
-    findings = sorted((_safe(dict(f, quote=str(f.get("quote", "")))) for f in valid),
+    before_completion = (phase if phase in PHASES else PHASES[0]) in PHASES[:2]
+    findings = sorted((_safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in valid),
                       key=lambda f: (SEVERITY_ORDER.get(f["severity"], 3), f["department"]))
     # Strengths never change a colour on their own. One another department challenges stays with the risks as a dispute.
     strengths = [f for f in findings if f["severity"] == "GOOD" and f.get("status") != "DISPUTED"]
@@ -130,7 +169,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     tracker = sorted(({"id": f.get("id", ""), "issue": f["issue"], "severity": f["severity"], "needed_by": f["needed_by"],
                        "urgency": f["urgency"], "workstream": ws_name(f["department"]),
                        "owner": "Steering committee" if f.get("status") == "DISPUTED" else PROPOSED_OWNER.get(f["department"], "Steering committee"),
-                       "status": "Disputed" if f.get("status") == "DISPUTED"
+                       "status": "Quarantined" if f.get("quarantined") else "Disputed" if f.get("status") == "DISPUTED"
                        else "Overdue" if now >= PAST_FROM.get(f["needed_by"], 99) else "Open",
                        "integration_note": f["integration_note"]} for f in findings),
                      key=lambda t: (-t["urgency"], SEVERITY_ORDER.get(t["severity"], 3)))
@@ -139,6 +178,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                 for f in findings if f.get("status") == "DISPUTED"]
     changes = []
     value = value_rows(record.get("value"))
+    previous, memory_problems = clean_previous(previous)
     if previous:
         old = [f for f in (previous.get("findings") or []) if isinstance(f, dict)]
         for label, was, is_now in (("", [f for f in old if f.get("severity") != "GOOD"], findings),
@@ -163,6 +203,16 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                   for d in decisions
                   if d["severity"] == "HIGH" and not d["disputed"]]
     next_steps += [f"Steering committee to settle the dispute on {d['id']}" for d in disputes]
+    next_steps += [f"Reviewer to check last week's status file: left out {p}" for p in memory_problems]
+    routing = record.get("routing") if isinstance(record.get("routing"), dict) else {}
+    held = {}
+    for h in routing.get("held") or []:
+        if isinstance(h, dict) and isinstance(h.get("id"), str) and isinstance(h.get("department"), str):
+            held.setdefault((h["id"], str(h.get("gatekeeper", "The gatekeeper")), str(h.get("why", ""))), []).append(
+                ws_name(h["department"]))
+    next_steps += [f"{gk} to decide whether {fid} may go to {', '.join(depts)}"
+                   + (" (deal-critical)" if why.startswith("deal-critical") else " (outside the protocol)")
+                   for (fid, gk, why), depts in held.items()]
     if record.get("rejected_findings"):
         next_steps.append(f"Reviewer to check {len(record['rejected_findings'])} rejected finding(s) or response(s)")
     if flags:
@@ -179,7 +229,9 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "tracker": tracker, "strengths": strengths, "score_rule": SCORE_RULE,
             "roadmap": build_roadmap(tracker, record.get("change"), phase),
             "readiness": readiness_rows(record.get("change")),
-            "value": value, "handover": owner_handover(tracker),
+            "value": value, "value_summary": value_summary(value), "handover": owner_handover(tracker),
+            "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
+                        "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
             "regulatory": [dict(r) for r in REGULATORY_DATES],
             "findings": findings + strengths, "flags": len(flags)}
 
@@ -544,24 +596,31 @@ def write_deck(status: dict, path: str) -> str:
              "Benefits from the deal value case, with status only where a report quotes it; what each owner takes on")
     rows = status.get("value") or []
     status_rag = {"achieved": "GREEN", "on track": "GREEN", "behind": "RED", "conflicting reports": "AMBER"}
-    text(s, 0.6, 1.75, 8, 0.35, "Value tracker", size=14, bold=True, colour=NAVY)
+    money_line = (status.get("value_summary") or {}).get("sentence") or ""
+    text(s, 0.6, 1.6, 12.13, 0.66, clip(money_line, 190), size=14, bold=True, colour=NAVY, font="Georgia")
+    text(s, 0.6, 2.38, 8, 0.35, "Value tracker", size=14, bold=True, colour=NAVY)
+
+    def money_cell(r):
+        parts = ([f"{pounds(r['yearly_value'])} a year"] if r.get("yearly_value") is not None else []) + \
+                ([f"{pounds(r['delivered'])} so far"] if r.get("delivered") is not None else [])
+        return "\n".join(parts) if parts else ("Not given", GREY, False)
     if not rows:
-        text(s, 0.6, 2.2, 8, 0.5, "No value case in the data room yet", size=12, colour=GREY)
+        text(s, 0.6, 2.8, 8, 0.5, "No value case in the data room yet", size=12, colour=GREY)
     else:
-        shown, bottom = table(s, 0.6, 2.15, [2.0, 3.25, 1.5, 1.35],
-                              ["Benefit", "Target", "Due", "Status"],
-                              [[(clip(r["benefit"], 40), NAVY, True), clip(r["target"], 110), r["due"],
+        shown, bottom = table(s, 0.6, 2.76, [1.85, 2.7, 1.3, 1.2, 1.05],
+                              ["Benefit", "Target", "Due", "Money", "Status"],
+                              [[(clip(r["benefit"], 40), NAVY, True), clip(r["target"], 125), r["due"], money_cell(r),
                                 (("\u25CF " + r["status"].capitalize()) if r["status"] in status_rag else "Not yet reported",
                                  RAG_COLOUR[status_rag[r["status"]]] if r["status"] in status_rag else GREY, True)]
                                for r in rows], size=10.5, min_h=0.5)
         if shown < len(rows):
             more(s, bottom, f"+{len(rows) - shown} more benefit(s): listed in the notes")
-    text(s, 8.95, 1.75, 3.8, 0.35, "What each owner takes on", size=14, bold=True, colour=NAVY)
+    text(s, 8.95, 2.38, 3.8, 0.35, "What each owner takes on", size=14, bold=True, colour=NAVY)
     owners = status.get("handover") or []
     if not owners:
-        text(s, 8.95, 2.2, 3.8, 0.5, "No open items to hand over", size=12, colour=GREY)
+        text(s, 8.95, 2.8, 3.8, 0.5, "No open items to hand over", size=12, colour=GREY)
     else:
-        shown, bottom = table(s, 8.95, 2.15, [1.85, 0.55, 0.55, 0.83], ["Proposed owner", "Open", "High", "Top score"],
+        shown, bottom = table(s, 8.95, 2.76, [1.85, 0.55, 0.55, 0.83], ["Proposed owner", "Open", "High", "Top score"],
                               [[(clip(o["owner"], 30), NAVY, True), str(o["open"]), str(o["high"]), str(o["top"])]
                                for o in owners], size=10.5, min_h=0.4)
         if shown < len(owners):
@@ -569,6 +628,11 @@ def write_deck(status: dict, path: str) -> str:
                  size=10.5, bold=True, colour=TEAL)
     notes(s, ["Value tracker: each benefit, target and due date is quoted from the deal value case; a status appears "
               "only where an integration status report quotes it, otherwise 'not yet reported'. The agent may not guess.",
+              "The money line is added up by code, only from sums of money quoted from the documents: what each benefit is "
+              "worth a year (from the value case) and what has been delivered so far (from status reports). "
+              + (("Not counted in money terms, as the value case gives no figure: "
+                  + ", ".join((status.get("value_summary") or {}).get("not_priced") or []) + ".")
+                 if (status.get("value_summary") or {}).get("not_priced") else ""),
               "What each owner takes on: built by code from the action tracker (open items, high ones, most urgent score), "
               "for the handover from the integration team to business as usual. Owners are proposed role titles."] +
           [f"{r['benefit']}: {r['target']} Due {r['due']}. Status: {r['status']}."

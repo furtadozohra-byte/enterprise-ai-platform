@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<style>
+  @font-face{font-family:"SS4";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2") format("woff2");font-weight:200 900}
+  @font-face{font-family:"SS4";font-style:italic;src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-italic.woff2") format("woff2");font-weight:200 900}
+  :root{--navy:#0B1F3A;--teal:#4FD1C5;--navy2:#132A4A;--navy3:#0F2542;--paper:#F2EFE8;--muted:#A3AEBF;--line:#2A3A55;--gold:#C9A45C;
+        --red:#E0917C;--green:#7FC08B;--amber:#E3B964}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--navy);font-family:"DM Sans",sans-serif;color:var(--paper);width:1200px;padding:52px 56px 40px}
+  .serif{font-family:"SS4",serif;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .rule{width:40px;height:3px;background:var(--teal);margin:0 0 18px}
+  .eyebrow{font-size:15px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+  h1{font-family:"SS4",serif;font-weight:500;font-size:48px;line-height:1.08;margin:14px 0 14px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .promise{font-size:18px;color:var(--muted);line-height:1.5;max-width:980px}
+  .promise b{color:var(--paper);font-weight:500}
+
+  /* the timeline: five stages, a gold sign-off seal at each */
+  .track{position:relative;margin:34px 0 0}
+  .track:before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:var(--gold);opacity:.55}
+  .stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;position:relative}
+  .stages>div{display:flex;flex-direction:column}
+  .seal{display:flex;align-items:center;gap:8px;height:32px;margin-bottom:12px}
+  .seal i{width:14px;height:14px;background:var(--gold);transform:rotate(45deg);flex:none;margin-left:2px;box-shadow:0 0 0 5px var(--navy)}
+  .seal span{font-size:12.5px;color:var(--gold);background:var(--navy);padding-right:8px}
+  .stage{background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--teal);padding:15px 15px 14px;display:flex;flex-direction:column;flex:1}
+  .stage h2{font-family:"SS4",serif;font-weight:600;font-size:21px;line-height:1.15;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .when{font-size:13px;color:var(--teal);margin:4px 0 10px}
+  .does{font-size:13.5px;line-height:1.48;color:var(--paper);margin-bottom:12px}
+  .proof{background:var(--navy3);border-left:2px solid var(--teal);padding:10px 11px 10px}
+  .proof .q{font-family:"SS4",serif;font-style:italic;font-size:13.5px;line-height:1.4;color:var(--paper);font-optical-sizing:none;font-variation-settings:"opsz" 16}
+  .proof .src{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.4;overflow-wrap:anywhere}
+  .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:3px;margin-top:8px;margin-right:4px}
+  .t-red{background:rgba(224,145,124,.16);color:var(--red)} .t-green{background:rgba(127,192,139,.16);color:var(--green)}
+  .t-amber{background:rgba(227,185,100,.16);color:var(--amber)} .t-grey{background:rgba(163,174,191,.14);color:var(--muted)}
+  .small{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:auto;padding-top:10px}
+
+  /* the trust layer: what holds at every stage */
+  .layer{margin-top:22px;border-top:2px solid var(--teal);padding-top:16px}
+  .layer h3{font-family:"SS4",serif;font-weight:500;font-size:20px;margin-bottom:12px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .layer h3 span{font-family:"DM Sans",sans-serif;font-size:14.5px;color:var(--muted);margin-left:12px}
+  .four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .four div{border-left:1px solid var(--line);padding:2px 0 2px 14px}
+  .four b{display:block;font-family:"SS4",serif;font-weight:600;font-size:18px;color:var(--teal);margin-bottom:4px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .four p{font-size:13.5px;line-height:1.5;color:var(--paper)}
+  .four p em{font-style:normal;color:var(--muted)}
+  .foot{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:24px;line-height:1.6}
+  .foot .name{font-family:"SS4",serif;font-size:21px;color:var(--paper);white-space:nowrap;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">M&amp;A AI agents you can audit</div>
+  <h1>From first look to value delivered</h1>
+  <p class="promise"><b>Every claim quoted, every agent fenced in, every defence tested, and a person decides.</b>
+    One fictional deal, followed end to end. Every quote below is copied word for word from its sample document.</p>
+
+  <div class="track">
+    <div class="stages">
+      <div>
+        <div class="seal"><i></i><span>A person signs off</span></div>
+        <div class="stage">
+          <h2>Due diligence</h2>
+          <div class="when">Seven department agents</div>
+          <div class="does">Legal, finance, commercial, tax, compliance, HR and technology each read only their own area, and check the AI inside the company being bought.</div>
+          <div class="proof">
+            <div class="q">“The Facility, with all accrued interest, becomes immediately due and repayable if a Change of Control occurs.”</div>
+            <div class="src">finance/loan_facility.txt</div>
+            <span class="tag t-red">HIGH</span><span class="tag t-grey">before completion</span>
+          </div>
+          <div class="small">No quote, no finding: anything unsourced is rejected and shown to the reviewer.</div>
+        </div>
+      </div>
+      <div>
+        <div class="seal"><i></i><span>A person signs off</span></div>
+        <div class="stage">
+          <h2>Signing</h2>
+          <div class="when">15 January 2027</div>
+          <div class="does">A routing agent proposes who needs to know. Counsel's rules decide, and deal-critical findings wait for counsel. A challenge must quote its own documents. No agent settles a dispute.</div>
+          <div class="proof">
+            <div class="q">“Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control.”</div>
+            <div class="src">Legal challenges Finance: one customer is 38% of revenue, and can leave on a change of control</div>
+            <span class="tag t-amber">DISPUTED</span><span class="tag t-grey">to the steering committee</span>
+          </div>
+          <div class="small">Both sides go to the person who signs off.</div>
+        </div>
+      </div>
+      <div>
+        <div class="seal"><i></i><span>A person signs off</span></div>
+        <div class="stage">
+          <h2>Day 1</h2>
+          <div class="when">31 March 2027</div>
+          <div class="does">The change agent rates readiness for change only where the evidence speaks, and each risk comes with a proposed action for the integration team.</div>
+          <div class="proof">
+            <div class="q">“No training plan for the buyer's systems has been prepared.”</div>
+            <div class="src">change/integration_planning_note.txt</div>
+            <span class="tag t-red">Capability: weak</span><span class="tag t-grey">3 of 5: not yet known</span>
+          </div>
+          <div class="small">Where the documents are silent, it says so. It never guesses.</div>
+        </div>
+      </div>
+      <div>
+        <div class="seal"><i></i><span>A person signs off</span></div>
+        <div class="stage">
+          <h2>Day 100</h2>
+          <div class="when">8 July 2027</div>
+          <div class="does">Every open item sits on the roadmap at the milestone it is needed by, scored by a printed rule: seriousness times how soon.</div>
+          <div class="proof">
+            <div class="q">“An AI tool screens job applications and rejects some before a person sees them, since early 2026.”</div>
+            <div class="src">HR finding, document name held back. On the roadmap: EU AI Act high-risk rules from 2 December 2027, if they apply</div>
+            <span class="tag t-amber">MEDIUM</span><span class="tag t-grey">a person confirms</span>
+          </div>
+          <div class="small">Score 9 means a high risk needed before signing.</div>
+        </div>
+      </div>
+      <div>
+        <div class="seal"><i></i><span>A person signs off</span></div>
+        <div class="stage">
+          <h2>Post-integration</h2>
+          <div class="when">Report of 30 September 2027</div>
+          <div class="does">The value agent tracks each benefit in the deal case, then each owner's open items are handed to business as usual.</div>
+          <div class="proof">
+            <div class="q">“the move onto the buyer's contract is complete, and the annual saving is confirmed at £410,000”</div>
+            <div class="src">Target £400,000 a year, quoted from the deal value case</div>
+            <span class="tag t-green">Achieved</span><span class="tag t-red">Cross-selling: behind</span>
+          </div>
+          <div class="small">In plain English: the deal promised £1.6m a year; £770,000 a year delivered so far. No report, no status.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layer">
+    <h3>The trust layer <span>what holds at every stage, and the evidence for it</span></h3>
+    <div class="four">
+      <div><b>Quoted</b><p>Every finding quotes its own document, 5 to 40 words, word for word. <em>Otherwise it is rejected.</em></p></div>
+      <div><b>Fenced in</b><p>Nine clean-team areas, a signed pass for each agent, and need-to-know routing set by counsel. <em>232 of 232 tries to read outside an area refused.</em></p></div>
+      <div><b>Defences tested</b><p>20 kinds of attack covering all ten OWASP agentic AI risks, on fictional data only. <em>481 of 481 tries and checks held.</em></p></div>
+      <div><b>Decided by a person</b><p>Owners are proposed, never appointed. <em>Nothing is final until a person signs off.</em></p></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div>Fictional sample deal (Kestrel Bay Analytics). Open source, Apache 2.0 · any model, one setting · 89 tests in CI<br>github.com/furtadozohra-byte/enterprise-ai-platform</div>
+    <div class="name">Zohra Furtado</div>
+  </div>
+</body></html>

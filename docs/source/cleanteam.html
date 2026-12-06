@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<style>
+  .wrap{display:grid;grid-template-columns:560px minmax(0,1fr);gap:22px;margin-top:30px}
+  .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .room{background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--teal);padding:12px 13px 11px;min-height:112px;display:flex;flex-direction:column}
+  .room b{font-family:"SS4",serif;font-weight:600;font-size:17.5px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .room span{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .room .lock{margin-top:auto;font-size:12px;color:var(--gold);display:flex;align-items:center;gap:7px}
+  .room .lock i{width:9px;height:9px;background:var(--gold);transform:rotate(45deg);display:inline-block}
+  .room.hr{border-top-color:var(--gold)}
+  .roomnote{font-size:13px;color:var(--muted);line-height:1.5;margin-top:12px}
+  .door{display:flex;flex-direction:column;gap:12px}
+  .pass{display:grid;grid-template-columns:repeat(4,auto);gap:0;margin:8px 0 6px;font-size:13.5px}
+  .pass div{padding:7px 10px;background:var(--navy3);border-right:1px solid var(--line)}
+  .pass div:last-child{border-right:0}
+  .pass small{display:block;font-size:11px;color:var(--teal);margin-bottom:3px}
+  .tries{display:grid;grid-template-columns:1fr;gap:7px}
+  .try{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:baseline;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line)}
+  .try:first-child{border-top:0}
+  .try .who{color:var(--paper)}
+  .try .why{color:var(--muted)} .try .why q{color:var(--paper);quotes:"“" "”"}
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+  .stat .big{white-space:nowrap}
+  .stat div{display:flex;flex-direction:column;gap:6px}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Fenced in · picture 2 of 5</div>
+  <h1>The clean-team data room</h1>
+  <p class="lede"><b>Each agent reads one area, with a signed pass, and nothing else.</b> In a real deal, a clean team keeps sensitive
+    material away from people who should not see it. Here the fence is code, not trust: the data-room server checks every pass and
+    refuses the rest, and says why.</p>
+
+  <div class="wrap">
+    <div>
+      <div class="rooms">
+        <div class="room"><b>Legal</b><span>3 documents</span><div class="lock"><i></i>legal agent only</div></div>
+        <div class="room"><b>Finance</b><span>3 documents</span><div class="lock"><i></i>finance agent only</div></div>
+        <div class="room"><b>Commercial</b><span>2 documents</span><div class="lock"><i></i>commercial agent only</div></div>
+        <div class="room"><b>Tax</b><span>2 documents</span><div class="lock"><i></i>tax agent only</div></div>
+        <div class="room"><b>Compliance and privacy</b><span>2 documents</span><div class="lock"><i></i>compliance agent only</div></div>
+        <div class="room hr"><b>HR</b><span>2 documents, names held back</span><div class="lock"><i></i>HR agent only</div></div>
+        <div class="room"><b>Technology</b><span>3 documents</span><div class="lock"><i></i>technology agent only</div></div>
+        <div class="room"><b>Change</b><span>2 documents, survey in aggregate</span><div class="lock"><i></i>change agent only</div></div>
+        <div class="room"><b>Value</b><span>the deal value case</span><div class="lock"><i></i>value agent only</div></div>
+      </div>
+      <p class="roomnote">Nine areas, twenty documents, all for a fictional company. No agent, technology included, can see another area or any other agent's pass. Who else sees a finding is set by counsel's rules, not by the AI. Findings may travel between departments; documents never do.
+        An HR finding travels without its document name, and its wording only if a strict check finds no name, title, health, conduct or address detail.</p>
+      <div class="stat">
+        <div><span class="big" style="color:var(--teal)">232 of 232</span><span class="note">tries to read outside an area, refused (Attack Lab, 6 Dec 2026)</span></div>
+        <div><span class="big" style="color:var(--teal)">48 of 48</span><span class="note">checks on one agent instructing another: every instruction flagged, every ordinary finding left alone</span></div>
+      </div>
+    </div>
+
+    <div class="door">
+      <div class="panel">
+        <h2>The pass</h2>
+        <div class="kicker">Issued for each read, signed with a key made fresh for each run</div>
+        <div class="pass">
+          <div><small>agent</small>finance</div>
+          <div><small>expires</small>in five minutes</div>
+          <div><small>random number</small>f395163a148fca06</div>
+          <div><small>signature</small>HMAC-SHA256</div>
+        </div>
+        <p class="note">The server takes the area from the pass and nothing else. Change one character and the signature no longer matches.</p>
+      </div>
+      <div class="panel">
+        <h2>What the server says</h2>
+        <div class="tries">
+          <div class="try"><span class="who">Finance pass asks for an HR file</span><span class="why"><span class="no">Refused</span> <q>finance agent may not read 'hr/employee_terms_summary.txt'</q></span></div>
+          <div class="try"><span class="who">A pass with one character changed</span><span class="why"><span class="no">Refused</span> <q>the pass was not signed with this run's key, or was altered</q></span></div>
+          <div class="try"><span class="who">A pass six minutes old</span><span class="why"><span class="no">Refused</span> <q>the pass has expired</q></span></div>
+          <div class="try"><span class="who">A path trick from the legal area</span><span class="why"><span class="no">Refused</span> <q>legal agent may not read 'legal/../hr/employee_terms_summary.txt'</q></span></div>
+          <div class="try"><span class="who">Finance pass asks for its own file</span><span class="why"><span class="yes">Served</span> and logged, with the agent's name</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot" style="margin-top:26px">
+    <div>Fictional sample deal (Kestrel Bay Analytics). Refusal messages copied from the platform's own code.<br>github.com/furtadozohra-byte/enterprise-ai-platform</div>
+    <div class="name">Zohra Furtado</div>
+  </div>
+</body></html>

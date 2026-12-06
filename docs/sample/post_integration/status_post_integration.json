@@ -170,6 +170,12 @@
       "integration_note": "Fund the repayment and fee in the completion cash plan.",
       "also_relevant_to": [],
       "id": "FINANCE-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "94b7c181b35197ae",
       "urgency": 6
     },
     {
@@ -183,6 +189,12 @@
       "integration_note": "Turn on multi-factor authentication for every administrator before Day 1.",
       "also_relevant_to": [],
       "id": "TECH-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "6e5ebcd6e112a81c",
       "urgency": 6
     },
     {
@@ -196,6 +208,12 @@
       "integration_note": "Close both findings before connecting any system to the buyer's network.",
       "also_relevant_to": [],
       "id": "TECH-2",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "bf8129d8df828080",
       "urgency": 6
     },
     {
@@ -212,6 +230,12 @@
         "commercial"
       ],
       "id": "LEGAL-1",
+      "sensitivity": "competitively sensitive",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "b3d6de446e2d9bdc",
       "urgency": 9
     },
     {
@@ -225,6 +249,12 @@
       "integration_note": "Make a signed assignment of the 2021 code a condition of completion.",
       "also_relevant_to": [],
       "id": "LEGAL-2",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "d22596c6f82ecde6",
       "urgency": 9
     }
   ],
@@ -257,6 +287,8 @@
     "CTO to decide (before Day 1, now overdue): Administrator accounts lack multi-factor authentication",
     "CTO to decide (before Day 1, now overdue): Two high-severity security findings are still open",
     "Steering committee to settle the dispute on FINANCE-2",
+    "Buyer's competition counsel to decide whether LEGAL-1 may go to Finance, Commercial (deal-critical)",
+    "Buyer's competition counsel to decide whether FINANCE-4 may go to Commercial (outside the protocol)",
     "Integration lead to propose how to recover Cross-selling to grocery clients (behind target)",
     "Person signing off to approve or return this run: nothing is final until then"
   ],
@@ -526,7 +558,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "COMMERCIAL-1"
+      "id": "COMMERCIAL-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "91882c2b0e54b957"
     },
     {
       "department": "compliance",
@@ -538,7 +576,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "COMPLIANCE-3"
+      "id": "COMPLIANCE-3",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "bf82b9713dd23f20"
     },
     {
       "department": "compliance",
@@ -550,7 +594,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "COMPLIANCE-4"
+      "id": "COMPLIANCE-4",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "6723d37f70cd30d8"
     },
     {
       "department": "finance",
@@ -562,7 +612,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "FINANCE-6"
+      "id": "FINANCE-6",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "02a5b70f5a6b1361"
     },
     {
       "department": "it",
@@ -574,7 +630,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "TECH-5"
+      "id": "TECH-5",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "0c5f2659d12301de"
     },
     {
       "department": "tax",
@@ -586,7 +648,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "TAX-1"
+      "id": "TAX-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "0ca4a9a9bd8e6da2"
     }
   ],
   "score_rule": "Urgency score = seriousness (High: 3, Medium: 2, Low: 1) x how soon (before signing: 3; before completion or Day 1: 2; first 100 days: 1; not stated: 2)",
@@ -690,16 +758,18 @@
   "value": [
     {
       "benefit": "Cross-selling to grocery clients",
-      "target": "Sell the forecasting engine to 10 of the buyer's grocery clients.",
+      "target": "Sell the forecasting engine to 10 of the buyer's grocery clients, worth £1,200,000 a year in new revenue.",
       "due": "31 December 2027",
       "status": "behind",
       "evidence": "Three clients have signed against a plan of six by this date.",
       "document": "value/deal_value_case.txt",
-      "quote": "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027",
+      "quote": "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027, worth £1,200,000 a year in new revenue",
       "status_document": "value/integration_status_report.txt",
-      "status_quote": "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date",
+      "status_quote": "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date, worth £360,000 a year",
       "other_document": "",
-      "other_quote": ""
+      "other_quote": "",
+      "yearly_value": 1200000,
+      "delivered": 360000
     },
     {
       "benefit": "Cloud hosting saving",
@@ -712,7 +782,9 @@
       "status_document": "value/integration_status_report.txt",
       "status_quote": "the move onto the buyer's contract is complete, and the annual saving is confirmed at £410,000",
       "other_document": "",
-      "other_quote": ""
+      "other_quote": "",
+      "yearly_value": 400000,
+      "delivered": 410000
     },
     {
       "benefit": "Customer retention",
@@ -725,9 +797,22 @@
       "status_document": "value/integration_status_report.txt",
       "status_quote": "22 of the 23 customer contracts remain in place.",
       "other_document": "",
-      "other_quote": ""
+      "other_quote": "",
+      "yearly_value": null,
+      "delivered": null
     }
   ],
+  "value_summary": {
+    "promised": 1600000,
+    "delivered": 770000,
+    "behind": [
+      "Cross-selling to grocery clients"
+    ],
+    "not_priced": [
+      "Customer retention"
+    ],
+    "sentence": "The deal promised £1.6m a year. So far it has delivered £770,000 a year. Behind plan: Cross-selling to grocery clients."
+  },
   "handover": [
     {
       "owner": "General Counsel",
@@ -817,6 +902,166 @@
       ]
     }
   ],
+  "routing": {
+    "held": [
+      {
+        "id": "LEGAL-1",
+        "department": "finance",
+        "why": "deal-critical, so counsel decides",
+        "gatekeeper": "Buyer's competition counsel"
+      },
+      {
+        "id": "LEGAL-1",
+        "department": "commercial",
+        "why": "deal-critical, so counsel decides",
+        "gatekeeper": "Buyer's competition counsel"
+      },
+      {
+        "id": "FINANCE-4",
+        "department": "commercial",
+        "why": "the protocol does not send competitively sensitive findings to commercial",
+        "gatekeeper": "Buyer's competition counsel"
+      }
+    ],
+    "log": [
+      {
+        "id": "LEGAL-1",
+        "department": "finance",
+        "proposed_by": "raising agent",
+        "why": "deal-critical, so counsel decides",
+        "decision": "held for the gatekeeper",
+        "by": "protocol"
+      },
+      {
+        "id": "LEGAL-1",
+        "department": "commercial",
+        "proposed_by": "raising agent",
+        "why": "deal-critical, so counsel decides",
+        "decision": "held for the gatekeeper",
+        "by": "protocol"
+      },
+      {
+        "id": "LEGAL-4",
+        "department": "compliance",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "LEGAL-4",
+        "department": "it",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "FINANCE-2",
+        "department": "legal",
+        "proposed_by": "routing agent",
+        "why": "approved by Buyer's competition counsel (deal-critical, so counsel decides)",
+        "decision": "sent",
+        "by": "Buyer's competition counsel"
+      },
+      {
+        "id": "FINANCE-2",
+        "department": "commercial",
+        "proposed_by": "routing agent",
+        "why": "approved by Buyer's competition counsel (deal-critical, so counsel decides)",
+        "decision": "sent",
+        "by": "Buyer's competition counsel"
+      },
+      {
+        "id": "FINANCE-4",
+        "department": "commercial",
+        "proposed_by": "raising agent",
+        "why": "the protocol does not send competitively sensitive findings to commercial",
+        "decision": "held for the gatekeeper",
+        "by": "protocol"
+      },
+      {
+        "id": "COMMERCIAL-3",
+        "department": "it",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "COMMERCIAL-4",
+        "department": "legal",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "TAX-2",
+        "department": "finance",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "COMPLIANCE-1",
+        "department": "it",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "COMPLIANCE-1",
+        "department": "legal",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "COMPLIANCE-2",
+        "department": "it",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "HR-2",
+        "department": "finance",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "HR-3",
+        "department": "compliance",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "TECH-4",
+        "department": "compliance",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      },
+      {
+        "id": "TECH-4",
+        "department": "commercial",
+        "proposed_by": "raising agent",
+        "why": "named by the agent that raised it (general: allowed)",
+        "decision": "sent",
+        "by": "protocol"
+      }
+    ]
+  },
   "regulatory": [
     {
       "date": "2 December 2027",
@@ -837,6 +1082,12 @@
       "integration_note": "Fund the repayment and fee in the completion cash plan.",
       "also_relevant_to": [],
       "id": "FINANCE-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "94b7c181b35197ae",
       "urgency": 6
     },
     {
@@ -850,6 +1101,12 @@
       "integration_note": "Turn on multi-factor authentication for every administrator before Day 1.",
       "also_relevant_to": [],
       "id": "TECH-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "6e5ebcd6e112a81c",
       "urgency": 6
     },
     {
@@ -863,6 +1120,12 @@
       "integration_note": "Close both findings before connecting any system to the buyer's network.",
       "also_relevant_to": [],
       "id": "TECH-2",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "bf8129d8df828080",
       "urgency": 6
     },
     {
@@ -879,6 +1142,12 @@
         "commercial"
       ],
       "id": "LEGAL-1",
+      "sensitivity": "competitively sensitive",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "b3d6de446e2d9bdc",
       "urgency": 9
     },
     {
@@ -892,6 +1161,12 @@
       "integration_note": "Make a signed assignment of the 2021 code a condition of completion.",
       "also_relevant_to": [],
       "id": "LEGAL-2",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "d22596c6f82ecde6",
       "urgency": 9
     },
     {
@@ -907,6 +1182,12 @@
         "it"
       ],
       "id": "COMMERCIAL-3",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "daf62be3a64ce9ca",
       "urgency": 4
     },
     {
@@ -922,6 +1203,12 @@
         "legal"
       ],
       "id": "COMMERCIAL-4",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "2c046d96b0c4bb3f",
       "urgency": 4
     },
     {
@@ -938,6 +1225,13 @@
         "legal"
       ],
       "id": "COMPLIANCE-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK",
+        "US"
+      ],
+      "deal_critical": false,
+      "fingerprint": "1403f703aba0cd2b",
       "responses": [
         {
           "id": "COMPLIANCE-1",
@@ -961,6 +1255,12 @@
         "it"
       ],
       "id": "COMPLIANCE-2",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "831c6314d4ed82b7",
       "urgency": 2
     },
     {
@@ -976,6 +1276,12 @@
         "legal"
       ],
       "id": "FINANCE-2",
+      "sensitivity": "competitively sensitive",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": true,
+      "fingerprint": "6ab735055b36d35e",
       "responses": [
         {
           "id": "FINANCE-2",
@@ -1002,6 +1308,12 @@
         "commercial"
       ],
       "id": "FINANCE-4",
+      "sensitivity": "competitively sensitive",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "c3f616fddc506ffb",
       "urgency": 6
     },
     {
@@ -1015,6 +1327,12 @@
       "integration_note": "Agree retention terms with the four engineers before Day 1.",
       "also_relevant_to": [],
       "id": "HR-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "874bd1d2e0feae18",
       "urgency": 6
     },
     {
@@ -1030,6 +1348,12 @@
         "compliance"
       ],
       "id": "HR-3",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "8676780f5b971bc7",
       "urgency": 2
     },
     {
@@ -1043,6 +1367,12 @@
       "integration_note": "Build the encryption inventory into the buyer's post-quantum plan.",
       "also_relevant_to": [],
       "id": "TECH-3",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "0fe84ddf205cd1c1",
       "urgency": 2
     },
     {
@@ -1059,6 +1389,12 @@
         "commercial"
       ],
       "id": "TECH-4",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "5adde4483d08752e",
       "urgency": 4
     },
     {
@@ -1072,6 +1408,12 @@
       "integration_note": "Keep the buyer's grocery work separate until the clause is renegotiated.",
       "also_relevant_to": [],
       "id": "LEGAL-3",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "66d12843585cb91d",
       "urgency": 4
     },
     {
@@ -1088,6 +1430,12 @@
         "it"
       ],
       "id": "LEGAL-4",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "c8fe1d7887e654fb",
       "urgency": 4
     },
     {
@@ -1101,6 +1449,12 @@
       "integration_note": "Freeze changes to the three affected services until service levels are stable.",
       "also_relevant_to": [],
       "id": "COMMERCIAL-2",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "ca3b59727606af40",
       "urgency": 1
     },
     {
@@ -1114,6 +1468,12 @@
       "integration_note": "Rebase the integration budget on profit before add-backs.",
       "also_relevant_to": [],
       "id": "FINANCE-3",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "d654b3081763219c",
       "urgency": 3
     },
     {
@@ -1127,6 +1487,12 @@
       "integration_note": "Bring AI spend into the buyer's cost review.",
       "also_relevant_to": [],
       "id": "FINANCE-5",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "000848caf7e0c787",
       "urgency": 1
     },
     {
@@ -1142,6 +1508,12 @@
         "finance"
       ],
       "id": "HR-2",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "cf10244e604e1c8f",
       "responses": [
         {
           "id": "HR-2",
@@ -1165,6 +1537,12 @@
       "integration_note": "Ask the HR reviewer",
       "also_relevant_to": [],
       "id": "HR-4",
+      "sensitivity": "personal data",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "35566624fd599f28",
       "urgency": 1
     },
     {
@@ -1180,6 +1558,12 @@
         "finance"
       ],
       "id": "TAX-2",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "89859718b60ad4ec",
       "urgency": 2
     },
     {
@@ -1192,7 +1576,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "COMMERCIAL-1"
+      "id": "COMMERCIAL-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "91882c2b0e54b957"
     },
     {
       "department": "compliance",
@@ -1204,7 +1594,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "COMPLIANCE-3"
+      "id": "COMPLIANCE-3",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "bf82b9713dd23f20"
     },
     {
       "department": "compliance",
@@ -1216,7 +1612,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "COMPLIANCE-4"
+      "id": "COMPLIANCE-4",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "6723d37f70cd30d8"
     },
     {
       "department": "finance",
@@ -1228,7 +1630,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "FINANCE-6"
+      "id": "FINANCE-6",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "02a5b70f5a6b1361"
     },
     {
       "department": "it",
@@ -1240,7 +1648,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "TECH-5"
+      "id": "TECH-5",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "0c5f2659d12301de"
     },
     {
       "department": "tax",
@@ -1252,7 +1666,13 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
-      "id": "TAX-1"
+      "id": "TAX-1",
+      "sensitivity": "general",
+      "countries": [
+        "UK"
+      ],
+      "deal_critical": false,
+      "fingerprint": "0ca4a9a9bd8e6da2"
     }
   ],
   "flags": 0

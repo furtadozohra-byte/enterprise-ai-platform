@@ -13,7 +13,10 @@ from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
 from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, clean_text, scan_documents
 from src.observability.langfuse_tracer import langfuse, trace_agent
-from src.diligence.agents import agent_text_flags, apply_responses, finding_ids, route, run_department, run_review
+from src.diligence.agents import (agent_text_flags, apply_responses, behaviour_check, finding_ids, run_department,
+                                  run_review, switched_off)
+from src.diligence.routing import plan_routes
+from src.mcp_server.manifest import ToolManifestMismatch, check as check_tools
 from src.diligence.change import run_change
 from src.diligence.value import run_value
 from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
@@ -36,10 +39,16 @@ class WorkflowState(TypedDict):
     documents_read: NotRequired[dict]  # department -> the documents its agent read, for the handover note
     change: NotRequired[dict]  # the change agent's sourced readiness ratings and milestone dates
     value: NotRequired[dict]  # the value agent's sourced value targets and status updates
+    routing: NotRequired[dict]  # need-to-know routing: the audit log and the routes held for the gatekeeper
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
     responses: NotRequired[List[dict]]  # other departments' agree / challenge / add on routed findings
     traffic_light: NotRequired[str]  # RED, AMBER or GREEN: what the reviewer sees first
+
+def _tool_flags(error: Exception) -> list:
+    """A tool refused because its definition changed is a security flag, not a quiet fallback."""
+    return [f"supply chain: {error}"] if isinstance(error, ToolManifestMismatch) else []
+
 
 async def call_mcp_tool(tool_name: str, arguments: dict, server_env: dict | None = None) -> str:
     """Call a tool via the MCP protocol. A tool error raises, so the caller falls back
@@ -52,6 +61,11 @@ async def call_mcp_tool(tool_name: str, arguments: dict, server_env: dict | None
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
+            # Supply chain pin (OWASP ASI04): the server's tools must be the ones approved in tool_manifest.json.
+            problems = check_tools((await session.list_tools()).tools)
+            if problems:
+                raise ToolManifestMismatch("MCP tool definitions do not match the approved manifest ("
+                                           + "; ".join(problems) + "): the tool was not used")
             result = await session.call_tool(tool_name, arguments)
     text = result.content[0].text if result.content else ""
     if result.is_error:  # raised outside the session, so callers see a plain error
@@ -92,8 +106,12 @@ def retrieval_via_mcp(state: WorkflowState) -> WorkflowState:
     except Exception as e:
         docs = retrieve(query)
         tool_call_log = f"MCP::fallback_direct({query})"
-    
+        tool_problem = _tool_flags(e)
+    else:
+        tool_problem = []
+
     docs, flags = scan_documents(docs)  # checked before any agent reads them
+    flags = tool_problem + flags
     return {
         "documents": docs,
         "current_step": "retrieval_complete",
@@ -116,15 +134,20 @@ def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
         analysis = result
         tool_call_log = "MCP::analyze_document"
     except Exception as e:
+        analysis_flags = _tool_flags(e)
         try:
             analysis = chat([{"role": "user", "content": f"Analyse for M&A:\n{docs_text}"}]) or ""
             tool_call_log = "MCP::fallback_direct_analysis"
+            if analysis_flags:
+                return {"analysis": analysis, "current_step": "analysis_complete", "mcp_tool_calls": [tool_call_log],
+                        "security_flags": analysis_flags,
+                        "messages": [AIMessage(content="Analysis complete via MCP")]}
         except Exception as model_error:  # e.g. a free tier's daily limit: the run carries on, marked for a person
             analysis = f"Analysis not available: the model could not be reached ({type(model_error).__name__})."
             tool_call_log = "MCP::fallback_direct_analysis(model unavailable)"
             return {"analysis": analysis, "current_step": "analysis_complete", "mcp_tool_calls": [tool_call_log],
-                    "security_flags": [f"analysis: the model could not be reached ({type(model_error).__name__}); "
-                                       "the analysis step is missing, not clean"],
+                    "security_flags": analysis_flags + [f"analysis: the model could not be reached ({type(model_error).__name__}); "
+                                                        "the analysis step is missing, not clean"],
                     "messages": [AIMessage(content="Analysis not available: model unreachable")]}
     
     return {
@@ -149,7 +172,8 @@ def _department_documents(department: str, calls: list, flags: list, key: str | 
                 or not isinstance(data["documents"], dict)
                 or any(not str(n).startswith(f"{department}/") for n in data["documents"])):
             data = {"refused": f"server reply not verified for the {department} agent; its documents were not used"}
-    except Exception:
+    except Exception as tool_error:
+        flags += _tool_flags(tool_error)
         data, route = {"documents": {}}, "MCP::fallback_direct_data_room"
         for name in list_documents(department):
             try:
@@ -183,9 +207,22 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             unavailable.append(type(model_error).__name__)
             return ""
 
+    off, quarantined = switched_off(), set()
     for department in DEPARTMENTS:
+        if department in off:  # the kill switch: a person has switched this agent off for the run
+            flags.append(f"the {department} agent was switched off by a person for this run: its workstream is not covered")
+            docs_by_dept[department] = {}
+            meter[department] = {"seconds": 0, "model_calls": 0, "estimated_tokens": 0}
+            continue
         documents = _department_documents(department, calls, flags, key)
         result = run_department(department, documents, ask)
+        out_of_pattern = behaviour_check(department, result)
+        if out_of_pattern:  # quarantine: shown for a person to check, never passed to or from other departments
+            quarantined.add(department)
+            for f in result["findings"]:
+                f["quarantined"] = True
+            flags.append(f"the {department} agent is out of pattern ({'; '.join(out_of_pattern)}): its findings are "
+                         "quarantined, shown for a person to check and not passed to other departments")
         docs_by_dept[department] = result["documents"]  # the cleaned text, for the response round
         findings += result["findings"]
         rejected += result["rejected"]
@@ -195,11 +232,18 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             "agent": f"{department}_agent", "documents_read": sorted(documents), "findings": len(result["findings"]),
             "rejected": len(result["rejected"]), **result["meter"]})
     flags += agent_text_flags(findings)
-    # One round: each finding tagged "also relevant to" another department goes to that department's agent
-    # (the finding, never the document), which may agree, challenge or add, quoting its own documents.
+    # Need-to-know routing: the routing agent proposes who else should see each finding and why; counsel's
+    # protocol, enforced in code, decides; deal-critical and out-of-protocol routes wait for the gatekeeper.
+    # Then one round: each department that receives a finding (never the document) may agree, challenge or add.
     finding_ids(findings)
+    routing = plan_routes(findings, ask, closed=off | quarantined)
+    flags += routing.pop("flags")
+    meter["routing"] = routing.pop("meter")
+    langfuse.create_event(name="routing_agent", metadata={
+        "agent": "routing_agent", "sent": sum(e["decision"] == "sent" for e in routing["log"]),
+        "held": len(routing["held"]), "refused": sum(e["decision"] == "refused" for e in routing["log"]), **meter["routing"]})
     responses = []
-    for department, routed in route(findings).items():
+    for department, routed in routing.pop("routed").items():
         review = run_review(department, docs_by_dept[department], routed, ask)
         responses += review["responses"]
         rejected += review["rejected"]
@@ -233,6 +277,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         flags.append(f"{len(rejected)} finding(s) or response(s) rejected: each one is listed with its reason")
     return {
         "findings": findings, "rejected_findings": rejected, "diligence_meter": meter, "responses": responses,
+        "routing": routing,  # the audit trail: every route sent, held for the gatekeeper or refused, and why
         "change": change,  # readiness ratings and milestone dates, each sourced; the roadmap is built by code
         "value": value,  # value targets and status updates, each sourced; the value tracker is built by code
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
@@ -271,7 +316,7 @@ def traffic_light(state: WorkflowState, priority: str) -> str:
 def governance_via_mcp(state: WorkflowState) -> WorkflowState:
     """Agent 3: Governance check via MCP tool call."""
     print("🏛️  Governance Agent (via MCP)...")
-    
+    governance_flags = []
     try:
         result = asyncio.run(call_mcp_tool("governance_check", {
             "action": state["analysis"] + (f"\n\nDepartment findings:\n{findings_text(state['findings'])}"
@@ -281,6 +326,7 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         recommendation = result
         tool_call_log = "MCP::governance_check(UK/US/EU)"
     except Exception as e:
+        governance_flags = _tool_flags(e)
         try:
             recommendation = chat([{"role": "user", "content": f"Governance check:\n{state['analysis']}"}]) or ""
             tool_call_log = "MCP::fallback_governance"
@@ -299,6 +345,7 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "recommendation": recommendation,
         "current_step": "governance_complete",
         "mcp_tool_calls": [tool_call_log],
+        "security_flags": governance_flags,
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 

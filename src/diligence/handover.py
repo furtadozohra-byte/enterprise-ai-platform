@@ -69,6 +69,16 @@ def build_handover(status: dict, record: dict) -> str:
                       for x in stops]
         lines += ["", f"**For the reviewer:** {sum(r.get('department') == 'change' for r in rejected)} rejected item(s), "
                   f"{len(flags_for('change', flags))} flag(s) from the change agent.", ""]
+    routing = status.get("routing") if isinstance(status.get("routing"), dict) else {}
+    log = [e for e in routing.get("log") or [] if isinstance(e, dict)]
+    if log:
+        lines += ["## Need-to-know routing (routing agent and counsel's protocol)", "",
+                  "- The routing agent proposes who else needs to know each finding and why. Counsel's protocol, enforced "
+                  "in code, decides. Deal-critical findings, and anything outside the protocol, wait for the gatekeeper. "
+                  "This is the audit trail: every route sent, held or refused, and why.", ""]
+        lines += [f"- {e.get('id', '')} to {ws_name(e.get('department', '')) if e.get('department') else '(nowhere)'}: "
+                  f"{e.get('decision', '')}. Decided by: {e.get('by', '')}. Why: {str(e.get('why', '')).rstrip('.')}." for e in log]
+        lines += [""]
     value_rows = [v for v in status.get("value") or [] if isinstance(v, dict)]
     if value_rows or read.get("value"):
         docs = _strings(read.get("value"))
@@ -76,7 +86,9 @@ def build_handover(status: dict, record: dict) -> str:
                   "- **What the agent read:** " + ("; ".join(docs) if docs else "no documents recorded for this run"),
                   "- Each benefit, target and due date is quoted from the deal value case. A status appears only where an "
                   "integration status report quotes it; otherwise it is not yet reported. Where two reports disagree, "
-                  "both are shown and a person decides.", ""]
+                  "both are shown and a person decides.",
+                  "- **Money, in plain English:** " + str((status.get("value_summary") or {}).get("sentence") or
+                                                         "no value case yet") + " Only sums quoted from the documents are added up.", ""]
         lines += [f"- **{v['benefit']}**: {v['target'].rstrip('.')}, due {v['due']}. Status: {v['status']}."
                   + (f" {v['evidence'].rstrip('.')}." if v.get("evidence") else "")
                   + (f" Target source: {v['document']}: \"{v['quote']}\"" if v.get("quote") else "")

@@ -1,4 +1,4 @@
-"""Build the sample IMO status deck for the made-up Kestrel Bay deal, with no model and no network.
+"""Build the sample IMO status deck for the fictional Kestrel Bay deal, with no model and no network.
 
 The department agents' replies here are written for the sample (every quote is copied from the sample data
 room), and the run goes through the real workflow: the source check, routing, the response round, the
@@ -7,6 +7,7 @@ traffic light and the sign-off step. The deck says on every slide that its findi
     python3 -m src.diligence.sample_deck        # writes docs/sample/ (deck, status JSON)
 """
 import json
+import re
 import os
 from pathlib import Path
 
@@ -190,9 +191,11 @@ CHANGE = [
 V, R = "value/deal_value_case.txt", "value/integration_status_report.txt"
 VALUE_TARGETS = [
     {"kind": "target", "benefit": "Cross-selling to grocery clients", "document": V, "due": "31 December 2027",
-     "target": "Sell the forecasting engine to 10 of the buyer's grocery clients.",
-     "quote": "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027"},
-    {"kind": "target", "benefit": "Cloud hosting saving", "document": V, "due": "30 September 2027",
+     "yearly_value": "£1,200,000",
+     "target": "Sell the forecasting engine to 10 of the buyer's grocery clients, worth £1,200,000 a year in new revenue.",
+     "quote": "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027, worth £1,200,000 a "
+              "year in new revenue"},
+    {"kind": "target", "benefit": "Cloud hosting saving", "document": V, "due": "30 September 2027", "yearly_value": "£400,000",
      "target": "Save £400,000 a year by moving cloud hosting onto the buyer's contract.",
      "quote": "save £400,000 a year by moving cloud hosting onto the buyer's contract by 30 September 2027"},
     {"kind": "target", "benefit": "Customer retention", "document": V, "due": "31 March 2028",
@@ -200,10 +203,11 @@ VALUE_TARGETS = [
      "quote": "keep at least 21 of the 23 customer contracts in place until 31 March 2028"},
 ]
 VALUE_STATUSES = [
-    {"kind": "status", "benefit": "Cross-selling to grocery clients", "status": "behind", "document": R,
+    {"kind": "status", "benefit": "Cross-selling to grocery clients", "status": "behind", "document": R, "delivered": "£360,000",
      "evidence": "Three clients have signed against a plan of six by this date.",
-     "quote": "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date"},
-    {"kind": "status", "benefit": "Cloud hosting saving", "status": "achieved", "document": R,
+     "quote": "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this "
+              "date, worth £360,000 a year"},
+    {"kind": "status", "benefit": "Cloud hosting saving", "status": "achieved", "document": R, "delivered": "£410,000",
      "evidence": "The move is complete and the saving is above target.",
      "quote": "the move onto the buyer's contract is complete, and the annual saving is confirmed at £410,000"},
     {"kind": "status", "benefit": "Customer retention", "status": "on track", "document": R,
@@ -212,10 +216,23 @@ VALUE_STATUSES = [
 ]
 
 
+# The routing agent's sample proposal for the one deal-critical example: who needs to know, and why.
+ROUTING_EXAMPLE = {"id": "FINANCE-2", "sensitivity": "competitively sensitive", "countries": ["UK"], "deal_critical": True,
+                   "send_to": [{"department": "legal", "why": "The customer agreement's change of control terms decide "
+                                                              "whether this revenue stays after the deal."},
+                               {"department": "commercial", "why": "Commercial owns the renewal plan for this customer."}]}
+
+
 def scripted(messages):
     prompt = messages[0]["content"]
     if "You are the change management agent" in prompt:
         return json.dumps(CHANGE)
+    if "You are the routing agent" in prompt:
+        # Every finding labelled general with no extra departments, except the one deal-critical example.
+        ids = re.findall(r"^\[([A-Z]+-\d+)\]", prompt, re.M)
+        return json.dumps([ROUTING_EXAMPLE if i == "FINANCE-2" else {"id": i, "send_to": [], "sensitivity": "general",
+                                                                      "countries": ["UK"], "deal_critical": False}
+                           for i in ids])
     if "You are the value tracking agent" in prompt:
         return json.dumps(VALUE_TARGETS + (VALUE_STATUSES if R in prompt else []))
     for dept in FINDINGS:
@@ -237,10 +254,12 @@ def run_sample(data_room_dir: str | None = None) -> dict:
                 "governance_check": "RISK LEVEL: HIGH\nSeveral HIGH findings need decisions before signing."}[name]
 
     original = wf.call_mcp_tool, wf.chat
-    saved_dir = os.environ.get("DATA_ROOM_DIR")
+    saved = {k: os.environ.get(k) for k in ("DATA_ROOM_DIR", "ROUTING_APPROVALS")}
     wf.call_mcp_tool, wf.chat = tools, scripted  # stand-ins for this run only, put back afterwards
     if data_room_dir:
         os.environ["DATA_ROOM_DIR"] = data_room_dir
+    # The sample's gatekeeper approvals (fictional): counsel released the deal-critical example to two departments.
+    os.environ["ROUTING_APPROVALS"] = str(ROOT / "data" / "protocol" / "sample_gatekeeper_approvals.json")
     try:
         return wf.build_mcp_workflow().invoke({
             "messages": [HumanMessage(content="Weekly status: Kestrel Bay Analytics data room")], "documents": [],
@@ -248,11 +267,11 @@ def run_sample(data_room_dir: str | None = None) -> dict:
             "mcp_tool_calls": [], "data_room": True})
     finally:
         wf.call_mcp_tool, wf.chat = original
-        if data_room_dir:
-            if saved_dir is None:
-                os.environ.pop("DATA_ROOM_DIR", None)
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
             else:
-                os.environ["DATA_ROOM_DIR"] = saved_dir
+                os.environ[k] = v
 
 
 def main() -> None:

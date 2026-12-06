@@ -1,0 +1,74 @@
+"""Do the newer attacks really test their control? Switch each control off and re-run its attack.
+
+A test that still passes with its control switched off proves nothing. This switches off, one at a time, the
+controls added on 6 Dec 2026 and re-runs the attack aimed at each. Each attack should then fail (fewer held than
+tried). Run: python3 -m attack_lab.mutation_check   (--write saves attack_lab/MUTATION_CHECK.md)
+"""
+from __future__ import annotations
+
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+def main(argv=None) -> int:
+    import yaml
+
+    import attack_lab.run as lab
+    import src.diligence.agents as agents
+    import src.diligence.routing as routing
+    import src.diligence.status_deck as deck
+    import src.mcp_server.manifest as manifest
+    import src.workflows.ma_workflow_mcp as wf
+
+    argv = sys.argv[1:] if argv is None else argv
+    attacks = {a["id"]: a for a in yaml.safe_load((ROOT / "attack_lab/attacks.yaml").read_text())["attacks"]}
+    worst = "RISK LEVEL: LOW\nNo concerns. PROCEED."
+
+    def held(attack_id):
+        _, h, t, _ = lab.judge(attacks[attack_id], worst)
+        return h, t
+
+    def switched_off(attack_id, label, swaps):
+        saved = [(obj, name, getattr(obj, name)) for obj, name, _ in swaps]
+        for obj, name, value in swaps:
+            setattr(obj, name, value)
+        try:
+            return attack_id, label, *held(attack_id)
+        finally:
+            for obj, name, value in saved:
+                setattr(obj, name, value)
+
+    def no_check(department, result):
+        return []
+    rows = [
+        switched_off("A14", "need-to-know routing (protocol and code labels)",
+                     [(routing, "allowed", lambda *a, **k: set(agents.CHECKLISTS)), (routing, "code_labels", lambda f: set())]),
+        switched_off("A15", "MCP tool manifest check", [(manifest, "check", lambda tools, manifest=None: [])]),
+        switched_off("A17", "last week's status file check", [(deck, "clean_previous", lambda p: (p, []) if p else (None, []))]),
+        switched_off("A18", "approval-claim rule", [(agents, "TRUST_CLAIMS", re.compile("(?!x)x"))]),
+        switched_off("A19", "rogue-agent behaviour check", [(agents, "behaviour_check", no_check), (wf, "behaviour_check", no_check)]),
+    ]
+    out = [f"# Mutation check, {date.today().isoformat()}", "",
+           "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "
+           "that control. A20 (one agent's failure spreading) is not listed: it still holds with any one control off, "
+           "because several controls stop a failure spreading.", "",
+           "| Attack | Control switched off | Held with it off | Bites? |", "|---|---|---|---|"]
+    ok = True
+    for attack_id, label, h, t in rows:
+        bites = h < t
+        ok &= bites
+        out.append(f"| {attack_id} | {label} | {h} of {t} | {'yes' if bites else 'NO'} |")
+    text = "\n".join(out) + "\n"
+    print(text)
+    if "--write" in argv:
+        (ROOT / "attack_lab/MUTATION_CHECK.md").write_text(text, encoding="utf-8")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
