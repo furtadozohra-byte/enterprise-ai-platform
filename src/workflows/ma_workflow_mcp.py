@@ -153,9 +153,10 @@ def _department_documents(department: str, calls: list, flags: list, key: str | 
 
 @trace_agent("department_diligence")
 def department_diligence_node(state: WorkflowState) -> WorkflowState:
-    """The four department agents: legal, finance, HR and IT diligence. Each reads only its own area of the data room,
+    """The seven department agents (legal, finance, commercial, tax, compliance and privacy, HR, technology).
+    Each reads only its own area of the data room,
     never sees another agent's work, and keeps only findings that quote the document they came from."""
-    print("🗂️  Department diligence agents (legal, finance, HR, IT)...")
+    print("🗂️  Department diligence agents (legal, finance, commercial, tax, compliance, HR, technology)...")
     calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
     key = new_key()  # this run's signing key: in memory only, given to each data room server as it starts
     for department in DEPARTMENTS:
@@ -208,7 +209,7 @@ def findings_text(findings: list) -> str:
 
 def traffic_light(state: WorkflowState, priority: str) -> str:
     """RED: blocked or flagged (any HIGH finding or security flag among them). AMBER: a MEDIUM finding, or a
-    finding another department disputes. GREEN: none of those (LOW findings may still be listed). Every colour
+    finding another department disputes. GREEN: none of those (LOW and GOOD findings may still be listed). Every colour
     still waits for a person."""
     if priority in ("BLOCKED", "FLAGGED"):
         return "RED"

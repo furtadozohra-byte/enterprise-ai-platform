@@ -1,0 +1,6 @@
+ENCRYPTION SUMMARY, Kestrel Bay Analytics Ltd, October 2026. Fictional sample.
+
+Customer data is encrypted at rest with AES-256.
+Connections to customers use TLS 1.2 with RSA-2048 key exchange.
+There is no inventory of where encryption keys and algorithms are used across the company's systems.
+There is no plan for moving to post-quantum cryptography.

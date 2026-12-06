@@ -8,7 +8,7 @@ Nothing here writes to the data room.
 import os
 from pathlib import Path
 
-DEPARTMENTS = ("legal", "finance", "hr", "it")
+DEPARTMENTS = ("legal", "finance", "commercial", "tax", "compliance", "hr", "it")  # "it" is shown as Technology
 DEFAULT_ROOT = Path(__file__).resolve().parents[2] / "data" / "dataroom"
 
 

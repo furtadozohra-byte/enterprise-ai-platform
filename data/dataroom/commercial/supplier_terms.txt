@@ -1,0 +1,4 @@
+SUPPLIER TERMS SUMMARY, Kestrel Bay Analytics Ltd. Fictional sample.
+
+The forecasting engine runs on a single cloud provider under a standard online agreement that the provider can change on 30 days' notice.
+The third-party language model behind the support chatbot is bought on a monthly plan with no agreed service levels.

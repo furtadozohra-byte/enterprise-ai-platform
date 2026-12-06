@@ -1,0 +1,6 @@
+CUSTOMER CONTRACTS SUMMARY, Kestrel Bay Analytics Ltd, November 2026. Fictional sample.
+
+The company has 23 customers on annual or multi-year contracts.
+Nineteen of the 23 customer contracts renewed in 2026, and none was lost.
+Average contract length is 2.4 years.
+Three customer contracts allow the customer to reduce fees by 20% if service levels are missed for two months in a row.
