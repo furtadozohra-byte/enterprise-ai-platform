@@ -408,3 +408,31 @@ def test_status_deck_file_has_four_slides_with_sources_in_the_notes(tmp_path):
     assert "legal/customer_agreement_brightwell.txt" in notes and "Okafor" not in notes
     slide_text = "\n".join(sh.text_frame.text for s in deck.slides for sh in s.shapes if sh.has_text_frame)
     assert "Sample" in slide_text and "nothing is final" in slide_text.lower()
+
+
+def test_status_deck_holds_back_hr_responses_and_hr_file_names():
+    from src.diligence.status_deck import build_status
+
+    record = _sample_record()
+    fin = next(f for f in record["findings"] if f["department"] == "finance")
+    fin.setdefault("responses", []).append({"id": fin["id"], "from": "hr", "response": "challenge", "comment": "Pay is higher.",
+                                            "document": "hr/employee_terms_summary.txt",
+                                            "quote": "Annual salary of the head of engineering, Dana Okafor: £128,000."})
+    out = json.dumps(build_status(record))
+    assert "Okafor" not in out and "employee_terms_summary" not in out and "retention_bonus_letters" not in out
+
+
+def test_status_deck_colours_by_severity_keeps_the_sign_off_line_and_survives_bad_input(tmp_path):
+    from pptx import Presentation
+    from src.diligence.status_deck import build_status, write_deck
+
+    many = [{"id": f"LEGAL-{i}", "department": "legal", "issue": f"Issue {i}", "severity": "HIGH", "document": "legal/x.txt",
+             "quote": "q", "why_it_matters": ""} for i in range(11)]
+    many[0]["status"] = "DISPUTED"
+    many += [{"issue": "no department"}, {"department": "tax", "issue": "Unknown team", "severity": "LOW", "document": "tax/a.txt"}, None]
+    status = build_status({"findings": many, "traffic_light": "RED"}, previous={"findings": [{"issue": "x"}], "workstreams": [{}]})
+    assert status["decisions"][0]["severity"] == "HIGH" and status["decisions"][0]["disputed"]
+    deck = Presentation(write_deck(status, str(tmp_path / "d.pptx")))
+    texts = ["\n".join(sh.text_frame.text for sh in s.shapes if sh.has_text_frame) for s in deck.slides]
+    assert "more decision(s)" in texts[1] and "Person signing off" in texts[3] and "more step(s)" in texts[3]
+    assert "Tax" in texts[0] and deck.core_properties.author == "enterprise-ai-platform status deck"

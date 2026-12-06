@@ -6,14 +6,15 @@ traffic light and the sign-off step. The deck says on every slide that its findi
 
     python3 -m src.diligence.sample_deck        # writes docs/sample/ (deck, status JSON)
 """
-import asyncio
 import json
 import os
 from pathlib import Path
 
-from langchain_core.messages import HumanMessage
+os.environ.setdefault("PLATFORM_NO_DOTENV", "1")  # before the workflow loads its settings: no .env keys, no network
 
-import src.workflows.ma_workflow_mcp as wf
+from langchain_core.messages import HumanMessage  # noqa: E402
+
+import src.workflows.ma_workflow_mcp as wf  # noqa: E402
 from src.diligence.identity import serve_read
 from src.diligence.status_deck import build_status, save_status, write_deck
 
@@ -40,7 +41,7 @@ FINDINGS = {
     "finance": [
         f("Loan must be repaid in full on completion", "HIGH", "finance/loan_facility.txt",
           "The Facility, with all accrued interest, becomes immediately due and repayable if a Change of Control occurs.",
-          "£2.5m plus interest and a 2% fee falls due at completion."),
+          "The facility (£2.5m) and interest fall due at completion, with a 2% fee if repaid before 31 March 2027."),
         f("Revenue depends heavily on one customer", "MEDIUM", "finance/management_accounts_fy2026.txt",
           "Largest customer: Brightwell Retail plc, 38% of revenue.", "Losing one customer would cut revenue by over a third.",
           ["legal"]),
@@ -111,10 +112,9 @@ def run_sample() -> dict:
 
 
 def main() -> None:
-    os.environ.setdefault("PLATFORM_NO_DOTENV", "1")
     record = run_sample()
     OUT.mkdir(parents=True, exist_ok=True)
-    status = build_status(record, source_label="Sample findings written for the test, not a live model run",
+    status = build_status(record, source_label="Sample findings written for the sample, not a live model run",
                           run_date="2026-12-06")
     save_status(status, str(OUT / "status_sample.json"))
     write_deck(status, str(OUT / "status_deck_sample.pptx"))

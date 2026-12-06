@@ -4,6 +4,7 @@ Needs a model key (by default Gemini's free tier, through the Diligence workflow
 Writes diligence_run.json: every sourced finding, every rejected one, the flags and the meter.
 """
 import json
+import os
 import sys
 
 from langchain_core.messages import HumanMessage
@@ -21,7 +22,11 @@ def main() -> int:
                                       "review_priority", "current_step", "mcp_tool_calls")}
     with open("diligence_run.json", "w", encoding="utf-8") as f:
         json.dump(record, f, indent=2, ensure_ascii=False)
-    status = build_status(out, source_label="Live run on Gemini's free tier")
+    previous = None
+    if os.path.exists("previous_status.json"):  # last week's saved status, if one is given: "what changed" compares with it
+        with open("previous_status.json", encoding="utf-8") as f:
+            previous = json.load(f)
+    status = build_status(out, previous=previous, source_label="Live run on Gemini's free tier")
     save_status(status, "status.json")
     write_deck(status, "status_deck.pptx")  # the IMO weekly status deck for this run
     findings, rejected = out.get("findings", []), out.get("rejected_findings", [])
