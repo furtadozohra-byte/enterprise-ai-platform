@@ -5,16 +5,17 @@ traffic light), so every line on a slide traces to a finding, and each finding's
 notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-A cover and eight slides: status at a glance (with what is in good shape), decisions needed, the action
+A cover and nine slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
 (proposed by the agents), the integration roadmap and readiness for change (the change agent), value tracking and what each owner
-takes on (the value agent), risks and disputes,
-what changed and next steps.
+takes on (the value agent), the AI-law register for the AI found in the company (code, from a fixed rulebook),
+risks and disputes, what changed and next steps.
 """
 import json
 from datetime import date
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
+from src.diligence.ai_law import register as ai_law_register
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence.dataroom import DEPARTMENTS
@@ -130,6 +131,15 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     before_completion = (phase if phase in PHASES else PHASES[0]) in PHASES[:2]
     findings = sorted((_safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in valid),
                       key=lambda f: (SEVERITY_ORDER.get(f["severity"], 3), f["department"]))
+    # The AI-law register reads each finding's own quote (rules need the document's words), but shows only what
+    # the pack may show: HR wording held back and competitively sensitive quotes kept in the clean team as above.
+    ai_law = []
+    for f in valid:
+        raw = dict(f, quote=str(f.get("quote", "")))
+        for row in ai_law_register([raw]):
+            safe = _safe(raw, before_completion)
+            row.update(quote=safe["quote"], document=safe["document"], use=safe["issue"][:140])
+            ai_law.append(row)
     # Strengths never change a colour on their own. One another department challenges stays with the risks as a dispute.
     strengths = [f for f in findings if f["severity"] == "GOOD" and f.get("status") != "DISPUTED"]
     findings = [f for f in findings if not (f["severity"] == "GOOD" and f.get("status") != "DISPUTED")]
@@ -203,6 +213,9 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                   for d in decisions
                   if d["severity"] == "HIGH" and not d["disputed"]]
     next_steps += [f"Steering committee to settle the dispute on {d['id']}" for d in disputes]
+    next_steps += [f"General Counsel to confirm whether {r['id'] or 'an AI finding'} is used in the EU: AI that infers "
+                   "emotions at work is prohibited there" for r in ai_law
+                   if any(x["status"] == "prohibited" for x in r["rules"])]
     next_steps += [f"Reviewer to check last week's status file: left out {p}" for p in memory_problems]
     routing = record.get("routing") if isinstance(record.get("routing"), dict) else {}
     held = {}
@@ -230,6 +243,9 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "roadmap": build_roadmap(tracker, record.get("change"), phase),
             "readiness": readiness_rows(record.get("change")),
             "value": value, "value_summary": value_summary(value), "handover": owner_handover(tracker),
+            "ai_law": sorted(ai_law, key=lambda r: (0 if any(x["status"] == "prohibited" for x in r["rules"]) else
+                                                    1 if any(x["status"].startswith("high-risk") for x in r["rules"]) else
+                                                    2 if r["rules"] else 3, str(r["id"]))),
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
             "regulatory": [dict(r) for r in REGULATORY_DATES],
@@ -642,7 +658,42 @@ def write_deck(status: dict, path: str) -> str:
            for r in rows] +
           [f"{o['owner']}: {o['open']} open, {o['high']} high, top score {o['top']} ({', '.join(o['ids'])})" for o in owners])
 
-    # 7. Risks and disputes
+    # 7. AI in the company: what the law may require (code, from a fixed rulebook)
+    s = page("AI in the company: what the law may require",
+             "Every AI finding, checked by code against a fixed rulebook, using only the document's own words")
+    rows = status.get("ai_law") or []
+    if not rows:
+        text(s, 0.6, 1.85, 12, 0.5, "No AI found in the data room by the agents", size=12, colour=GREY)
+    else:
+        status_colour = {"prohibited": RAG_COLOUR["RED"], "high-risk": RAG_COLOUR["AMBER"]}
+        def rule_cell(r):
+            if not r["rules"]:
+                return ("No rule matched: a person checks", GREY, False)
+            first = r["rules"][0]["status"]
+            colour = next((c for k, c in status_colour.items() if first.startswith(k)), INK)
+            return (clip(r["summary"], 90), colour, first != "safeguards required")
+        shown, bottom = table(s, 0.6, 1.8, [3.7, 3.1, 2.73, 2.6],
+                              ["AI found", "What the law may require", "Source", "Impact assessment (Article 27)"],
+                              [[(clip(f"{r['id']} {r['use']}", 85), NAVY, True), rule_cell(r),
+                                "; ".join(x["short"] for x in r["rules"]) or "None",
+                                r.get("fria_short") or "Not triggered"] for r in rows], size=10, min_h=0.44,
+                              bottom=5.95)
+        if shown < len(rows):
+            more(s, bottom, f"+{len(rows) - shown} more AI finding(s): listed in the notes")
+    text(s, 0.6, 6.32, 12.13, 0.34, "Conditions for each rule (where the AI is used, exceptions, systems already in use) are "
+         "in the notes for a person to confirm. A checklist for the deal's advisers, not legal advice.",
+         size=10, colour=GREY)
+    notes(s, ["How this slide is built: code, not AI. Each rule is fixed, cites its source and is triggered only by "
+              "the words of the finding's quote, never by an agent's own wording, so an agent cannot argue a use "
+              "out of a rule. The register covers only the AI the agents found: a person checks for any they missed. "
+              "Sources read on 6 Dec 2026: EU AI Act as consolidated after Regulation (EU) 2026/1744 (European "
+              "Commission AI Act Service Desk); UK GDPR Articles 22A to 22C (legislation.gov.uk). Not legal advice."] +
+          [f"{r['id']} {r['use']}. Source: {r['document']}: \"{r['quote']}\". "
+           + (" ".join(f"Rule: {x['rule']} ({x['source']}, applies from {x['applies_from']}; {x['url']}). "
+                       f"Condition: {x['condition']}." for x in r["rules"]) or "No rule in the register matched.")
+           + (f" Impact assessment: {r['fria']}." if r["fria"] else "") for r in rows])
+
+    # 8. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")
     text(s, 0.6, 1.8, 7, 0.35, "Top risks", size=14, bold=True, colour=NAVY)
     y = 2.25
@@ -672,7 +723,7 @@ def write_deck(status: dict, path: str) -> str:
         f"{c['from']} challenge to {d['id']}: {c.get('document', '')}: \"{c.get('quote', '')}\""
         for d in status["disputes"] for c in d["challenges"]])
 
-    # 8. What changed and next steps
+    # 9. What changed and next steps
     s = page("What changed and next steps", "Compared with the last report")
     text(s, 0.6, 1.8, 5.8, 0.35, "What changed", size=14, bold=True, colour=NAVY)
     text(s, 6.9, 1.8, 5.8, 0.35, "Next steps", size=14, bold=True, colour=NAVY)

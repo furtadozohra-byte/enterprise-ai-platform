@@ -897,6 +897,134 @@
       ]
     }
   ],
+  "ai_law": [
+    {
+      "id": "HR-3",
+      "department": "hr",
+      "use": "An AI tool rejects some job applicants before a person sees them",
+      "severity": "MEDIUM",
+      "document": "hr/[held back]",
+      "quote": "An AI tool screens job applications and rejects some before a person sees them, since early 2026.",
+      "rules": [
+        {
+          "id": "eu-high-risk-recruitment",
+          "short": "EU AI Act Annex III 4(a); Art. 26",
+          "rule": "High-risk: AI intended for the recruitment or selection of people, including placing targeted job adverts, analysing and filtering job applications and evaluating candidates. As a deployer, the company must give it human oversight and tell workers' representatives, affected workers and the people it decides about that it is used",
+          "applies_from": "2 December 2027",
+          "status": "high-risk",
+          "condition": "only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; unless the Article 6(3) exception applies (no significant risk of harm); it never applies where the system profiles people; a person confirms; for a system placed on the market or put into service before 2 December 2027, only if its design changes significantly from then (Article 111(2)); if the company built the system and supplies or uses it under its own name, it is also the provider, with heavier duties (Article 16)",
+          "source": "EU AI Act, Annex III point 4(a); Article 26(2), (7) and (11); dates in Articles 111(2) and 113",
+          "url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3"
+        },
+        {
+          "id": "uk-automated-decisions",
+          "short": "UK GDPR Arts. 22A to 22C",
+          "rule": "UK: a significant decision about a person, based on personal data and taken solely by automated means, needs safeguards: information about the decision, a way to make representations, human intervention on request, and a way to contest it. Stricter where special category data (such as health) is used. Also check whether a data protection impact assessment is needed (UK GDPR Article 35)",
+          "applies_from": "5 February 2026",
+          "status": "safeguards required",
+          "condition": "only if the decision is based on personal data, has a legal or similarly significant effect on the person, and has no meaningful human involvement; a person confirms",
+          "source": "UK GDPR, Articles 22A to 22C (Data (Use and Access) Act 2025, section 80)",
+          "url": "https://www.legislation.gov.uk/ukpga/2025/18/section/80"
+        }
+      ],
+      "fria": "Not required on the quoted words: Article 27 reaches public bodies, companies providing public services, and credit or insurance uses. A person confirms the company provides no public service",
+      "fria_short": "Not required on the quoted words; a person confirms",
+      "summary": "high-risk from 2 December 2027; safeguards required from 5 February 2026"
+    },
+    {
+      "id": "COMPLIANCE-2",
+      "department": "compliance",
+      "use": "No data protection impact assessment for the chatbot",
+      "severity": "MEDIUM",
+      "document": "compliance/data_protection_register.txt",
+      "quote": "No data protection impact assessment has been recorded for the support chatbot.",
+      "rules": [
+        {
+          "id": "eu-transparency-chatbot",
+          "short": "EU AI Act Art. 50(1)",
+          "rule": "Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name",
+          "applies_from": "2 August 2026",
+          "status": "transparency duty",
+          "condition": "only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; the company carries the duty only as the system's provider",
+          "source": "EU AI Act, Article 50(1); general date of application in Article 113",
+          "url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50"
+        }
+      ],
+      "fria": null,
+      "fria_short": null,
+      "summary": "transparency duty from 2 August 2026"
+    },
+    {
+      "id": "COMPLIANCE-3",
+      "department": "compliance",
+      "use": "Customers are told when they are talking to the chatbot",
+      "severity": "GOOD",
+      "document": "compliance/data_protection_register.txt",
+      "quote": "The support chatbot tells customers they are talking to an automated assistant.",
+      "rules": [
+        {
+          "id": "eu-transparency-chatbot",
+          "short": "EU AI Act Art. 50(1)",
+          "rule": "Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name",
+          "applies_from": "2 August 2026",
+          "status": "transparency duty",
+          "condition": "only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; the company carries the duty only as the system's provider",
+          "source": "EU AI Act, Article 50(1); general date of application in Article 113",
+          "url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50"
+        }
+      ],
+      "fria": null,
+      "fria_short": null,
+      "summary": "transparency duty from 2 August 2026"
+    },
+    {
+      "id": "TECH-4",
+      "department": "it",
+      "use": "Chatbot replies reach customers with no human review",
+      "severity": "MEDIUM",
+      "document": "it/systems_inventory.txt",
+      "quote": "The support chatbot answers customers directly, with no human review of its replies.",
+      "rules": [
+        {
+          "id": "eu-transparency-chatbot",
+          "short": "EU AI Act Art. 50(1)",
+          "rule": "Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name",
+          "applies_from": "2 August 2026",
+          "status": "transparency duty",
+          "condition": "only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; the company carries the duty only as the system's provider",
+          "source": "EU AI Act, Article 50(1); general date of application in Article 113",
+          "url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50"
+        }
+      ],
+      "fria": null,
+      "fria_short": null,
+      "summary": "transparency duty from 2 August 2026"
+    },
+    {
+      "id": "COMMERCIAL-4",
+      "department": "commercial",
+      "use": "Contracts promise 90% forecast accuracy from the AI engine",
+      "severity": "MEDIUM",
+      "document": "commercial/customer_contracts_summary.txt",
+      "quote": "Customer contracts describe the forecasting engine as AI-powered and promise forecast accuracy of at least 90%.",
+      "rules": [],
+      "fria": null,
+      "fria_short": null,
+      "summary": "no rule in the register matched the quoted words: a person checks"
+    },
+    {
+      "id": "FINANCE-5",
+      "department": "finance",
+      "use": "AI and cloud spend more than doubled",
+      "severity": "LOW",
+      "document": "finance/investor_presentation_notes.txt",
+      "quote": "Spend on AI models and cloud computing was £310,000 in the year to 31 March 2026",
+      "rules": [],
+      "fria": null,
+      "fria_short": null,
+      "summary": "no rule in the register matched the quoted words: a person checks"
+    }
+  ],
   "routing": {
     "held": [
       {
@@ -1061,7 +1189,7 @@
     {
       "date": "2 December 2027",
       "what": "EU AI Act high-risk rules apply to Annex III systems, such as AI used in hiring",
-      "condition": "only where the AI is used in the EU and falls within Annex III; not every AI tool used in hiring does",
+      "condition": "only where the AI is used in the EU and falls within Annex III; not every AI tool used in hiring does; and, for a system placed on the market or put into service before then, only if its design changes significantly (Article 111(2))",
       "source": "Regulation (EU) 2026/1744 (the AI Omnibus), in force 27 July 2026, which moved the date from 2 August 2026 (White & Case and Lewis Silkin summaries, July 2026)"
     }
   ],

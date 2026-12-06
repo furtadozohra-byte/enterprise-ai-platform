@@ -41,7 +41,9 @@ PHASE_POSITION = {"Due diligence": 0, "Signing to completion": 1, "Day 1 to 100 
 REGULATORY_DATES = (
     {"date": "2 December 2027",
      "what": "EU AI Act high-risk rules apply to Annex III systems, such as AI used in hiring",
-     "condition": "only where the AI is used in the EU and falls within Annex III; not every AI tool used in hiring does",
+     "condition": "only where the AI is used in the EU and falls within Annex III; not every AI tool used in hiring does; "
+                  "and, for a system placed on the market or put into service before then, only if its design changes "
+                  "significantly (Article 111(2))",
      "source": "Regulation (EU) 2026/1744 (the AI Omnibus), in force 27 July 2026, which moved the date from 2 August "
                "2026 (White & Case and Lewis Silkin summaries, July 2026)"},
 )

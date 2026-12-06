@@ -79,6 +79,19 @@ def build_handover(status: dict, record: dict) -> str:
         lines += [f"- {e.get('id', '')} to {ws_name(e.get('department', '')) if e.get('department') else '(nowhere)'}: "
                   f"{e.get('decision', '')}. Decided by: {e.get('by', '')}. Why: {str(e.get('why', '')).rstrip('.')}." for e in log]
         lines += [""]
+    law = [r for r in status.get("ai_law") or [] if isinstance(r, dict)]
+    if law:
+        lines += ["## AI in the company: what the law may require (code, from a fixed rulebook)", "",
+                  "- Each rule is fixed, cites its source and is triggered only by the words of the finding's quote. "
+                  "Conditions are for a person to confirm. It covers only the AI the agents found. Not legal advice.", ""]
+        for r in law:
+            lines.append(f"- **{r.get('id', '')} {str(r.get('use', '')).rstrip('.')}.** Source: {r.get('document', '')}: "
+                         f"\"{r.get('quote', '')}\"")
+            lines += [f"  - {x['rule']}. {x['source']}, from {x['applies_from']}. Condition: {x['condition']}. {x['url']}"
+                      for x in r.get("rules") or []] or ["  - No rule in the register matched: a person checks."]
+            if r.get("fria"):
+                lines.append(f"  - Impact assessment (Article 27): {r['fria']}.")
+        lines += [""]
     value_rows = [v for v in status.get("value") or [] if isinstance(v, dict)]
     if value_rows or read.get("value"):
         docs = _strings(read.get("value"))
