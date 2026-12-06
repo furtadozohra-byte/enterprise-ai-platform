@@ -9,7 +9,7 @@ def chat(messages: list, model: str | None = None) -> str:
     """
     Vendor-agnostic LLM gateway via LiteLLM.
     The model is one setting: LLM_MODEL, in LiteLLM's "provider/model" form, e.g.
-    anthropic/claude-haiku-4-5 (default), openai/gpt-4o-mini, gemini/gemini-2.5-flash
+    anthropic/claude-haiku-4-5 (default), openai/<model>, gemini/gemini-3.6-flash
     or azure/<your deployment>. Each provider reads its own key from the environment.
     """
     model = model or os.getenv("LLM_MODEL", "anthropic/claude-haiku-4-5")

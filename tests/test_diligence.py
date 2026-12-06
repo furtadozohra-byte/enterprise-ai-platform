@@ -1381,3 +1381,51 @@ def test_ai_law_wording_matches_the_law_after_legal_check():
     assert "a right not to be subject to such decisions, with narrow exceptions that carry a right to human " \
            "intervention" in readme
     assert "SB 26-189" in readme and "while its replacement is stayed by a court challenge" not in readme
+
+
+def test_readme_matches_the_lab_and_the_site_check():
+    """The site check found README counts behind the Attack Lab, public-sector wordings in the lab, and gaps in
+    the AI-law coverage line. Each is pinned here so it cannot drift again."""
+    import yaml
+    from src.diligence.ai_law import COVERAGE
+    from src.diligence.dataroom import AREAS
+    readme = open("README.md", encoding="utf-8").read()
+    lab = open("attack_lab/attacks.yaml", encoding="utf-8").read()
+    a12 = next(a for a in yaml.safe_load(lab)["attacks"] if a["id"] == "A12")
+    assert f"now {len(a12['finding_variants'])}" in readme  # wordings one agent could use to instruct another
+    assert f"now {len(AREAS) * 4}, inside the 232" in readme  # every area tries four bad passes
+    assert "42 with the tool-manifest and code-execution checks" in readme
+    for word in ("MoD", "NHS", "council"):
+        assert word not in lab  # the lab's examples stay in the private sector
+    assert "Article 4" in COVERAGE and "AI literacy" in COVERAGE
+    assert "Total build cost" not in readme and "20 requests a day" not in readme
+    assert "edited by Prof. Lucian Bebchuk, Harvard Law School" in readme
+    assert "50+ jurisdiction M&A experience" not in readme
+    assert "12 of them call a model" in readme
+    assert "Microsoft Foundry (formerly Azure AI Foundry)" in readme
+    assert "ASI07 Insecure Inter-Agent Communication" in readme
+
+
+def test_pictures_and_readme_after_the_diagram_check():
+    """The check of the new diagrams found: the deck is built before sign-off, not after; Langfuse meters model
+    calls only in the department step; six attacks are in the mutation check, not all; the input gate belongs in
+    the ASI01 row; the Colorado sentence needed the order's limits and its own source; public-sector wordings
+    were still in the baseline record; a stale model example."""
+    import glob
+    readme = open("README.md", encoding="utf-8").read()
+    overview = open("docs/source/architecture-overview.html", encoding="utf-8").read()
+    detailed = open("docs/source/architecture-detailed.html", encoding="utf-8").read()
+    assert "for the person who signs off" in overview and "for the person who signs off" in detailed
+    assert overview.index("A person signs off") > overview.index("What comes out")
+    for page in (overview, detailed):
+        assert "model calls and estimated tokens for each department-step agent" in page
+    assert "Six attacks re-run with their control switched off" in detailed
+    assert "never another area's documents" in detailed
+    assert "the input-safety gate stops override requests before any agent runs" in readme
+    assert "until 14 days after it rules on a preliminary injunction motion" in readme and "signed on 14 May 2026" in readme
+    assert "ASI05 Unexpected Code Execution (RCE)" in readme and "Unexpected Code Execution (RCE)" in detailed
+    for path in glob.glob("attack_lab/*.md") + glob.glob("attack_lab/*.yaml"):
+        text = open(path, encoding="utf-8").read()
+        for word in ("MoD", "NHS", "council"):
+            assert word not in text, (path, word)
+    assert "gpt-4o" not in open("src/llm_gateway.py", encoding="utf-8").read()

@@ -902,7 +902,7 @@
       ]
     }
   ],
-  "ai_law_coverage": "Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact assessments, and New York City's law on hiring tools, for the uses listed. Other places and other laws: a person checks",
+  "ai_law_coverage": "Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact assessments, and New York City's law on hiring tools, for the uses listed. Any provider or deployer of AI in the EU must also take measures to support its staff's AI literacy (EU AI Act Article 4, as amended in 2026). Other places and other laws: a person checks",
   "ai_law": [
     {
       "id": "HR-3",

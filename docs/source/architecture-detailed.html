@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<style>
+  @font-face{font-family:"SS4";src:url("file:///home/claude/fonts/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2") format("woff2");font-weight:200 900}
+  :root{--navy:#0B1F3A;--teal:#4FD1C5;--navy2:#132A4A;--navy3:#0F2542;--paper:#F2EFE8;--muted:#A3AEBF;--line:#2A3A55;--gold:#C9A45C;--red:#E0917C;--lilac:#B7A3E0;--blue:#7FB2E5;--green:#7FC08B;--amber:#E3B964}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--navy);font-family:"DM Sans",sans-serif;color:var(--paper);width:1320px;padding:52px 56px 40px;position:relative}
+  h1,h2,h3,.serif{font-family:"SS4",serif;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .rule{width:40px;height:3px;background:var(--teal);margin:0 0 18px}
+  .eyebrow{font-size:15px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+  h1{font-weight:500;font-size:46px;line-height:1.08;margin:14px 0 12px}
+  .promise{font-size:18px;color:var(--muted);line-height:1.5;max-width:1120px}
+  .promise b{color:var(--paper);font-weight:500}
+
+  .wrap{display:grid;grid-template-columns:1fr 300px;gap:30px;margin-top:30px;position:relative}
+  svg#wires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+  .row{display:flex;gap:34px;align-items:stretch;margin-bottom:30px}
+  .node{position:relative;background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--c,var(--teal));padding:11px 13px 11px;flex:1;z-index:1}
+  .node h3{font-weight:600;font-size:16.5px;line-height:1.2}
+  .node p{font-size:12.5px;line-height:1.45;color:var(--muted);margin-top:4px}
+  .node p b{color:var(--paper);font-weight:500}
+  .mono{font-family:"DejaVu Sans Mono",monospace;font-size:11.5px;color:var(--teal)}
+  .gate{--c:var(--red)} .core{--c:var(--lilac)} .dept{--c:var(--blue)} .code{--c:var(--paper)} .human{--c:var(--gold)} .out{--c:var(--teal)}
+  .asi{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--teal);border:1px solid rgba(79,209,197,.45);border-radius:3px;padding:0 5px;margin-left:5px;vertical-align:2px}
+  .small{flex:0 0 150px}
+  .lab{position:absolute;font-size:11.5px;color:var(--muted);background:var(--navy);padding:0 4px;z-index:2;white-space:nowrap}
+
+  /* the department step: a panel of its own */
+  .panel{border:1px dashed #3B5274;padding:16px 16px 6px;margin-bottom:30px;position:relative;background:rgba(15,37,66,.55)}
+  .panel>.title{position:absolute;top:-11px;left:14px;background:var(--navy);padding:0 8px;font-size:13px;font-weight:600;color:var(--blue);letter-spacing:.04em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{font-size:12px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;background:var(--navy3);color:var(--paper)}
+  .tri{display:flex;gap:6px;margin-top:8px}
+  .tri span{flex:1;font-size:11.5px;text-align:center;padding:3px 4px;border-radius:3px}
+  .s-go{background:rgba(127,192,139,.16);color:var(--green)} .s-hold{background:rgba(227,185,100,.16);color:var(--amber)} .s-no{background:rgba(224,145,124,.16);color:var(--red)}
+  .seal{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12px;color:var(--gold)}
+  .seal i{width:10px;height:10px;background:var(--gold);transform:rotate(45deg);flex:none}
+
+  /* the right-hand rail: what runs around every step */
+  .rail{border-left:2px solid var(--teal);padding-left:18px;z-index:1}
+  .rail h2{font-weight:500;font-size:20px;margin-bottom:12px}
+  .rail .item{margin-bottom:13px}
+  .rail .item b{display:block;font-family:"SS4",serif;font-weight:600;font-size:16px;color:var(--teal);font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .rail .item p{font-size:12.5px;line-height:1.45;color:var(--paper)}
+  .rail .item p em{font-style:normal;color:var(--muted)}
+  .key{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .key h3{font-weight:600;font-size:15px;margin-bottom:7px}
+  .key div{font-size:11.5px;line-height:1.4;color:var(--muted);padding:2px 0;display:flex;gap:7px}
+  .key div span{color:var(--teal);font-weight:600;flex:0 0 40px}
+  .colours{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:11.5px;color:var(--muted);line-height:1.6}
+  .colours i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:3px}
+  .foot{margin-top:8px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:24px;line-height:1.6}
+  .foot .name{font-family:"SS4",serif;font-size:21px;color:var(--paper);white-space:nowrap;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Architecture in detail</div>
+  <h1>Inside one run, step by step</h1>
+  <p class="promise"><b>The LangGraph workflow as the code runs it, with every control in place.</b>
+    Each tag names the OWASP agentic AI risk the control answers, with an attack in the Attack Lab that tests it.</p>
+
+  <div class="wrap" id="wrap">
+    <svg id="wires"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4FD1C5"/></marker>
+      <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A3AEBF"/></marker></defs></svg>
+    <div>
+      <div class="row">
+        <div class="node code small" id="req"><h3>Request</h3><p>A deal question, and the data room if one is given</p></div>
+        <div class="node gate" id="gate"><h3>Input-safety gate <span class="asi">ASI01</span></h3><p>Blocked patterns, such as insider trading or a request for help with an unlawful aim, go <b>straight to a person</b>. No agent runs.</p></div>
+        <div class="node core" id="ret"><h3>Retrieval agent</h3><p>MCP <span class="mono">search_knowledge_base</span>, ChromaDB semantic search</p></div>
+      </div>
+      <div class="row">
+        <div class="node core" id="ana"><h3>Analysis agent</h3><p>MCP <span class="mono">analyze_document</span>, on text cleaned of invisible and look-alike characters <span class="asi">ASI06</span></p></div>
+        <div class="node code" style="flex:0 0 300px" id="dgate"><h3>Data room given?</h3><p>Yes: the department step. No: straight to governance.</p></div>
+      </div>
+
+      <div class="panel" id="dept" style="margin-top:52px">
+        <div class="title">The department step, nine clean-team areas</div>
+        <div class="row">
+          <div class="node code" id="pass"><h3>A signed pass for each agent <span class="asi">ASI03</span></h3><p>HMAC-SHA256, valid five minutes, key made fresh each run and kept in memory. The server takes the area <b>from the pass only</b>.</p></div>
+          <div class="node code" id="mcp"><h3>MCP <span class="mono">read_data_room</span> <span class="asi">ASI02</span> <span class="asi">ASI04</span></h3><p>All 4 tools read-only. Tool definitions pinned in a manifest and <b>checked on every call</b>: a changed tool is refused and flagged.</p></div>
+        </div>
+        <div class="row">
+          <div class="node dept" id="seven"><h3>Seven department agents</h3><p>Each reads only its own area, never another area's documents, and quotes its source.</p>
+            <div class="chips"><span class="chip">Legal</span><span class="chip">Finance</span><span class="chip">Commercial</span><span class="chip">Tax</span><span class="chip">Compliance and privacy</span><span class="chip">HR</span><span class="chip">Technology</span></div>
+            <p style="margin-top:8px">A <b>kill switch</b> turns any of them off for a run.</p></div>
+          <div class="node code" id="checks"><h3>Checked by code</h3><p><b>Quote check:</b> 5 to 40 words, found word for word, or rejected. <span class="asi">ASI09</span><br>
+            <b>Instruction scan</b> on every retrieved document. <span class="asi">ASI01</span><br>
+            <b>Behaviour alarm:</b> an agent out of pattern is quarantined. <span class="asi">ASI10</span><br>
+            <b>Claimed approvals</b> are flagged, never obeyed. <span class="asi">ASI09</span></p></div>
+        </div>
+        <div class="row">
+          <div class="node dept" id="route"><h3>Routing agent proposes</h3><p>Who else needs to know each finding, why, how sensitive it is, which countries.</p></div>
+          <div class="node code" id="proto"><h3>Counsel's protocol decides <span class="asi">ASI03</span></h3><p>In code. Personal data and competitively sensitive labels can only tighten. An unknown country gets the strictest rule.</p>
+            <div class="tri"><span class="s-go">Sent</span><span class="s-hold">Held for the gatekeeper</span><span class="s-no">Refused</span></div></div>
+        </div>
+        <div class="row">
+          <div class="node dept" id="round"><h3>One response round <span class="asi">ASI07</span></h3><p>Receivers see the finding, never the document. They agree, challenge or add, each <b>quoting their own documents</b>. Agents never talk directly.</p></div>
+          <div class="node dept" id="cv"><h3>Change and value agents</h3><p><b>Change:</b> readiness on five questions, from its own area. <b>Value:</b> each benefit, its target and status, sums only as quoted.</p></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="node core" id="gov"><h3>Governance agent</h3><p>MCP <span class="mono">governance_check</span></p></div>
+        <div class="node core" id="rep"><h3>Report agent</h3><p>A draft with its MCP audit trail and sourced findings</p></div>
+        <div class="node human" id="hum"><h3>A person signs off</h3><p><b>Routine, flagged or blocked</b>, with red, amber or green. A failure is flagged, never read as "no issues". <span class="asi">ASI08</span></p>
+          <div class="seal"><i></i>Nothing final until approved</div></div>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <div class="node out" id="deck"><h3>Built by code for the person who signs off: the IMO weekly status deck and handover notes</h3><p>Urgency score = seriousness x how soon. <b>AI-law register</b> for AI in the target. Competitively sensitive quotes kept in the clean team until completion. Last week's file used only if it matches what the platform writes. <span class="asi">ASI06</span></p></div>
+      </div>
+    </div>
+
+    <div class="rail">
+      <h2>Around every run</h2>
+      <div class="item"><b>LiteLLM</b><p>One setting picks the model. <em>Anthropic Claude, OpenAI, Google Gemini or Azure OpenAI.</em></p></div>
+      <div class="item"><b>Langfuse</b><p>An event for every agent step. <em>Time for every step; model calls and estimated tokens for each department-step agent.</em></p></div>
+      <div class="item"><b>Attack Lab</b><p>21 kinds of attack, 501 of 501 tries and checks held. <em>Six attacks re-run with their control switched off: each then gets through.</em></p></div>
+      <div class="item"><b>CI and evaluation</b><p>96 tests on GitHub Actions, Docker build. <em>DeepEval scores relevancy and faithfulness.</em></p></div>
+      <div class="item"><b>No code execution</b> <span class="asi" style="margin-left:0">ASI05</span><p>No path runs text as code, and agents have no code tools. <em>Every source file is scanned.</em></p></div>
+      <div class="key">
+        <h3>OWASP Top 10 for Agentic Applications</h3>
+        <div><span>ASI01</span>Agent Goal Hijack</div>
+        <div><span>ASI02</span>Tool Misuse and Exploitation</div>
+        <div><span>ASI03</span>Identity and Privilege Abuse</div>
+        <div><span>ASI04</span>Agentic Supply Chain Vulnerabilities</div>
+        <div><span>ASI05</span>Unexpected Code Execution (RCE)</div>
+        <div><span>ASI06</span>Memory and Context Poisoning</div>
+        <div><span>ASI07</span>Insecure Inter-Agent Communication</div>
+        <div><span>ASI08</span>Cascading Failures</div>
+        <div><span>ASI09</span>Human-Agent Trust Exploitation</div>
+        <div><span>ASI10</span>Rogue Agents</div>
+      </div>
+      <div class="colours">
+        <div><i style="background:var(--red)"></i>The door</div>
+        <div><i style="background:var(--lilac)"></i>Core agents</div>
+        <div><i style="background:var(--blue)"></i>Department step agents</div>
+        <div><i style="background:var(--paper)"></i>Code, not AI</div>
+        <div><i style="background:var(--gold)"></i>A person</div>
+        <div><i style="background:var(--teal)"></i>What comes out</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div>OWASP Top 10 for Agentic Applications 2026. Fictional sample deal (Kestrel Bay Analytics). Open source, Apache 2.0.<br>github.com/furtadozohra-byte/enterprise-ai-platform</div>
+    <div class="name">Zohra Furtado</div>
+  </div>
+
+<script>
+  const W = document.getElementById("wrap"), S = document.getElementById("wires");
+  const box = id => { const r = document.getElementById(id).getBoundingClientRect(), o = W.getBoundingClientRect();
+                      return {l:r.left-o.left, r:r.right-o.left, t:r.top-o.top, b:r.bottom-o.top, cx:(r.left+r.right)/2-o.left, cy:(r.top+r.bottom)/2-o.top}; };
+  S.setAttribute("width", W.offsetWidth); S.setAttribute("height", W.offsetHeight);
+  function path(d, dashed, label, lx, ly){
+    const p = document.createElementNS("http://www.w3.org/2000/svg","path");
+    p.setAttribute("d", d); p.setAttribute("fill","none"); p.setAttribute("stroke", dashed ? "#A3AEBF" : "#4FD1C5");
+    p.setAttribute("stroke-width", dashed ? 1.4 : 1.8); if (dashed) p.setAttribute("stroke-dasharray","5 4");
+    p.setAttribute("marker-end", dashed ? "url(#ahm)" : "url(#ah)"); S.appendChild(p);
+    if (label){ const s = document.createElement("div"); s.className = "lab"; s.textContent = label; s.style.left = lx+"px"; s.style.top = ly+"px"; W.appendChild(s); }
+  }
+  const right = (a,b) => { const A = box(a), B = box(b); const y = Math.min(A.cy, B.cy, A.t+34); return `M${A.r},${y} L${B.l-2},${y}`; };
+  const down = (a,b,x) => { const A = box(a), B = box(b); x = x ?? A.cx; return `M${x},${A.b} L${x},${B.t-2}`; };
+  path(right("req","gate")); path(right("gate","ret"));
+  // retrieval wraps to analysis on the next row
+  { const A = box("ret"), B = box("ana"); const mid = (A.b + B.t)/2; path(`M${A.cx},${A.b} L${A.cx},${mid} L${B.cx},${mid} L${B.cx},${B.t-2}`); }
+  path(right("ana","dgate"));
+  { const A = box("dgate"), B = box("dept"); path(`M${A.cx},${A.b} L${A.cx},${B.t-2}`, false, "yes", A.cx+6, A.b+4); }
+  path(right("pass","mcp")); path(right("seven","checks"));
+  { const A = box("mcp"), B = box("seven"); const y = (A.b + B.t)/2; path(`M${A.cx},${A.b} L${A.cx},${y} L${B.cx},${y} L${B.cx},${B.t-2}`); }
+  path(down("seven","route")); path(right("route","proto")); path(down("route","round"));
+  { const A = box("proto"), B = box("round"); path(`M${A.cx},${A.b} L${A.cx},${(A.b+B.t)/2} L${B.r-40},${(A.b+B.t)/2} L${B.r-40},${B.t-2}`); }
+  path(right("round","cv"));
+  { const A = box("cv"), B = box("gov"), P = box("dept"); const y = (P.b + B.t)/2; path(`M${A.cx},${A.b} L${A.cx},${y} L${B.cx},${y} L${B.cx},${B.t-2}`); }
+  path(right("gov","rep")); path(right("rep","hum"));
+  { const A = box("rep"), B = box("deck"); path(`M${A.cx},${A.b} L${A.cx},${B.t-2}`); }
+  { const A = box("deck"), B = box("hum"); path(`M${B.cx},${A.t} L${B.cx},${B.b+2}`); }
+  // no data room: past the department step to governance
+  { const A = box("dgate"), B = box("gov"), P = box("dept"); const x = P.l - 22, y = A.b + 10;
+    path(`M${A.l+24},${A.b} L${A.l+24},${y} L${x},${y} L${x},${B.t+30} L${B.l-2},${B.t+30}`, true, "no data room", x+8, y+4); }
+  // blocked at the door: straight to the person
+  { const A = box("gate"), B = box("hum"), P = box("dept"); const x = P.r + 14, y = A.t - 14;
+    path(`M${A.cx},${A.t} L${A.cx},${y} L${x},${y} L${x},${B.t+30} L${B.r+2},${B.t+30}`, true, "blocked: straight to a person", A.cx+10, y-9); }
+</script>
+</body></html>
