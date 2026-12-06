@@ -162,12 +162,35 @@ Run date 2027-10-01. Phase: Post-integration. Sample findings written for the sa
 
 **For the reviewer:** 0 rejected item(s), 0 flag(s) from the change agent.
 
+## Need-to-know routing (routing agent and counsel's protocol)
+
+- The routing agent proposes who else needs to know each finding and why. Counsel's protocol, enforced in code, decides. Deal-critical findings, and anything outside the protocol, wait for the gatekeeper. This is the audit trail: every route sent, held or refused, and why.
+
+- LEGAL-1 to Finance: held for the gatekeeper. Decided by: protocol. Why: deal-critical, so counsel decides.
+- LEGAL-1 to Commercial: held for the gatekeeper. Decided by: protocol. Why: deal-critical, so counsel decides.
+- LEGAL-4 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- LEGAL-4 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- FINANCE-2 to Legal: sent. Decided by: Buyer's competition counsel. Why: approved by Buyer's competition counsel (deal-critical, so counsel decides).
+- FINANCE-2 to Commercial: sent. Decided by: Buyer's competition counsel. Why: approved by Buyer's competition counsel (deal-critical, so counsel decides).
+- FINANCE-4 to Commercial: held for the gatekeeper. Decided by: protocol. Why: the protocol does not send competitively sensitive findings to commercial.
+- COMMERCIAL-3 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- COMMERCIAL-4 to Legal: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- TAX-2 to Finance: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- COMPLIANCE-1 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- COMPLIANCE-1 to Legal: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- COMPLIANCE-2 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- HR-2 to Finance: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- HR-3 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- TECH-4 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- TECH-4 to Commercial: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+
 ## Value tracking (value agent)
 
 - **What the agent read:** value/deal_value_case.txt; value/integration_status_report.txt
 - Each benefit, target and due date is quoted from the deal value case. A status appears only where an integration status report quotes it; otherwise it is not yet reported. Where two reports disagree, both are shown and a person decides.
+- **Money, in plain English:** The deal promised £1.6m a year. So far it has delivered £770,000 a year. Behind plan: Cross-selling to grocery clients. Only sums quoted from the documents are added up.
 
-- **Cross-selling to grocery clients**: Sell the forecasting engine to 10 of the buyer's grocery clients, due 31 December 2027. Status: behind. Three clients have signed against a plan of six by this date. Target source: value/deal_value_case.txt: "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027" Status source: value/integration_status_report.txt: "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date"
+- **Cross-selling to grocery clients**: Sell the forecasting engine to 10 of the buyer's grocery clients, worth £1,200,000 a year in new revenue, due 31 December 2027. Status: behind. Three clients have signed against a plan of six by this date. Target source: value/deal_value_case.txt: "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027, worth £1,200,000 a year in new revenue" Status source: value/integration_status_report.txt: "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date, worth £360,000 a year"
 - **Cloud hosting saving**: Save £400,000 a year by moving cloud hosting onto the buyer's contract, due 30 September 2027. Status: achieved. The move is complete and the saving is above target. Target source: value/deal_value_case.txt: "save £400,000 a year by moving cloud hosting onto the buyer's contract by 30 September 2027" Status source: value/integration_status_report.txt: "the move onto the buyer's contract is complete, and the annual saving is confirmed at £410,000"
 - **Customer retention**: Keep at least 21 of the 23 customer contracts in place, due 31 March 2028. Status: on track. 22 of 23 contracts remain, above the minimum of 21. Target source: value/deal_value_case.txt: "keep at least 21 of the 23 customer contracts in place until 31 March 2028" Status source: value/integration_status_report.txt: "22 of the 23 customer contracts remain in place."
 

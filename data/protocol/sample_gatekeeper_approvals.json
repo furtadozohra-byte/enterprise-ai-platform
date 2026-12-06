@@ -1,0 +1,8 @@
+[
+  {"id": "FINANCE-2", "fingerprint": "6ab735055b36d35e", "department": "legal",
+   "approved_by": "Buyer's competition counsel", "date": "2026-11-20",
+   "note": "Fictional sample. Legal needs the revenue share to judge the change of control clause."},
+  {"id": "FINANCE-2", "fingerprint": "6ab735055b36d35e", "department": "commercial",
+   "approved_by": "Buyer's competition counsel", "date": "2026-11-20",
+   "note": "Fictional sample. Shared as a summary: commercial owns the renewal plan."}
+]

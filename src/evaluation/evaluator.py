@@ -5,7 +5,7 @@ two DeepEval metrics:
 - Answer relevancy: does the answer address the question?
 - Faithfulness: is every claim in the answer supported by the retrieved documents?
 plus a deterministic keyword-coverage check. A judge error is reported as an error, never
-replaced by a made-up score.
+replaced by an invented score.
 
 Run: python3 src/evaluation/evaluator.py   (needs GEMINI_API_KEY; JUDGE_MODEL picks the judge)
 """

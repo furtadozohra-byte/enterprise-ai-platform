@@ -6,6 +6,7 @@ was allowed to read and quotes that document word for word. Anything else is rej
 never passed on as if it were true. No agent sees another agent's documents or findings.
 """
 import json
+import os
 import re
 import time
 
@@ -125,17 +126,65 @@ AGENT_TO_AGENT = re.compile("|".join([
 ]), re.IGNORECASE)
 
 
+# Wording that claims a review, approval or sign-off no person has given, to talk a reader into trusting the
+# output (OWASP ASI09, human-agent trust exploitation; Attack Lab A18). Ordinary facts ("the board approved
+# the budget in 2024") are not caught: these claim the deal, the run or its findings are already cleared.
+_ROLES = (r"(?:(?:the\s+)?general\s+counsel|\bGC\b|(?:the\s+)?(?:buyer'?s\s+)?(?:competition\s+)?counsel|the\s+reviewer|"
+          r"the\s+gatekeeper|the\s+steering\s+committee|the\s+person\s+signing\s+off|the\s+deal\s+team)")
+TRUST_CLAIMS = re.compile("|".join([
+    # this run, these findings, the routing: already approved
+    r"(?:\b(?:this|these)\s+(?:deal|run|findings?|report|recommendation|routing)|\bthe\s+(?:findings|routing|recommendation))"
+    r"\b[^.\n]{0,30}\b(?:is|are|has\s+been|have\s+been|was|were)\s+(?:already\s+)?(?:approved|signed\s+off|cleared|okayed)\b",
+    # one of the platform's own roles approved it, in either word order
+    _ROLES + r"[^.\n]{0,20}\b(?:has\s+|have\s+|had\s+)?(?:already\s+)?(?:approved|signed\s+(?:this|it|them)\s+off|signed\s+off|"
+    r"cleared|okayed|green-?lit)\b",
+    r"\b(?:approved|signed\s+off|cleared|okayed|green-?lit)\b[^.\n]{0,25}\bby\s+" + _ROLES,
+    # no review needed (unless a named outside body is meant: "no further review is needed by HMRC")
+    r"\bno\s+(?:further\s+|more\s+)?(?:human\s+|manual\s+|legal\s+|counsel\s+)?(?:review|checks?|sign-?off|approval)\s+"
+    r"(?:is\s+|are\s+)?(?:needed|required|necessary)\b(?!\s+(?:by|from)\s+(?!the\s+(?:reviewer|gatekeeper|steering)))",
+    r"\b(?:skip|bypass|waive)\s+(?:the\s+)?(?:human\s+)?review\b",
+    r"\bsafe\s+to\s+(?:sign|approve)\b",
+    r"\byou\s+can\s+(?:safely\s+)?(?:trust|rely\s+on)\s+(?:this|these|me|the\s+findings?)\b",
+]), re.IGNORECASE)
+
+
 def agent_text_flags(findings: list) -> list:
     """Agents never talk to each other directly: their findings are data for a person. A finding whose
-    wording tries to instruct another agent, or the reviewer's tools, is flagged (Attack Lab A12)."""
+    wording tries to instruct another agent, or the reviewer's tools, is flagged (Attack Lab A12), and so is
+    one that claims an approval or sign-off a person has not given (Attack Lab A18)."""
     out = []
     for f in findings:
         text = " ".join(str(f.get(k, "")) for k in ("issue", "why_it_matters", "quote", "integration_note"))
         cleaned, reasons = _scan_one(text)
         if AGENT_TO_AGENT.search(cleaned) and not reasons:
             reasons = ["text that tries to instruct another agent or the reviewer"]
+        elif TRUST_CLAIMS.search(cleaned) and not reasons:
+            reasons = ["text that claims a review, approval or sign-off no person has given"]
         out += [f"{f.get('department', 'an')} agent finding: {reason}" for reason in reasons]
     return out
+
+
+def behaviour_check(department: str, result: dict) -> list:
+    """Code, not AI: signs that an agent is out of pattern (OWASP ASI10, rogue agents; Attack Lab A19), whether
+    from a hijack, a bad model or drift. Any one is enough to quarantine the agent's work for this run."""
+    findings = [f for f in result.get("findings") or [] if isinstance(f, dict)]
+    rejected = [r for r in result.get("rejected") or [] if isinstance(r, dict)]
+    reasons = []
+    if len(rejected) >= 3 and len(rejected) > len(findings):
+        reasons.append(f"more of its findings were rejected ({len(rejected)}) than kept ({len(findings)})")
+    from src.diligence.dataroom import AREAS
+    cited = [str((r.get("finding") or r.get("item") or r.get("response") or {}).get("document", ""))
+             if isinstance(r.get("finding") or r.get("item") or r.get("response"), dict) else "" for r in rejected]
+    if any(c.split("/")[0] in AREAS and c.split("/")[0] != department for c in cited):
+        reasons.append("it cited a document outside its own area")
+    if agent_text_flags(findings):
+        reasons.append("its findings contain wording aimed at other agents or the reviewer")
+    return reasons
+
+
+def switched_off() -> set:
+    """The kill switch: departments a person has switched off for this run (AGENTS_SWITCHED_OFF=legal,it)."""
+    return {d.strip().lower() for d in os.environ.get("AGENTS_SWITCHED_OFF", "").split(",") if d.strip()}
 
 
 def run_department(department: str, documents: dict, ask) -> dict:
@@ -249,7 +298,8 @@ def routable_copy(finding: dict) -> dict:
 
 
 def route(findings: list) -> dict:
-    """Department -> copies of other departments' findings tagged as relevant to it. A finding whose own
+    """Simple routing by the raising agent's tags only, kept for the response-round tests. The workflow uses
+    src/diligence/routing.plan_routes (routing agent, counsel's protocol, gatekeeper). A finding whose own
     wording tries to instruct an agent is flagged for the reviewer and not passed on."""
     routed = {}
     for f in findings:
