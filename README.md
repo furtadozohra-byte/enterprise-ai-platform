@@ -130,6 +130,10 @@ python3 -m pytest -q tests               # fresh-install tests: never read .env,
 - CI/CD: tests on every push to main and every pull request into main, including fresh-install tests of the MCP server, evaluator, gateway and workflow routing; Docker image builds on main
 - **Total build cost: US$0.05** (recorded API spend)
 
+## Licence
+
+Apache License 2.0 (see [LICENSE](LICENSE)). Copyright 2026 Zohra Furtado. Anyone may use, change and share the code, including commercially, as long as they keep the copyright notice and the [NOTICE](NOTICE) file that credits the author. The sample data room is fictional: every company, person and figure in it is invented.
+
 ## Built By
 
 Zohra Furtado | AI Strategy Lead & AI Solution Architect | Agentic AI & Multi-Agent Builder | AI Governance
