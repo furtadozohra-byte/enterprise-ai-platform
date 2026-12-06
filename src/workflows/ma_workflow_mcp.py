@@ -114,8 +114,16 @@ def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
         analysis = result
         tool_call_log = "MCP::analyze_document"
     except Exception as e:
-        analysis = chat([{"role": "user", "content": f"Analyse for M&A:\n{docs_text}"}])
-        tool_call_log = "MCP::fallback_direct_analysis"
+        try:
+            analysis = chat([{"role": "user", "content": f"Analyse for M&A:\n{docs_text}"}]) or ""
+            tool_call_log = "MCP::fallback_direct_analysis"
+        except Exception as model_error:  # e.g. a free tier's daily limit: the run carries on, marked for a person
+            analysis = f"Analysis not available: the model could not be reached ({type(model_error).__name__})."
+            tool_call_log = "MCP::fallback_direct_analysis(model unavailable)"
+            return {"analysis": analysis, "current_step": "analysis_complete", "mcp_tool_calls": [tool_call_log],
+                    "security_flags": [f"analysis: the model could not be reached ({type(model_error).__name__}); "
+                                       "the analysis step is missing, not clean"],
+                    "messages": [AIMessage(content="Analysis not available: model unreachable")]}
     
     return {
         "analysis": analysis,
@@ -162,9 +170,20 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     print("🗂️  Department diligence agents (legal, finance, commercial, tax, compliance, HR, technology)...")
     calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
     key = new_key()  # this run's signing key: in memory only, given to each data room server as it starts
+    unavailable = []
+
+    def ask(messages):
+        """The model, or an empty reply if it cannot be reached (e.g. a free tier's daily limit). An empty
+        reply is already flagged and never read as "no issues"; the reason is flagged here too."""
+        try:
+            return chat(messages)
+        except Exception as model_error:
+            unavailable.append(type(model_error).__name__)
+            return ""
+
     for department in DEPARTMENTS:
         documents = _department_documents(department, calls, flags, key)
-        result = run_department(department, documents, chat)
+        result = run_department(department, documents, ask)
         docs_by_dept[department] = result["documents"]  # the cleaned text, for the response round
         findings += result["findings"]
         rejected += result["rejected"]
@@ -179,7 +198,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     finding_ids(findings)
     responses = []
     for department, routed in route(findings).items():
-        review = run_review(department, docs_by_dept[department], routed, chat)
+        review = run_review(department, docs_by_dept[department], routed, ask)
         responses += review["responses"]
         rejected += review["rejected"]
         flags += review["flags"]
@@ -188,7 +207,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     apply_responses(findings, responses)
     # The change agent: its own clean-team area (staff survey in aggregate, integration planning), its own pass.
     change_docs = _department_documents("change", calls, flags, key)
-    change = run_change(change_docs, chat)
+    change = run_change(change_docs, ask)
     docs_by_dept["change"] = change.pop("documents")
     rejected += change.pop("rejected")
     flags += change.pop("flags")
@@ -196,6 +215,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     langfuse.create_event(name="change_agent", metadata={"agent": "change_agent", "documents_read": sorted(change_docs),
                                                          "rated": sum(v is not None for v in change["readiness"].values()),
                                                          **meter["change"]})
+    if unavailable:
+        flags.append(f"the model could not be reached for {len(unavailable)} agent call(s) ({', '.join(sorted(set(unavailable)))}): "
+                     "those agents' work is missing, not clean")
     if rejected:
         flags.append(f"{len(rejected)} finding(s) or response(s) rejected: each one is listed with its reason")
     return {
@@ -247,9 +269,17 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         recommendation = result
         tool_call_log = "MCP::governance_check(UK/US/EU)"
     except Exception as e:
-        recommendation = chat([{"role": "user", "content": f"Governance check:\n{state['analysis']}"}])
-        tool_call_log = "MCP::fallback_governance"
+        try:
+            recommendation = chat([{"role": "user", "content": f"Governance check:\n{state['analysis']}"}]) or ""
+            tool_call_log = "MCP::fallback_governance"
+        except Exception as model_error:
+            # Fail closed: no risk level means the run reaches the reviewer FLAGGED, never ROUTINE, and the
+            # department findings already gathered are kept rather than lost.
+            recommendation = (f"RISK LEVEL: NOT ASSESSED. The governance model could not be reached "
+                              f"({type(model_error).__name__}); a person must review the findings directly.")
+            tool_call_log = "MCP::fallback_governance(model unavailable)"
     
+    recommendation = recommendation if isinstance(recommendation, str) else ""  # an empty reply is not LOW: it is FLAGGED
     risks = [r.strip() for r in recommendation.split('\n') if r.strip()][:4]
     
     return {
