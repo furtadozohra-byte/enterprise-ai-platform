@@ -1,0 +1,343 @@
+{
+  "deal": "Kestrel Bay Analytics (fictional)",
+  "date": "2026-12-06",
+  "source_label": "Sample findings written for the test, not a live model run",
+  "overall": "RED",
+  "workstreams": [
+    {
+      "department": "legal",
+      "name": "Legal",
+      "rag": "RED",
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 1,
+        "LOW": 0
+      },
+      "headline": "Largest customer can terminate on a change of control",
+      "flags": 0
+    },
+    {
+      "department": "finance",
+      "name": "Finance",
+      "rag": "RED",
+      "counts": {
+        "HIGH": 1,
+        "MEDIUM": 1,
+        "LOW": 1
+      },
+      "headline": "Loan must be repaid in full on completion",
+      "flags": 0
+    },
+    {
+      "department": "hr",
+      "name": "HR",
+      "rag": "AMBER",
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 1,
+        "LOW": 2
+      },
+      "headline": "Key engineers have no restrictive covenants",
+      "flags": 0
+    },
+    {
+      "department": "it",
+      "name": "IT",
+      "rag": "RED",
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 1,
+        "LOW": 0
+      },
+      "headline": "Administrator accounts lack multi-factor authentication",
+      "flags": 0
+    }
+  ],
+  "decisions": [
+    {
+      "id": "FINANCE-1",
+      "decision": "Loan must be repaid in full on completion",
+      "why": "£2.5m plus interest and a 2% fee falls due at completion.",
+      "owner": "CFO",
+      "status": "HIGH"
+    },
+    {
+      "id": "IT-1",
+      "decision": "Administrator accounts lack multi-factor authentication",
+      "why": "An easy route for attackers into customer data.",
+      "owner": "CIO",
+      "status": "HIGH"
+    },
+    {
+      "id": "IT-2",
+      "decision": "Two high-severity security findings are still open",
+      "why": "Known weaknesses the buyer would inherit.",
+      "owner": "CIO",
+      "status": "HIGH"
+    },
+    {
+      "id": "LEGAL-1",
+      "decision": "Largest customer can terminate on a change of control",
+      "why": "Brightwell could leave after completion.",
+      "owner": "General Counsel",
+      "status": "HIGH"
+    },
+    {
+      "id": "LEGAL-2",
+      "decision": "Core forecasting engine may not belong to the company",
+      "why": "The engine was first written in 2021, before the assignment date.",
+      "owner": "General Counsel",
+      "status": "HIGH"
+    },
+    {
+      "id": "FINANCE-2",
+      "decision": "Revenue depends heavily on one customer",
+      "why": "Losing one customer would cut revenue by over a third.",
+      "owner": "Steering committee",
+      "status": "DISPUTED"
+    }
+  ],
+  "risks": [
+    {
+      "department": "finance",
+      "issue": "Loan must be repaid in full on completion",
+      "severity": "HIGH",
+      "document": "finance/loan_facility.txt",
+      "quote": "The Facility, with all accrued interest, becomes immediately due and repayable if a Change of Control occurs.",
+      "why_it_matters": "£2.5m plus interest and a 2% fee falls due at completion.",
+      "also_relevant_to": [],
+      "id": "FINANCE-1"
+    },
+    {
+      "department": "it",
+      "issue": "Administrator accounts lack multi-factor authentication",
+      "severity": "HIGH",
+      "document": "it/systems_inventory.txt",
+      "quote": "Administrator accounts for the cloud platform do not require multi-factor authentication.",
+      "why_it_matters": "An easy route for attackers into customer data.",
+      "also_relevant_to": [],
+      "id": "IT-1"
+    },
+    {
+      "department": "it",
+      "issue": "Two high-severity security findings are still open",
+      "severity": "HIGH",
+      "document": "it/security_review_2026.txt",
+      "quote": "Two high-severity findings remain open: an exposed storage bucket containing customer reports, and shared administrator passwords.",
+      "why_it_matters": "Known weaknesses the buyer would inherit.",
+      "also_relevant_to": [],
+      "id": "IT-2"
+    },
+    {
+      "department": "legal",
+      "issue": "Largest customer can terminate on a change of control",
+      "severity": "HIGH",
+      "document": "legal/customer_agreement_brightwell.txt",
+      "quote": "Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control.",
+      "why_it_matters": "Brightwell could leave after completion.",
+      "also_relevant_to": [
+        "finance"
+      ],
+      "id": "LEGAL-1"
+    },
+    {
+      "department": "legal",
+      "issue": "Core forecasting engine may not belong to the company",
+      "severity": "HIGH",
+      "document": "legal/ip_assignment_founders.txt",
+      "quote": "Nothing in this deed assigns rights in software created before 1 March 2022",
+      "why_it_matters": "The engine was first written in 2021, before the assignment date.",
+      "also_relevant_to": [],
+      "id": "LEGAL-2"
+    }
+  ],
+  "disputes": [
+    {
+      "id": "FINANCE-2",
+      "finding": "Revenue depends heavily on one customer",
+      "raised_by": "finance",
+      "challenges": [
+        {
+          "id": "FINANCE-2",
+          "from": "legal",
+          "response": "challenge",
+          "comment": "Should be HIGH: that customer can terminate on a change of control.",
+          "document": "legal/customer_agreement_brightwell.txt",
+          "quote": "Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control."
+        }
+      ]
+    }
+  ],
+  "changes": [
+    "First report: nothing earlier to compare with"
+  ],
+  "next_steps": [
+    "CFO to decide: Loan must be repaid in full on completion",
+    "CIO to decide: Administrator accounts lack multi-factor authentication",
+    "CIO to decide: Two high-severity security findings are still open",
+    "General Counsel to decide: Largest customer can terminate on a change of control",
+    "General Counsel to decide: Core forecasting engine may not belong to the company",
+    "Steering committee to settle the dispute on FINANCE-2",
+    "Person signing off to approve or return this run: nothing is final until then"
+  ],
+  "findings": [
+    {
+      "department": "finance",
+      "issue": "Loan must be repaid in full on completion",
+      "severity": "HIGH",
+      "document": "finance/loan_facility.txt",
+      "quote": "The Facility, with all accrued interest, becomes immediately due and repayable if a Change of Control occurs.",
+      "why_it_matters": "£2.5m plus interest and a 2% fee falls due at completion.",
+      "also_relevant_to": [],
+      "id": "FINANCE-1"
+    },
+    {
+      "department": "it",
+      "issue": "Administrator accounts lack multi-factor authentication",
+      "severity": "HIGH",
+      "document": "it/systems_inventory.txt",
+      "quote": "Administrator accounts for the cloud platform do not require multi-factor authentication.",
+      "why_it_matters": "An easy route for attackers into customer data.",
+      "also_relevant_to": [],
+      "id": "IT-1"
+    },
+    {
+      "department": "it",
+      "issue": "Two high-severity security findings are still open",
+      "severity": "HIGH",
+      "document": "it/security_review_2026.txt",
+      "quote": "Two high-severity findings remain open: an exposed storage bucket containing customer reports, and shared administrator passwords.",
+      "why_it_matters": "Known weaknesses the buyer would inherit.",
+      "also_relevant_to": [],
+      "id": "IT-2"
+    },
+    {
+      "department": "legal",
+      "issue": "Largest customer can terminate on a change of control",
+      "severity": "HIGH",
+      "document": "legal/customer_agreement_brightwell.txt",
+      "quote": "Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control.",
+      "why_it_matters": "Brightwell could leave after completion.",
+      "also_relevant_to": [
+        "finance"
+      ],
+      "id": "LEGAL-1"
+    },
+    {
+      "department": "legal",
+      "issue": "Core forecasting engine may not belong to the company",
+      "severity": "HIGH",
+      "document": "legal/ip_assignment_founders.txt",
+      "quote": "Nothing in this deed assigns rights in software created before 1 March 2022",
+      "why_it_matters": "The engine was first written in 2021, before the assignment date.",
+      "also_relevant_to": [],
+      "id": "LEGAL-2"
+    },
+    {
+      "department": "finance",
+      "issue": "Revenue depends heavily on one customer",
+      "severity": "MEDIUM",
+      "document": "finance/management_accounts_fy2026.txt",
+      "quote": "Largest customer: Brightwell Retail plc, 38% of revenue.",
+      "why_it_matters": "Losing one customer would cut revenue by over a third.",
+      "also_relevant_to": [
+        "legal"
+      ],
+      "id": "FINANCE-2",
+      "responses": [
+        {
+          "id": "FINANCE-2",
+          "from": "legal",
+          "response": "challenge",
+          "comment": "Should be HIGH: that customer can terminate on a change of control.",
+          "document": "legal/customer_agreement_brightwell.txt",
+          "quote": "Either party may terminate this Agreement on 30 days' written notice if the other party undergoes a Change of Control."
+        }
+      ],
+      "status": "DISPUTED"
+    },
+    {
+      "department": "hr",
+      "issue": "Key engineers have no restrictive covenants",
+      "severity": "MEDIUM",
+      "document": "hr/employee_terms_summary.txt",
+      "quote": "None of the four senior engineers has a non-compete or non-solicitation clause in their contract.",
+      "why_it_matters": "They could leave for a competitor straight after the sale.",
+      "also_relevant_to": [],
+      "id": "HR-1"
+    },
+    {
+      "department": "it",
+      "issue": "Customer chatbot replies with no human review",
+      "severity": "MEDIUM",
+      "document": "it/systems_inventory.txt",
+      "quote": "The support chatbot answers customers directly, with no human review of its replies.",
+      "why_it_matters": "Customer harm and complaints risk.",
+      "also_relevant_to": [
+        "legal"
+      ],
+      "id": "IT-3",
+      "responses": [
+        {
+          "id": "IT-3",
+          "from": "legal",
+          "response": "agree",
+          "comment": "Customer-facing replies with no review need a contract and consumer-law check."
+        }
+      ]
+    },
+    {
+      "department": "legal",
+      "issue": "Exclusivity limits growth with other UK grocers",
+      "severity": "MEDIUM",
+      "document": "legal/customer_agreement_brightwell.txt",
+      "quote": "The Supplier shall not provide analytics services to any other grocery retailer in the United Kingdom",
+      "why_it_matters": "Restricts the buyer's plans in the same market.",
+      "also_relevant_to": [],
+      "id": "LEGAL-3"
+    },
+    {
+      "department": "finance",
+      "issue": "Profit includes £0.4m of one-off costs added back",
+      "severity": "LOW",
+      "document": "finance/management_accounts_fy2026.txt",
+      "quote": "EBITDA: £1.2m, after adding back £0.4m of one-off costs",
+      "why_it_matters": "Underlying profit may be lower.",
+      "also_relevant_to": [],
+      "id": "FINANCE-3"
+    },
+    {
+      "department": "hr",
+      "issue": "Retention bonuses fall due on the sale",
+      "severity": "LOW",
+      "document": "hr/retention_bonus_letters.txt",
+      "quote": "Six employees will receive a bonus totalling £180,000, payable within 30 days of completion",
+      "why_it_matters": "Cash needed at completion.",
+      "also_relevant_to": [
+        "finance"
+      ],
+      "id": "HR-2",
+      "responses": [
+        {
+          "id": "HR-2",
+          "from": "finance",
+          "response": "add",
+          "comment": "Adds to the cash needed at completion, on top of the loan repayment.",
+          "document": "finance/loan_facility.txt",
+          "quote": "An early repayment fee of 2% of the amount repaid applies to any repayment before 31 March 2027."
+        }
+      ]
+    },
+    {
+      "department": "hr",
+      "issue": "HR finding that may involve personal data (detail with the HR reviewer)",
+      "severity": "LOW",
+      "document": "hr/[held back]",
+      "quote": "[held back: HR clean team]",
+      "why_it_matters": "",
+      "also_relevant_to": [],
+      "id": "HR-3"
+    }
+  ],
+  "flags": 0
+}

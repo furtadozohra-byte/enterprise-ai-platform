@@ -357,3 +357,54 @@ def test_the_workflow_uses_documents_only_if_the_server_verified_the_agent_that_
         monkeypatch.setattr(wf, "call_mcp_tool", fake)
         calls, flags = [], []
         assert wf._department_documents("hr", calls, flags) == {} and flags, reply
+
+
+# --- IMO status deck (6 Dec 2026) -----------------------------------------------------------------------
+
+def _sample_record():
+    from src.diligence.sample_deck import run_sample
+    return run_sample()
+
+
+def test_status_deck_rag_decisions_owners_and_disputes_come_from_the_run():
+    from src.diligence.status_deck import build_status
+
+    status = build_status(_sample_record(), run_date="2026-12-06")
+    rag = {w["department"]: w["rag"] for w in status["workstreams"]}
+    assert status["overall"] == "RED" and rag == {"legal": "RED", "finance": "RED", "hr": "AMBER", "it": "RED"}
+    owners = {d["id"]: d["owner"] for d in status["decisions"]}
+    assert owners["FINANCE-1"] == "CFO" and owners["FINANCE-2"] == "Steering committee"  # disputed goes to the committee
+    assert status["disputes"][0]["challenges"][0]["from"] == "legal"
+    assert status["changes"] == ["First report: nothing earlier to compare with"]
+
+
+def test_status_deck_never_shows_hr_personal_data():
+    from src.diligence.status_deck import build_status
+
+    status = build_status(_sample_record())
+    assert "Okafor" not in json.dumps(status) and "128,000" not in json.dumps(status)
+    assert any("[held back" in f["quote"] for f in status["findings"] if f["department"] == "hr")
+
+
+def test_status_deck_compares_with_last_week():
+    from src.diligence.status_deck import build_status
+
+    record = _sample_record()
+    last_week = build_status(record)
+    record["findings"] = [f for f in record["findings"] if f["department"] != "it"]
+    this_week = build_status(record, previous=last_week)
+    assert any(c.startswith("No longer reported: Administrator accounts") for c in this_week["changes"])
+    assert "IT: RED to GREEN" in this_week["changes"]
+
+
+def test_status_deck_file_has_four_slides_with_sources_in_the_notes(tmp_path):
+    from pptx import Presentation
+    from src.diligence.status_deck import build_status, write_deck
+
+    path = write_deck(build_status(_sample_record(), source_label="Sample"), str(tmp_path / "deck.pptx"))
+    deck = Presentation(path)
+    assert len(deck.slides) == 4
+    notes = "\n".join(s.notes_slide.notes_text_frame.text for s in deck.slides)
+    assert "legal/customer_agreement_brightwell.txt" in notes and "Okafor" not in notes
+    slide_text = "\n".join(sh.text_frame.text for s in deck.slides for sh in s.shapes if sh.has_text_frame)
+    assert "Sample" in slide_text and "nothing is final" in slide_text.lower()

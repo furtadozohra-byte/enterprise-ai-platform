@@ -44,3 +44,5 @@ jobs:
           path: |
             diligence.txt
             diligence_run.json
+            status.json
+            status_deck.pptx

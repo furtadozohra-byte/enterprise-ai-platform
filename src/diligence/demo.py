@@ -8,6 +8,7 @@ import sys
 
 from langchain_core.messages import HumanMessage
 
+from src.diligence.status_deck import build_status, save_status, write_deck
 from src.workflows.ma_workflow_mcp import build_mcp_workflow
 
 
@@ -20,6 +21,9 @@ def main() -> int:
                                       "review_priority", "current_step", "mcp_tool_calls")}
     with open("diligence_run.json", "w", encoding="utf-8") as f:
         json.dump(record, f, indent=2, ensure_ascii=False)
+    status = build_status(out, source_label="Live run on Gemini's free tier")
+    save_status(status, "status.json")
+    write_deck(status, "status_deck.pptx")  # the IMO weekly status deck for this run
     findings, rejected = out.get("findings", []), out.get("rejected_findings", [])
     print(f"Sourced findings: {len(findings)}. Rejected (not sourced): {len(rejected)}. "
           f"Priority for the reviewer: {out.get('review_priority')}. Step: {out.get('current_step')}.")

@@ -39,3 +39,9 @@ aiohttp==3.14.5
 pytest==9.2.0
 pytest-asyncio==1.5.0
 PyYAML==6.0.4
+
+# Status deck (src/diligence/status_deck.py)
+python-pptx==1.0.2
+lxml==6.2.1
+Pillow==13.0.0
+XlsxWriter==3.3.5
