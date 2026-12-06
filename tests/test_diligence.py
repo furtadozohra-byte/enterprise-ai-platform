@@ -820,3 +820,74 @@ def test_we_are_here_never_sits_on_a_milestone_card(tmp_path):
         m = marker[0]
         assert all(m.left + m.width <= c.left or m.left >= c.left + c.width for c in cards), phase
         assert m.left + m.width <= Emu(int(914400 * 13.333)), phase
+
+
+def test_a_model_that_cannot_be_reached_never_crashes_the_run_or_looks_clean(monkeypatch):
+    """Live run, 6 Dec 2026: Gemini's free tier hit its daily limit at the governance step and the whole run
+    crashed, losing the department findings. Now the run finishes, keeps what it has and is FLAGGED."""
+    import src.workflows.ma_workflow_mcp as wf
+
+    calls = {"n": 0}
+
+    def quota(prompt):
+        calls["n"] += 1
+        if "legal due diligence agent" in prompt and "Other departments" not in prompt:
+            return GOOD_LEGAL
+        raise RuntimeError("RateLimitError: daily limit reached")
+
+    async def tools_fail(name, args, server_env=None):
+        if name == "read_data_room":
+            from src.diligence.identity import serve_read
+            return json.dumps(serve_read(args.get("agent_pass"), args.get("document", ""), key=server_env["DATA_ROOM_PASS_KEY"]))
+        if name == "search_knowledge_base":
+            return json.dumps({"results": ["doc"], "count": 1})
+        raise RuntimeError("tool failed")  # analysis and governance fall back to the model, which is unreachable
+
+    from langchain_core.messages import HumanMessage
+    monkeypatch.setattr(wf, "call_mcp_tool", tools_fail)
+    monkeypatch.setattr(wf, "chat", lambda messages: quota(messages[0]["content"]))
+    out = wf.build_mcp_workflow().invoke({
+        "messages": [HumanMessage(content="Review the Kestrel Bay data room")], "documents": [], "analysis": "",
+        "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting",
+        "mcp_tool_calls": [], "data_room": True})
+    assert out["current_step"] == "awaiting_human_approval" and out["review_priority"] == "FLAGGED"
+    assert [f["department"] for f in out["findings"]] == ["legal"]  # the work that succeeded is kept
+    assert any("could not be reached" in f for f in out["security_flags"])
+    assert "NOT ASSESSED" in out["recommendation"] and calls["n"] > 5
+
+
+
+def test_an_unreachable_model_at_the_analysis_step_alone_still_flags_the_run(monkeypatch):
+    """Independent check, 6 Dec 2026: with only the analysis step failing and governance saying LOW, the run
+    came out ROUTINE. An analysis the model never produced must not read as clean."""
+    import src.workflows.ma_workflow_mcp as wf
+    from langchain_core.messages import HumanMessage
+
+    async def tools(name, args, server_env=None):
+        if name == "read_data_room":
+            from src.diligence.identity import serve_read
+            return json.dumps(serve_read(args.get("agent_pass"), args.get("document", ""), key=server_env["DATA_ROOM_PASS_KEY"]))
+        if name == "analyze_document":
+            raise RuntimeError("tool failed")
+        return {"search_knowledge_base": json.dumps({"results": ["doc"], "count": 1}),
+                "governance_check": "RISK LEVEL: LOW\nNo concerns."}[name]
+
+    def model(messages):
+        if messages[0]["content"].startswith("Analyse for M&A"):
+            raise RuntimeError("RateLimitError")
+        return "[]"
+
+    monkeypatch.setattr(wf, "call_mcp_tool", tools)
+    monkeypatch.setattr(wf, "chat", model)
+    out = wf.build_mcp_workflow().invoke({
+        "messages": [HumanMessage(content="Review the Kestrel Bay data room")], "documents": [], "analysis": "",
+        "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting",
+        "mcp_tool_calls": [], "data_room": True})
+    assert out["review_priority"] == "FLAGGED" and any(f.startswith("analysis: the model could not be reached")
+                                                       for f in out["security_flags"])
+
+
+def test_an_empty_model_reply_at_governance_does_not_crash_and_is_not_low(monkeypatch):
+    out = _deal_run(monkeypatch, lambda prompt: None if prompt.startswith("Governance check") else "[]",
+                    governance_reply=None)
+    assert out["review_priority"] == "FLAGGED"
