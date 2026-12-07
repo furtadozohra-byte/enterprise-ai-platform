@@ -28,8 +28,10 @@ MIN_SPAN_WORDS = 3  # this many words in a row, missing from the page (or only o
 WORD_MATCH = 0.8  # how alike two words must be (0 to 1) to count as the same word read twice (figures: exactly)
 CONFIDENT = 80  # OCR confidence (0 to 100) at which a figure drawn differently counts on its own
 PICTURE_CONFIDENCE = 60  # OCR confidence for words read from a picture to reach the agent
-INK_CONTRAST = 48  # a letter's box on the drawn page must vary by this much (0 to 255) to show any ink at all
-INK_TRIM = 0.15  # each side of a letter's box trimmed by this share before looking, so a neighbour's ink is not counted
+INK_CONTRAST = 30  # a letter's box on the drawn page must vary by this much (0 to 255) to show any ink: below the
+#   contrast of the palest text the rules let through (PALE in file_reader), so readable grey text always passes
+INK_TRIM = 0.15  # each side of a letter's own part trimmed by this share before looking, so a neighbour's ink is not counted
+MIN_OWN = 0.3  # a letter whose box is covered by other letters except for less than this (points) shows no ink of its own
 MAX_PAGES_CHECKED = 300
 _TESSDATA_PLACES = ("/usr/share/tesseract-ocr/5/tessdata", "/usr/share/tesseract-ocr/4.00/tessdata",
                     "/usr/share/tessdata", "/usr/local/share/tessdata", "/opt/homebrew/share/tessdata")
@@ -59,13 +61,15 @@ def _key(word: str) -> str:
     return re.sub(r"[^0-9a-z]", "", word.lower())
 
 
-def _ocr_pages(path: Path, pages: int, letters: list | None = None) -> tuple:
+def _ocr_pages(path: Path, pages: int, letters: list | None = None, flatten: bool = False, only=None) -> tuple:
     """For each page, the words OCR reads on the drawn page: (text, confidence, box in the PDF's own coordinates); and,
     for each letter box in `letters` (per page, boxes in the same coordinates), whether the drawn page shows any ink
-    there. A letter a machine reads but the page draws with no ink (a blank glyph) is not seen by a person."""
+    there (None: the letter has no part of its own to look at). A letter a machine reads but the page draws with no ink
+    (a blank glyph) is not seen by a person. `flatten`: read the pages in `only` again in plain black and white, as a
+    picture or shading behind the text can make OCR lose it; light text stays white, so nothing faint is revealed."""
     data = path.read_bytes()
     letters = letters or [[] for _ in range(pages)]
-    print_ = hashlib.sha256(data + repr(letters).encode()).hexdigest()
+    print_ = hashlib.sha256(data + repr((letters, flatten, sorted(only or []))).encode()).hexdigest()
     if print_ in _CACHE:
         return _CACHE[print_]
     import ctypes
@@ -79,8 +83,14 @@ def _ocr_pages(path: Path, pages: int, letters: list | None = None) -> tuple:
     try:
         with tesserocr.PyTessBaseAPI(path=_tessdata(), lang="eng") as api:
             for n in range(min(len(doc), pages)):
+                if only is not None and n + 1 not in only:
+                    out.append([])
+                    inked.append([])
+                    continue
                 page = doc[n]
                 image = page.render(scale=RENDER_DPI / 72, may_draw_forms=True).to_pil().convert("L")
+                if flatten:
+                    image = image.point(lambda v: 0 if v < 128 else 255)
                 width, height = image.size
                 x, y = ctypes.c_double(), ctypes.c_double()
                 matrix = page_matrix(page.get_mediabox(), page.get_rotation())
@@ -131,10 +141,13 @@ def _ocr_pages(path: Path, pages: int, letters: list | None = None) -> tuple:
 
                 marks = []
                 for box in (letters[n] if n < len(letters) else []):
+                    if box is None:
+                        marks.append(False)  # covered by other letters: no ink of its own to show
+                        continue
                     corners = [to_pixel(px, py) for px in (box[0], box[2]) for py in (box[1], box[3])]
                     left, right = min(c[0] for c in corners), max(c[0] for c in corners)
                     top, bottom = min(c[1] for c in corners), max(c[1] for c in corners)
-                    trim_x, trim_y = (right - left) * INK_TRIM, (bottom - top) * INK_TRIM
+                    trim_x, trim_y = (right - left) * INK_TRIM, 0  # not the top or bottom: "_" sits at the bottom
                     area = (max(0, int(left + trim_x)), max(0, int(top + trim_y)),
                             min(width, int(right - trim_x) + 1), min(height, int(bottom - trim_y) + 1))
                     if area[2] - area[0] < 1 or area[3] - area[1] < 1:
@@ -170,6 +183,35 @@ def page_matrix(mediabox, rotate) -> tuple:
         int(rotate or 0) % 360, (1, 0, 0, 1, -x0, -y0))
 
 
+def _own_parts(boxes: list) -> list:
+    """Each letter's box less the parts other letters on the same line cover (its widest uncovered stretch), or None
+    if less than MIN_OWN is left: blank letters drawn over a visible word must not borrow that word's ink."""
+    rows = {}
+    for i, b in enumerate(boxes):
+        rows.setdefault(round((b[1] + b[3]) / 2 / 2), []).append(i)  # a rough line key; neighbours checked below
+    out = []
+    for i, b in enumerate(boxes):
+        key = round((b[1] + b[3]) / 2 / 2)
+        cover = []
+        for k in (key - 1, key, key + 1):
+            for j in rows.get(k, []):
+                o = boxes[j]
+                if j == i or o[2] <= b[0] or o[0] >= b[2]:
+                    continue
+                if min(b[3], o[3]) - max(b[1], o[1]) > 0.5 * min(b[3] - b[1], o[3] - o[1]):
+                    cover.append((max(o[0], b[0]), min(o[2], b[2])))
+        free, start = [], b[0]
+        for lo, hi in sorted(cover):
+            if lo > start:
+                free.append((start, lo))
+            start = max(start, hi)
+        if start < b[2]:
+            free.append((start, b[2]))
+        best = max(free, key=lambda f: f[1] - f[0], default=None)
+        out.append(None if best is None or best[1] - best[0] < MIN_OWN else (best[0], b[1], best[1], b[3]))
+    return out
+
+
 def _inverse(matrix) -> tuple:
     a, b, c, d, e, f = matrix
     det = a * d - b * c
@@ -195,11 +237,15 @@ def _overlap(a, b) -> float:
     return w * h / smaller
 
 
+_LOOK_ALIKE = str.maketrans("lio", "110")
+
+
 def _same(key: str, ocr_key: str) -> bool:
     if not key or not ocr_key:
         return False
-    if any(ch.isdigit() for ch in key):  # a figure: the drawn page must show exactly these characters
-        return key in ocr_key
+    if any(ch.isdigit() for ch in key):  # a figure: the drawn page must show exactly these characters, allowing only
+        # the shapes OCR mixes up in small print (l, i and 1; o and 0), never one digit for another
+        return key.translate(_LOOK_ALIKE) in ocr_key.translate(_LOOK_ALIKE)
     return key in ocr_key or difflib.SequenceMatcher(None, key, ocr_key).ratio() >= WORD_MATCH
 
 
@@ -250,7 +296,7 @@ def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hi
     if len(pages_words) > MAX_PAGES_CHECKED:
         return dict(empty, unreadable=f"more than {MAX_PAGES_CHECKED} pages to check against the drawn page: a person "
                                       "must open it")
-    letters = [[(c.x0, c.y0, c.x1, c.y1) for w in words for c in w.get("chars", []) if not c.get_text().isspace()]
+    letters = [_own_parts([(c.x0, c.y0, c.x1, c.y1) for w in words for c in w.get("chars", []) if not c.get_text().isspace()])
                for words in pages_words]
     seen, inked = _ocr_pages(Path(path), len(pages_words), letters)
     caught = {_key(w) for text in already_hidden for w in str(text).split()} - {""}
@@ -258,6 +304,11 @@ def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hi
     for n, words in enumerate(pages_words, 1):
         ocr = seen[n - 1] if n - 1 < len(seen) else []
         checks = _matches(words, ocr)
+        if sum(1 for ok, _ in checks if not ok) >= MIN_SPAN_WORDS:  # a picture or shading behind the text can lose OCR
+            plain = _ocr_pages(Path(path), len(pages_words), flatten=True, only={n})[0][n - 1]
+            # a word counts as shown if either reading shows it; each reading still lets one OCR word confirm only
+            # the machine word that fits it best, so a hidden twin is not confirmed by either
+            checks = [(a[0] or b[0], a[1] or b[1]) for a, b in zip(checks, _matches(words, plain))]
         marks = iter(inked[n - 1] if n - 1 < len(inked) else [])
         blank = []  # per word: does the drawn page show no ink for any of its letters?
         for w in words:

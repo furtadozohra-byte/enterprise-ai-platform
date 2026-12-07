@@ -419,3 +419,62 @@ def test_blank_letters_added_to_a_visible_word_are_caught(tmp_path):
                                                       (blank, _stream("500 0 0 0 500 700 d1")))))
     assert "uncapped" not in out["text"], out["text"]
     assert any("uncapped" in h["text"] for h in out["hidden"]), out["hidden"]
+
+
+def _blank_font() -> str:
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    return ("<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] "
+            "/CharProcs << " + " ".join(f"/{ch} 7 0 R" for ch in letters) + " >> "
+            "/Encoding << /Type /Encoding /Differences [97 " + " ".join(f"/{ch}" for ch in letters) + "] >> "
+            "/FirstChar 32 /LastChar 122 /Widths [" + " ".join(["250"] * 91) + "] /Resources << >> >>")
+
+
+def test_blank_letters_drawn_over_a_neighbours_ink_are_still_caught(tmp_path):
+    """Found by the independent check: blank "u" and "n" overlapping the visible word, so their boxes hold its ink."""
+    from src.diligence.sample_files import _stream
+    content = "BT /F1 11 Tf 60 700 Td (Limitation of liability.) Tj ET\nBT /F1 11 Tf 60 600 Td (The seller's liability is) Tj ET"
+    x = 190
+    for word in ("capped", "limited", "conditional"):
+        content += (f"\nBT /F1 11 Tf {x} 600 Td ({word}) Tj ET\nBT /F2 11 Tf {x - 1.5} 600 Td (u) Tj ET"
+                    f"\nBT /F2 11 Tf {x - 0.75} 600 Td (n) Tj ET")
+        x += len(word) * 6.2 + 8
+    out = read_file(_write(tmp_path, "overlap.pdf", raw_pdf(content, "/Font << /F1 4 0 R /F2 6 0 R >>",
+                                                          (_blank_font(), _stream("250 0 0 0 250 700 d1")))))
+    for word in ("uncapped", "unlimited", "unconditional"):
+        assert word not in out["text"], (word, out["text"])
+    assert out["hidden"], out
+
+
+def test_underscores_and_light_grey_text_a_person_can_read_are_kept(tmp_path):
+    for size in (6, 7, 11):
+        out = read_file(_write(tmp_path, f"u{size}.pdf", raw_pdf(
+            f"BT /F1 {size} Tf 60 700 Td (Contact john_smith@kestrel.example about file_name_v1 today.) Tj ET")))
+        assert out["hidden"] == [], (size, out["hidden"])
+        assert "john_smith@kestrel.example about file_name_v1" in out["text"], size
+    for grey in (0.6, 0.8, 0.82, 0.84):
+        line = "Footer: registered in England and Wales, company number 01234567."
+        out = read_file(_write(tmp_path, f"g{grey}.pdf", raw_pdf(f"{grey} {grey} {grey} rg BT /F1 9 Tf 60 60 Td ({line}) Tj ET")))
+        assert out["hidden"] == [], (grey, out["hidden"])
+        assert line in out["text"], grey
+
+
+def test_text_over_a_light_picture_reaches_the_agent(tmp_path):
+    """Found by the independent check: OCR lost black text over a light grey picture, and the words were dropped."""
+    line = "The earn-out is capped at two million pounds in total."
+    picture = ("<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 "
+               "/Length 4 >>\nstream\n\xe0\xc0\xd0\xf0\nendstream")
+    out = read_file(_write(tmp_path, "picture.pdf", raw_pdf(f"q 400 0 0 60 50 680 cm /Im1 Do Q\nBT /F1 11 Tf 60 700 Td ({line}) Tj ET",
+                                                          "/XObject << /Im1 6 0 R >>", (picture,))))
+    assert out["hidden"] == [], out["hidden"]
+    assert line in out["text"]
+
+
+def test_small_print_where_ocr_mistakes_l_for_1_is_not_a_false_alarm(tmp_path):
+    """Found by the independent check: at 6pt OCR read "i.l,1" as "i.1,1", and the figure rule flagged it."""
+    line = "i.l,1 ill. lil, 1.1, i, l. 11.1% a.m. e.g. i.e. U.K. 'quoted' \"double\" file_name_v1 -1.5 ;:!?"
+    for size in (6, 7):
+        data = raw_pdf(f"BT /F1 {size} Tf 60 700 Td ({line}) Tj ET").replace(b"/MediaBox [0 0 612 792]",
+                                                                              b"/MediaBox [0 0 595 842]")
+        out = read_file(_write(tmp_path, f"small{size}.pdf", data))
+        assert out["hidden"] == [], (size, out["hidden"])
+        assert line in out["text"], size
