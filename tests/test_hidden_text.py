@@ -494,3 +494,17 @@ def test_a_font_that_drops_digits_from_a_figure_is_caught(tmp_path):
     out = read_file(_write(tmp_path, "drop.pdf", data))
     assert "2,000,000" not in out["text"], out["text"]
     assert any("2,000,000" in h["text"] for h in out["hidden"]), out["hidden"]
+
+
+def test_two_figures_in_one_word_must_keep_their_order_and_count(tmp_path):
+    """Found by the independent check: the page shows £2,000,000/£9,000,000 while a machine reads £9,000,000/£9,000,000;
+    each number appeared somewhere in what OCR read, so it passed."""
+    from src.diligence.sample_files import _FIGURES_CMAP, _stream
+    font = ("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /BaseEncoding /WinAnsiEncoding "
+            "/Differences [128 /two /three /four] >> /ToUnicode 7 0 R >>")
+    data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\n"
+                   "BT /F2 11 Tf 72 600 Td (Liability cap range: \xa3\x80,000,000/\xa39,000,000) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (font, _stream(_FIGURES_CMAP)))
+    out = read_file(_write(tmp_path, "pair.pdf", data))
+    assert "9,000,000/" not in out["text"], out["text"]
+    assert out["hidden"], out

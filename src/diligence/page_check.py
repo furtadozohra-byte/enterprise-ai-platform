@@ -251,11 +251,12 @@ def _same(word: str, ocr_word: str) -> bool:
     key, ocr_key = _key(word), _key(ocr_word)
     if not key or not ocr_key:
         return False
-    if any(ch.isdigit() for ch in key):  # a figure: each number in it must be a whole number the drawn page shows, so
+    if any(ch.isdigit() for ch in key):  # a figure: its numbers must be whole numbers the drawn page shows, in a row, so
         # £2,000,000 does not pass inside a drawn £12,000,000, nor £2,000 inside £2,000,000; only the shapes OCR mixes
         # up in small print are allowed (l, i and 1; o and 0), never one digit for another
-        shown = _numbers(ocr_word)
-        return all(n in shown for n in _numbers(word))
+        # and in the same order and number: £9,000,000/£9,000,000 does not pass for a drawn £2,000,000/£9,000,000
+        shown, read = _numbers(ocr_word), _numbers(word)
+        return bool(read) and any(shown[k:k + len(read)] == read for k in range(len(shown) - len(read) + 1))
     return key in ocr_key or difflib.SequenceMatcher(None, key, ocr_key).ratio() >= WORD_MATCH
 
 
