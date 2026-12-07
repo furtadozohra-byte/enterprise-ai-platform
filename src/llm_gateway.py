@@ -1,5 +1,5 @@
 from litellm import completion
-from src.config import ANTHROPIC_API_KEY
+from src.config import ANTHROPIC_API_KEY, configured_model
 import os
 
 if ANTHROPIC_API_KEY:  # a fresh install without a key must still import
@@ -12,7 +12,7 @@ def chat(messages: list, model: str | None = None) -> str:
     anthropic/claude-haiku-4-5 (default), openai/<model>, gemini/gemini-3.6-flash
     or azure/<your deployment>. Each provider reads its own key from the environment.
     """
-    model = model or os.getenv("LLM_MODEL", "anthropic/claude-haiku-4-5")
+    model = model or configured_model()
     if "/" not in model:  # a bare name keeps the original Anthropic default
         model = f"anthropic/{model}"
     response = completion(model=model, messages=messages)

@@ -20,3 +20,10 @@ LANGFUSE_HOST = os.getenv("LANGFUSE_HOST")
 CHROMA_PERSIST_DIR = os.getenv("CHROMA_PERSIST_DIR", "./data/vectors")
 APP_ENV = os.getenv("APP_ENV", "development")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+
+
+def configured_model() -> str:
+    """The model every agent call uses: LLM_MODEL in LiteLLM's "provider/model" form. A bare name keeps the
+    original Anthropic default. Read at call time, so the gateway and each finding's stamp always agree."""
+    model = os.getenv("LLM_MODEL", "anthropic/claude-haiku-4-5")
+    return model if "/" in model else f"anthropic/{model}"

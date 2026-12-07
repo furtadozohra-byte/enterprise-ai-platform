@@ -24,9 +24,11 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "sample"
 
 
-def f(issue, severity, document, quote, why, also=(), needed_by=None, note=None):
+def f(issue, severity, document, quote, why, also=(), needed_by=None, note=None, origin=None):
     item = {"issue": issue, "severity": severity, "document": document, "quote": quote, "why_it_matters": why,
             "also_relevant_to": list(also)}
+    if origin:
+        item["ai_origin"] = origin
     if needed_by:
         item["needed_by"] = needed_by
     if note:
@@ -147,7 +149,8 @@ FINDINGS = {
         f("Chatbot replies reach customers with no human review", "MEDIUM", "it/systems_inventory.txt",
           "The support chatbot answers customers directly, with no human review of its replies.",
           "Wrong answers go straight to customers.", ["compliance", "commercial"], "before Day 1",
-          "Have a person sample chatbot replies every week from Day 1."),
+          "Have a person sample chatbot replies every week from Day 1.",
+          {"vendor": "not in the documents", "model": "third-party large language model", "licence": "not in the documents"}),
         f("Customer data is encrypted at rest", "GOOD", "it/encryption_summary.txt",
           "Customer data is encrypted at rest with AES-256.", "A strong baseline for stored data."),
     ],
@@ -243,9 +246,13 @@ def scripted(messages):
     return "[]"
 
 
-def run_sample(data_room_dir: str | None = None) -> dict:
+SAMPLE_IDENTITY = ("no model called (written sample replies)", "sample run")
+
+
+def run_sample(data_room_dir: str | None = None, shield_baseline: dict | None = None) -> dict:
     """The sample run. `data_room_dir` points at another data room (the post-integration sample uses a copy
-    with an integration status report added)."""
+    with an integration status report added); `shield_baseline` is an earlier run's fingerprints to compare with.
+    Each finding's stamp says no model was called, as none was."""
     async def tools(name, args, server_env=None):
         if name == "read_data_room":
             return json.dumps(serve_read(args.get("agent_pass"), args.get("document", ""), key=server_env["DATA_ROOM_PASS_KEY"]))
@@ -254,10 +261,11 @@ def run_sample(data_room_dir: str | None = None) -> dict:
                 "governance_check": "RISK LEVEL: HIGH\nSeveral HIGH findings need decisions before signing."}[name]
 
     import src.guardrails.guardrails as g
-    original = wf.call_mcp_tool, wf.chat, g.chat
+    original = wf.call_mcp_tool, wf.chat, g.chat, wf.data_room_shield.run_identity
     saved = {k: os.environ.get(k) for k in ("DATA_ROOM_DIR", "ROUTING_APPROVALS")}
     # stand-ins for this run only, put back afterwards; the answer checker's reply is written for it too
     wf.call_mcp_tool, wf.chat = tools, scripted
+    wf.data_room_shield.run_identity = lambda: SAMPLE_IDENTITY
     g.chat = lambda messages, model=None: '{"safe": true, "concerns": []}'
     if data_room_dir:
         os.environ["DATA_ROOM_DIR"] = data_room_dir
@@ -267,9 +275,9 @@ def run_sample(data_room_dir: str | None = None) -> dict:
         return wf.build_mcp_workflow().invoke({
             "messages": [HumanMessage(content="Weekly status: Kestrel Bay Analytics data room")], "documents": [],
             "analysis": "", "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting",
-            "mcp_tool_calls": [], "data_room": True})
+            "mcp_tool_calls": [], "data_room": True, **({"shield_baseline": shield_baseline} if shield_baseline else {})})
     finally:
-        wf.call_mcp_tool, wf.chat, g.chat = original
+        wf.call_mcp_tool, wf.chat, g.chat, wf.data_room_shield.run_identity = original
         for k, v in saved.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -295,7 +303,7 @@ def main() -> None:
         shutil.copytree(ROOT / "data" / "dataroom", room)
         shutil.copy(ROOT / "data" / "samples" / "post_integration" / "value" / "integration_status_report.txt",
                     room / "value" / "integration_status_report.txt")
-        later = run_sample(str(room))
+        later = run_sample(str(room), shield_baseline=record["shield"]["fingerprints"])
     post = OUT / "post_integration"
     post.mkdir(parents=True, exist_ok=True)
     status = build_status(later, previous=status, phase="Post-integration", run_date="2027-10-01",

@@ -1372,7 +1372,8 @@ def test_ai_law_wording_matches_the_law_after_legal_check():
     assert art22["status"] == "limits on solely automated decisions"
     assert "under review" in by_id["gdpr-impact-assessment"]["source"]
     assert "10 business days" in by_id["nyc-hiring-tools"]["rule"]
-    assert "DLA Piper, January 2026" in by_id["nyc-hiring-tools"]["source"]
+    assert "AEDT FAQ" in by_id["nyc-hiring-tools"]["source"]  # source audit, 7 Dec 2026: the city's own FAQ
+    assert by_id["nyc-hiring-tools"]["url"].endswith("DCWP-AEDT-FAQ.pdf")
     assert "the EU and UK GDPR," not in COVERAGE
     assert COVERAGE.startswith("Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact "
                                "assessments, and New York City's law on hiring tools")
@@ -1546,3 +1547,26 @@ def test_the_public_run_log_holds_back_hr_wording_hr_document_names_and_checker_
     for secret in ("180,000", "employee_terms_summary", "Okafor", "salary"):
         assert secret not in lines, secret
     assert "HR clean team" in lines and "answer check: held (1 concern(s)" in lines
+
+
+def test_every_claim_the_source_audit_corrected_stays_corrected():
+    """Source audit, 7 Dec 2026: each line was checked against its source, and these did not match it (a word the
+    source does not say, a page that does not hold the sentence, or a source that could not be opened)."""
+    from src.diligence.ai_law import RULES
+    import src.diligence.ai_law as ai_law
+    readme = open("README.md", encoding="utf-8").read()
+    for wrong in ("135 US technology deal professionals",  # the survey report does not say US
+                  "with wider reports released only under agreed protocols",  # Pillsbury: "can be released"
+                  "SB 26-189, signed on 14 May 2026, replaces it from 1 January 2027",  # scheduled, after rulemaking
+                  "SSRN 6509259",  # the SSRN page could not be opened; the arXiv version could
+                  "accountability-and-governance/data-protection-impact-assessments-dpias/)"):  # index page lacks the rule
+        assert wrong not in readme, wrong
+    for right in ("the survey covered 135 deal professionals in the technology sector",
+                  "aggregated or redacted reports can be released more widely under agreed protocols",
+                  "is scheduled to replace it from 1 January 2027, with enforcement waiting for the Attorney General's rules",
+                  "https://arxiv.org/abs/2604.22819", "when-do-we-need-to-do-a-dpia/", "DCWP-AEDT-FAQ.pdf"):
+        assert right in readme, right
+    sources = " ".join(r["source"] for r in RULES) + (ai_law.__doc__ or "")
+    for unverified in ("DLA Piper", "Herbert Smith", "Mishcon"):
+        assert unverified not in sources, unverified
+    assert all(not r["url"].endswith("accountability-and-governance/") for r in RULES)

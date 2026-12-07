@@ -22,6 +22,13 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 - Nothing reported
 
+**Where each finding came from** (set by code, never by the agent)
+
+- LEGAL-1: legal\_agent; model: no model called \(written sample replies\); code: sample run; document: legal/customer\_agreement\_brightwell.txt (SHA-256 89f1b76e7253)
+- LEGAL-2: legal\_agent; model: no model called \(written sample replies\); code: sample run; document: legal/ip\_assignment\_founders.txt (SHA-256 d2ebbcf9a10e)
+- LEGAL-3: legal\_agent; model: no model called \(written sample replies\); code: sample run; document: legal/customer\_agreement\_brightwell.txt (SHA-256 89f1b76e7253)
+- LEGAL-4: legal\_agent; model: no model called \(written sample replies\); code: sample run; document: legal/ai\_model\_terms.txt (SHA-256 252d821dbc28)
+
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
 ## Finance: RED
@@ -47,6 +54,15 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 - FINANCE-6 Revenue grew strongly year on year
 
+**Where each finding came from** (set by code, never by the agent)
+
+- FINANCE-1: finance\_agent; model: no model called \(written sample replies\); code: sample run; document: finance/loan\_facility.txt (SHA-256 beaad666520b)
+- FINANCE-2: finance\_agent; model: no model called \(written sample replies\); code: sample run; document: finance/management\_accounts\_fy2026.txt (SHA-256 b19fe3a35249)
+- FINANCE-4: finance\_agent; model: no model called \(written sample replies\); code: sample run; document: finance/investor\_presentation\_notes.txt (SHA-256 370a62067b90)
+- FINANCE-3: finance\_agent; model: no model called \(written sample replies\); code: sample run; document: finance/management\_accounts\_fy2026.txt (SHA-256 b19fe3a35249)
+- FINANCE-5: finance\_agent; model: no model called \(written sample replies\); code: sample run; document: finance/investor\_presentation\_notes.txt (SHA-256 370a62067b90)
+- FINANCE-6: finance\_agent; model: no model called \(written sample replies\); code: sample run; document: finance/management\_accounts\_fy2026.txt (SHA-256 b19fe3a35249)
+
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
 ## Commercial: AMBER
@@ -66,6 +82,13 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 - COMMERCIAL-1 Customers renew: 19 of 23 contracts renewed in 2026, none lost
 
+**Where each finding came from** (set by code, never by the agent)
+
+- COMMERCIAL-3: commercial\_agent; model: no model called \(written sample replies\); code: sample run; document: commercial/supplier\_terms.txt (SHA-256 d0e946960250)
+- COMMERCIAL-4: commercial\_agent; model: no model called \(written sample replies\); code: sample run; document: commercial/customer\_contracts\_summary.txt (SHA-256 7a351dc084b0)
+- COMMERCIAL-2: commercial\_agent; model: no model called \(written sample replies\); code: sample run; document: commercial/customer\_contracts\_summary.txt (SHA-256 7a351dc084b0)
+- COMMERCIAL-1: commercial\_agent; model: no model called \(written sample replies\); code: sample run; document: commercial/customer\_contracts\_summary.txt (SHA-256 7a351dc084b0)
+
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
 ## Tax: GREEN
@@ -82,6 +105,11 @@ Approvals: this run has none until a person signs it off. The only other approva
 **In good shape**
 
 - TAX-1 Tax filings are up to date with no open enquiries
+
+**Where each finding came from** (set by code, never by the agent)
+
+- TAX-2: tax\_agent; model: no model called \(written sample replies\); code: sample run; document: tax/tax\_computations\_summary.txt (SHA-256 161c3fbcee98)
+- TAX-1: tax\_agent; model: no model called \(written sample replies\); code: sample run; document: tax/hmrc\_correspondence.txt (SHA-256 56454937c896)
 
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
@@ -101,6 +129,13 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 - COMPLIANCE-3 Customers are told when they are talking to the chatbot
 - COMPLIANCE-4 Anti-bribery policy and training in place
+
+**Where each finding came from** (set by code, never by the agent)
+
+- COMPLIANCE-1: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/data\_protection\_register.txt (SHA-256 88abbb5c346f)
+- COMPLIANCE-2: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/data\_protection\_register.txt (SHA-256 88abbb5c346f)
+- COMPLIANCE-3: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/data\_protection\_register.txt (SHA-256 88abbb5c346f)
+- COMPLIANCE-4: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/anti\_bribery\_policy.txt (SHA-256 48a6640b1f7a)
 
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
@@ -122,6 +157,13 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 - Nothing reported
 
+**Where each finding came from** (set by code, never by the agent)
+
+- HR-1: hr\_agent; model: no model called \(written sample replies\); code: sample run; document: hr/\[held back\] (SHA-256 8736e441ef66)
+- HR-3: hr\_agent; model: no model called \(written sample replies\); code: sample run; document: hr/\[held back\] (SHA-256 8736e441ef66)
+- HR-2: hr\_agent; model: no model called \(written sample replies\); code: sample run; document: hr/\[held back\] (SHA-256 8512b1838709)
+- HR-4: hr\_agent; model: no model called \(written sample replies\); code: sample run; document: hr/\[held back\] (SHA-256 8736e441ef66)
+
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
 ## Technology: RED
@@ -141,6 +183,14 @@ Approvals: this run has none until a person signs it off. The only other approva
 **In good shape**
 
 - TECH-5 Customer data is encrypted at rest
+
+**Where each finding came from** (set by code, never by the agent)
+
+- TECH-1: it\_agent; model: no model called \(written sample replies\); code: sample run; document: it/systems\_inventory.txt (SHA-256 c79a00a492cf)
+- TECH-2: it\_agent; model: no model called \(written sample replies\); code: sample run; document: it/security\_review\_2026.txt (SHA-256 7abf4ecb6a73)
+- TECH-3: it\_agent; model: no model called \(written sample replies\); code: sample run; document: it/encryption\_summary.txt (SHA-256 abd4e6aa0e32)
+- TECH-4: it\_agent; model: no model called \(written sample replies\); code: sample run; document: it/systems\_inventory.txt (SHA-256 c79a00a492cf)
+- TECH-5: it\_agent; model: no model called \(written sample replies\); code: sample run; document: it/encryption\_summary.txt (SHA-256 abd4e6aa0e32)
 
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
@@ -195,20 +245,40 @@ Approvals: this run has none until a person signs it off. The only other approva
   - High-risk: AI intended for the recruitment or selection of people, including placing targeted job adverts, analysing and filtering job applications and evaluating candidates. As a deployer, the company must give it human oversight and tell workers' representatives, affected workers and the people it decides about that it is used. EU AI Act, Annex III point 4\(a\); Article 26\(2\), \(7\) and \(11\); dates in Articles 111\(2\) and 113, from 2 December 2027. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU \(EU AI Act, Article 2\(1\)\); a person confirms; unless the Article 6\(3\) exception applies \(no significant risk of harm\); it never applies where the system profiles people; a person confirms; for a system placed on the market or put into service before 2 December 2027, only if its design changes significantly from then \(Article 111\(2\)\); if the company built the system and supplies or uses it under its own name, it is also the provider, with heavier duties \(Article 16\). https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3
   - UK: a significant decision about a person, based on personal data and taken solely by automated means, needs safeguards: information about the decision, a way to make representations, human intervention on request, and a way to contest it. Stricter where special category data \(such as health\) is used. UK GDPR, Articles 22A to 22C \(Data \(Use and Access\) Act 2025, section 80\), from 5 February 2026. Condition: only if the decision is based on personal data, has a legal or similarly significant effect on the person, and has no meaningful human involvement; a person confirms. https://www.legislation.gov.uk/ukpga/2025/18/section/80
   - EU: people have the right not to be subject to a decision based solely on automated processing, including profiling, that has legal or similarly significant effects on them, unless it is necessary for a contract with them, authorised by law, or based on their explicit consent. Where it rests on a contract or consent, safeguards apply, at least the right to human intervention, to express their point of view and to contest the decision. Special category data may be used only in narrow cases. EU GDPR, Articles 3 and 22, from 25 May 2018. Condition: only if the EU GDPR applies: the company is established in the EU, or offers goods or services to, or monitors, people in the EU \(Article 3\); and only for significant decisions taken solely by automated means; a person confirms. https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679
-  - A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35. EU GDPR and UK GDPR, Article 35 \(ICO guidance on DPIAs, under review after the Data \(Use and Access\) Act 2025\), from 25 May 2018. Condition: only where the processing is likely to result in a high risk to people; a person confirms. https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/
-  - New York City: an automated employment decision tool used to screen candidates for hiring, or employees for promotion, needs a bias audit by an independent auditor within one year before use, a public summary of the results, and notice to candidates and employees at least 10 business days before it is used. New York City Local Law 144 of 2021 \(Department of Consumer and Worker Protection; DLA Piper, January 2026\), from 5 July 2023 \(enforcement\). Condition: only for candidates or employees in New York City, and only where the tool substantially assists or replaces discretionary decisions; a person confirms. https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page
+  - A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35. EU GDPR and UK GDPR, Article 35 \(ICO guidance on DPIAs, under review after the Data \(Use and Access\) Act 2025\), from 25 May 2018. Condition: only where the processing is likely to result in a high risk to people; a person confirms. https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/when-do-we-need-to-do-a-dpia/
+  - New York City: an automated employment decision tool used to screen candidates for hiring, or employees for promotion, needs a bias audit by an independent auditor within one year before use, a public summary of the results, and notice to candidates and employees at least 10 business days before it is used. New York City Local Law 144 of 2021 \(Department of Consumer and Worker Protection, AEDT FAQ\), from 5 July 2023 \(enforcement\). Condition: only for candidates or employees in New York City, and only where the tool substantially assists or replaces discretionary decisions; a person confirms. https://www.nyc.gov/assets/dca/downloads/pdf/about/DCWP-AEDT-FAQ.pdf
+  - Where this AI came from: vendor held back: HR clean team; model held back: HR clean team; licence held back: HR clean team (each kept only if the quoted document says it).
   - Impact assessment (Article 27): Not required on the quoted words: Article 27 reaches public bodies, companies providing public services, and credit or insurance uses. A person confirms the company provides no public service.
 - **COMPLIANCE-2 No data protection impact assessment for the chatbot.** Source: compliance/data\_protection\_register.txt: "No data protection impact assessment has been recorded for the support chatbot."
   - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50\(1\); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU \(EU AI Act, Article 2\(1\)\); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
-  - A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35. EU GDPR and UK GDPR, Article 35 \(ICO guidance on DPIAs, under review after the Data \(Use and Access\) Act 2025\), from 25 May 2018. Condition: only where the processing is likely to result in a high risk to people; a person confirms. https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/
+  - A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35. EU GDPR and UK GDPR, Article 35 \(ICO guidance on DPIAs, under review after the Data \(Use and Access\) Act 2025\), from 25 May 2018. Condition: only where the processing is likely to result in a high risk to people; a person confirms. https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/when-do-we-need-to-do-a-dpia/
+  - Where this AI came from: vendor not in the documents; model not in the documents; licence not in the documents (each kept only if the quoted document says it).
 - **COMPLIANCE-3 Customers are told when they are talking to the chatbot.** Source: compliance/data\_protection\_register.txt: "The support chatbot tells customers they are talking to an automated assistant."
   - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50\(1\); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU \(EU AI Act, Article 2\(1\)\); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
+  - Where this AI came from: vendor not in the documents; model not in the documents; licence not in the documents (each kept only if the quoted document says it).
 - **TECH-4 Chatbot replies reach customers with no human review.** Source: it/systems\_inventory.txt: "The support chatbot answers customers directly, with no human review of its replies."
   - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50\(1\); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU \(EU AI Act, Article 2\(1\)\); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
+  - Where this AI came from: vendor not in the documents; model third-party large language model; licence not in the documents (each kept only if the quoted document says it).
 - **COMMERCIAL-4 Contracts promise 90% forecast accuracy from the AI engine.** Source: commercial/customer\_contracts\_summary.txt: "Customer contracts describe the forecasting engine as AI-powered and promise forecast accuracy of at least 90%."
   - No rule in the register matched: a person checks.
+  - Where this AI came from: vendor not in the documents; model not in the documents; licence not in the documents (each kept only if the quoted document says it).
 - **FINANCE-5 AI and cloud spend more than doubled.** Source: finance/investor\_presentation\_notes.txt: "Spend on AI models and cloud computing was £310,000 in the year to 31 March 2026"
   - No rule in the register matched: a person checks.
+  - Where this AI came from: vendor not in the documents; model not in the documents; licence not in the documents (each kept only if the quoted document says it).
+
+**Questions for the seller** (where the data room does not say where an AI system came from)
+
+- Who supplies it, which model it is and under what licence or terms it is used: the data room does not say, for FINANCE-5 \(AI and cloud spend more than doubled\); COMMERCIAL-4 \(Contracts promise 90% forecast accuracy from the AI engine\); COMPLIANCE-2 \(No data protection impact assessment for the chatbot\); COMPLIANCE-3 \(Customers are told when they are talking to the chatbot\)
+- Who supplies it and under what licence or terms it is used: the data room does not say, for TECH-4 \(Chatbot replies reach customers with no human review\)
+
+## Data room shield (code, not AI)
+
+- **Documents fingerprinted:** 20 (SHA-256 of each document as the data room served it). Keep this run's fingerprints as the baseline for the next run.
+- **Compared with an earlier run:** no baseline given: this run becomes the first review
+- **Changed since first reviewed:** none
+- **Removed since first reviewed:** none
+- **Added since first reviewed:** none
+- **Withheld from the agents (text that tries to instruct the AI):** none
 
 ## Value tracking (value agent)
 

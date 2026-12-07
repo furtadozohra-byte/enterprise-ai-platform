@@ -15,8 +15,9 @@ from src.rag.pipeline import retrieve
 from src.guardrails.guardrails import (APPROVAL_NOTICE, apply_jurisdiction_guardrails, check_input_safety,
                                       check_output_safety, clean_text, scan_documents)
 from src.observability.langfuse_tracer import langfuse, trace_agent
-from src.diligence.agents import (agent_text_flags, apply_responses, behaviour_check, finding_ids, run_department,
-                                  run_review, switched_off)
+from src.diligence.agents import (_scan_one, agent_text_flags, apply_responses, behaviour_check, finding_ids,
+                                  run_department, run_review, switched_off)
+from src.diligence import shield as data_room_shield
 from src.diligence.routing import plan_routes
 from src.mcp_server.manifest import ToolManifestMismatch, check as check_tools
 from src.diligence.change import run_change
@@ -47,6 +48,8 @@ class WorkflowState(TypedDict):
     responses: NotRequired[List[dict]]  # other departments' agree / challenge / add on routed findings
     traffic_light: NotRequired[str]  # RED, AMBER or GREEN: what the reviewer sees first
     answer_check: NotRequired[dict]  # the answer checker's result: safe, concerns, and which model checked
+    shield_baseline: NotRequired[dict]  # document -> SHA-256 from an earlier run, given by the caller to compare against
+    shield: NotRequired[dict]  # this run's fingerprints, documents changed, added or removed since, and those withheld
 
 def _tool_flags(error: Exception) -> list:
     """A tool refused because its definition changed is a security flag, not a quiet fallback."""
@@ -203,6 +206,31 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
     key = new_key()  # this run's signing key: in memory only, given to each data room server as it starts
     unavailable = []
+    # The shield: every document fingerprinted, compared with the caller's baseline, and any that tries to
+    # instruct the AI withheld from the agent. Each finding is stamped with where it came from.
+    baseline, baseline_flags = data_room_shield.usable_baseline(state.get("shield_baseline"))
+    flags += baseline_flags
+    prints, withheld, areas_read = {}, {}, set()
+    model, code = data_room_shield.run_identity()
+
+    def shielded(area):
+        before = len(flags)
+        documents = _department_documents(area, calls, flags, key)
+        if any(f.startswith(f"access refused for the {area} agent") for f in flags[before:]):
+            # independent check, 7 Dec 2026: a refused area must not make its documents look removed by the seller
+            if any(n.startswith(f"{area}/") for n in baseline):
+                flags.append(f"the shield could not compare the {area} area with the baseline: its documents were not received")
+        else:
+            areas_read.add(area)
+        kept, shield_flags = data_room_shield.guard(area, documents, baseline, prints, withheld, _scan_one)
+        flags.extend(shield_flags)
+        held_back = [data_room_shield.shown_name(n) for n in documents if n not in kept]
+        if held_back:  # the audit trail says the agent did not receive what the shield withheld
+            calls[-1] += f" (withheld by the shield: {', '.join(held_back)})"
+        return kept
+
+    def changed():
+        return {n for n in prints if n in baseline and baseline[n] != prints[n]}
 
     def ask(messages):
         """The model, or an empty reply if it cannot be reached (e.g. a free tier's daily limit). An empty
@@ -220,8 +248,10 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             docs_by_dept[department] = {}
             meter[department] = {"seconds": 0, "model_calls": 0, "estimated_tokens": 0}
             continue
-        documents = _department_documents(department, calls, flags, key)
+        documents = shielded(department)
         result = run_department(department, documents, ask)
+        for f in result["findings"]:
+            f["provenance"] = data_room_shield.stamp(f, prints, changed(), model, code)
         out_of_pattern = behaviour_check(department, result)
         if out_of_pattern:  # quarantine: shown for a person to check, never passed to or from other departments
             quarantined.add(department)
@@ -258,7 +288,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             meter[department][k] = round(meter[department][k] + review[k], 2)
     apply_responses(findings, responses)
     # The change agent: its own clean-team area (staff survey in aggregate, integration planning), its own pass.
-    change_docs = _department_documents("change", calls, flags, key)
+    change_docs = shielded("change")
     change = run_change(change_docs, ask)
     docs_by_dept["change"] = change.pop("documents")
     rejected += change.pop("rejected")
@@ -268,7 +298,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
                                                          "rated": sum(v is not None for v in change["readiness"].values()),
                                                          **meter["change"]})
     # The value agent: its own area (the deal value case and integration status reports), its own pass.
-    value_docs = _department_documents("value", calls, flags, key)
+    value_docs = shielded("value")
     value = run_value(value_docs, ask)
     docs_by_dept["value"] = value.pop("documents")
     rejected += value.pop("rejected")
@@ -276,6 +306,8 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     meter["value"] = value.pop("meter")
     langfuse.create_event(name="value_agent", metadata={"agent": "value_agent", "documents_read": sorted(value_docs),
                                                         "benefits": len(value["targets"]), **meter["value"]})
+    compared = data_room_shield.compare(baseline, prints, areas_read)
+    flags += data_room_shield.removed_flags(compared["removed"])
     if unavailable:
         flags.append(f"the model could not be reached for {len(unavailable)} agent call(s) ({', '.join(sorted(set(unavailable)))}): "
                      "those agents' work is missing, not clean")
@@ -287,6 +319,8 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         "change": change,  # readiness ratings and milestone dates, each sourced; the roadmap is built by code
         "value": value,  # value targets and status updates, each sourced; the value tracker is built by code
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
+        # the shield: fingerprints to keep as next run's baseline, and what changed, was added, removed or withheld
+        "shield": {"fingerprints": prints, "baseline_compared": bool(baseline), **compared, "quarantined": withheld},
         "current_step": "diligence_complete", "mcp_tool_calls": calls, "security_flags": flags,
         "messages": [AIMessage(content=f"Department diligence: {len(findings)} sourced findings, {len(rejected)} rejected")],
     }

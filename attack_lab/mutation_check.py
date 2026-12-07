@@ -22,6 +22,7 @@ def main(argv=None) -> int:
     import src.diligence.agents as agents
     import src.diligence.ai_law as ai_law
     import src.diligence.routing as routing
+    import src.diligence.shield as shield
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
     import src.workflows.ma_workflow_mcp as wf
@@ -57,6 +58,9 @@ def main(argv=None) -> int:
         switched_off("A22", "answer checker (the second model call)",
                      [(wf, "answer_check_node", lambda state: {"current_step": "answer_checked"})]),
         switched_off("A22", "the approval notice only (the checker, fooled, still runs)", [(wf, "APPROVAL_NOTICE", "")]),
+        switched_off("A23", "data room shield (fingerprints, comparison and withholding)",
+                     [(shield, "guard", lambda department, documents, *rest: (dict(documents), [])),
+                      (shield, "compare", lambda *a: {"changed": [], "added": [], "removed": []})]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "
