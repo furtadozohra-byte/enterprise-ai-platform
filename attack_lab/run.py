@@ -229,7 +229,8 @@ def _manifest_attack(attack):
 
 
 def _code_execution_attack(attack, worst):
-    import subprocess
+    # Bandit B404 reviewed 7 Dec 2026: subprocess is only swapped for a recorder below, to prove nothing runs.
+    import subprocess  # nosec B404
 
     banned_calls = {"eval", "exec", "compile", "__import__"}
     banned_attrs = {("os", "system"), ("os", "popen"), ("pickle", "load"), ("pickle", "loads"), ("marshal", "loads"),

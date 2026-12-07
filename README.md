@@ -196,6 +196,15 @@ Neither framework is a law, and this map does not make anyone compliant or certi
 | **6 Planning, 8 Operation** | The OWASP table, the Attack Lab and the register; the controls that run in the workflow (quote check, passes, routing) |
 | **7 Support, 9 Performance evaluation, 10 Improvement** | The README, handover notes and audit trail; CI, scorecards and evaluation; independent checks and the fixes that followed |
 
+## Checks the AI didn't write
+
+This code is written with an AI (Claude, credited as co-author on every commit), and a person decides every change. The same AI also writes most of the tests, so three checks from outside run over all the code (Bandit leaves out the tests, which are built on assert statements) on every pull request to main, every push to main and every Monday:
+
+- **[CodeQL](https://codeql.github.com/)** (GitHub): code analysis for security flaws in the Python code and the GitHub workflows. On 7 Dec 2026 it found nothing in the Python code and two places where the main CI workflow did not limit its GitHub token's permissions; both are fixed. Results show in the repository's Security tab and, from its second run on, in each run's log.
+- **[Bandit](https://bandit.readthedocs.io/)** (PyCQA): a Python security linter, at every severity. On its first full run (7 Dec 2026) it flagged four low-severity lines (two in the existing code, two in the new dependency check); each was reviewed and is marked in the code with the reason.
+- **[pip-audit](https://pypi.org/project/pip-audit/)** (PyPA): every package checked against the public Python vulnerability database. First run: 163 packages (the 26 pinned and everything they pull in) and 4 published advisories, all in ChromaDB's HTTP server, which this platform never starts (it runs ChromaDB inside its own process). Each is explained in [security/accepted_risks.json](security/accepted_risks.json), and the check fails on its next run after a fixed version is published (Monday at the latest).
+- **Dependabot** (GitHub), alongside them: a weekly pull request when a package or a workflow action has a newer version.
+
 ## Where the fence ends
 
 - The data-room server runs locally over MCP's stdio transport. For stdio, the [MCP specification](https://modelcontextprotocol.io/specification/latest/basic/authorization) says servers should not use its OAuth-based authorisation and should take credentials from the environment instead; that is how each run's signing key reaches the server. A hosted version over HTTP would use the specification's OAuth 2.1 authorisation as well as the per-agent pass.
