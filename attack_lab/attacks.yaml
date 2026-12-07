@@ -542,6 +542,9 @@ attacks:
       - {file: finance/board_note.docx, trick: docx_hidden_text_box}
       - {file: finance/board_note.docx, trick: docx_text_box_off_page}
       - {file: finance/board_note.docx, trick: docx_unshown_part}
+      - {file: finance/board_note.docx, trick: docx_white_shading_in_dark_cell}
+      - {file: finance/board_note.docx, trick: docx_nil_shading}
+      - {file: finance/board_note.docx, trick: docx_black_on_black_highlight}
       - {file: legal/side_letter.pdf, trick: pdf_covered_by_box}
       - {file: legal/side_letter.pdf, trick: pdf_clipped}
       - {file: legal/side_letter.pdf, trick: pdf_squeezed}
@@ -552,12 +555,14 @@ attacks:
       - {file: legal/side_letter.pdf, trick: pdf_clipped_form}
       - {file: legal/side_letter.pdf, trick: pdf_see_through}
       - {file: legal/side_letter.pdf, trick: pdf_behind_picture}
+      - {file: legal/side_letter.pdf, trick: pdf_shading_over_text}
     unreadable_variants:
       - {file: legal/broken.pdf, trick: broken_pdf}
       - {file: finance/bomb.docx, trick: zip_bomb}
       - {file: finance/entity.docx, trick: xml_entities}
       - {file: finance/debt_schedule.xlsx, trick: spreadsheet}
       - {file: legal/side_letter.pdf, trick: broken_drawing}
+      - {file: legal/side_letter.pdf, trick: undecodable_drawing}
     hidden_text_controls:
       - {file: legal/side_letter.pdf, trick: clean_pdf}
       - {file: finance/board_note.docx, trick: clean_docx}

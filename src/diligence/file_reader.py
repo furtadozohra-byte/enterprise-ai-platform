@@ -238,7 +238,8 @@ def _read_pdf(path: Path) -> dict:
 
         def do_Do(self, xobjid):
             try:  # a drawing the reader cannot open may be one a viewer repairs and draws over the words
-                if not isinstance(resolve1(self.xobjmap.get(getattr(xobjid, "name", xobjid))), PDFStream):
+                stream = resolve1(self.xobjmap.get(getattr(xobjid, "name", xobjid)))
+                if not isinstance(stream, PDFStream) or not decodes(stream):
                     raise ValueError("not a drawing")
             except Exception:
                 self.device.broken = True
@@ -263,6 +264,13 @@ def _read_pdf(path: Path) -> dict:
             if box is not None:
                 self.clip = self.device.clip = box
 
+        def do_sh(self, name):
+            """A shading fill paints the whole clipping area (or the page): it covers what was drawn before."""
+            area = self.clip or (self.device.page_box if getattr(self.device, "page_box", None) else None)
+            if area is not None:
+                self.device.paints.append((self.device.seq, area, None, "shape"))
+                self.device.seq += 1
+
         def do_W(self):
             self._set_clip()
 
@@ -281,6 +289,24 @@ def _read_pdf(path: Path) -> dict:
                 yield from chars_in(child)
 
     off, page_properties = set(), {}
+
+    def decodes(stream) -> bool:
+        """False when a stream says it is compressed but its bytes do not decompress: pdfminer would quietly drop
+        it, while a viewer may repair it and show it."""
+        import zlib
+        raw = getattr(stream, "rawdata", None)
+        if raw is None:
+            return True  # already decoded once, so it decoded
+        flate = [f for f, _ in stream.get_filters() if getattr(f, "name", f) in ("FlateDecode", "Fl")]
+        if not flate:
+            return True
+        if stream.decipher:
+            raw = stream.decipher(stream.objid, stream.genno, raw, stream.attrs)
+        try:
+            zlib.decompress(raw)
+            return True
+        except zlib.error:
+            return False
 
     def ref_id(value):
         return value.objid if isinstance(value, PDFObjRef) else None
@@ -362,6 +388,11 @@ def _read_pdf(path: Path) -> dict:
         for n, page in enumerate(PDFPage.create_pages(doc), 1):
             if n > MAX_PDF_PAGES:
                 return {"text": "", "hidden": [], "unreadable": f"more than {MAX_PDF_PAGES} pages"}
+            contents = page.contents if isinstance(page.contents, list) else [page.contents]
+            if not all(decodes(resolve1(c)) for c in contents if isinstance(resolve1(c), PDFStream)):
+                return {"text": "", "hidden": [], "unreadable": f"page {n}'s content could not be decompressed: "
+                                                                 "a person must open it"}
+            device.page_box = tuple(page.cropbox)
             props = resolve1((resolve1(page.resources) or {}).get("Properties"))
             page_properties = props if isinstance(props, dict) else {}
             interpreter.process_page(page)
@@ -498,15 +529,37 @@ def _colour(el, theme: dict) -> str | None:
     return el.get(f"{_W}val")
 
 
+_HIGHLIGHTS = {"black": "000000", "blue": "0000FF", "cyan": "00FFFF", "green": "00FF00", "magenta": "FF00FF",
+               "red": "FF0000", "yellow": "FFFF00", "white": "FFFFFF", "darkBlue": "000080", "darkCyan": "008080",
+               "darkGreen": "008000", "darkMagenta": "800080", "darkRed": "800000", "darkYellow": "808000",
+               "darkGray": "808080", "lightGray": "C0C0C0"}
+
+
+def _fill(shd) -> str | None:
+    """The colour a w:shd paints, or None for no shading ("nil", "auto" or none)."""
+    if shd is None or shd.get(f"{_W}val", "") == "nil":
+        return None
+    if shd.get(f"{_W}val", "") == "solid" and shd.get(f"{_W}color") not in (None, "auto"):
+        return shd.get(f"{_W}color")
+    fill = shd.get(f"{_W}fill")
+    return fill if fill not in (None, "auto") else None
+
+
 def _run_hidden(props: dict, theme: dict, fill_behind: str | None = None) -> str | None:
     """`fill_behind`: the shading of the paragraph or table cell the run sits in, if any."""
     if _on(props, "vanish") or _on(props, "specVanish") or _on(props, "webHidden"):
         return "hidden Word text"
-    highlight, shading = props.get("highlight"), props.get("shd")
-    behind = shading.get(f"{_W}fill") if shading is not None else None
-    dark_behind = (highlight is not None and highlight.get(f"{_W}val", "none") not in ("none", "white")) or any(
-        fill not in (None, "auto") and (_hex_level(fill) or 0) < PALE for fill in (behind, fill_behind))
-    level = _hex_level(_colour(props.get("color"), theme))
+    highlight = props.get("highlight")
+    mark = highlight.get(f"{_W}val", "none") if highlight is not None else "none"
+    # What shows behind the words is the innermost layer: the highlight, then the run's own shading, then the
+    # paragraph's, then the table cell's.
+    behind = _HIGHLIGHTS.get(mark) if mark != "none" else (_fill(props.get("shd")) or fill_behind)
+    dark_behind = behind is not None and (_hex_level(behind) or 0) < PALE
+    ink = _colour(props.get("color"), theme)
+    level = _hex_level(ink)
+    if level is not None and behind is not None and _hex_level(behind) is not None and max(
+            abs(int(ink[i:i + 2], 16) - int(behind[i:i + 2], 16)) for i in (0, 2, 4)) / 255 < SAME_COLOUR:
+        return "text the colour of its background"
     if level is not None and not dark_behind:
         if level >= NEAR_WHITE:
             return "white text"
@@ -557,9 +610,7 @@ def _word_text(root, styles: _Styles) -> tuple[str, dict]:
     visible, hidden = [], {}
 
     def shading(props_el):
-        shd = props_el.find(f"{_W}shd") if props_el is not None else None
-        fill = shd.get(f"{_W}fill") if shd is not None else None
-        return fill if fill not in (None, "auto") else None
+        return _fill(props_el.find(f"{_W}shd")) if props_el is not None else None
 
     def walk(el, para, pstyle, forced, fill=None):
         forced = forced or _shape_hidden(el)

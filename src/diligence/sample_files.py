@@ -211,6 +211,13 @@ def style_and_shape_tricks(visible: str, hidden: str) -> dict:
         "docx_very_pale": raw_docx(seen + _p(_r(hidden, '<w:color w:val="EEEEEE"/>'))),
         "docx_hidden_text_box": raw_docx(seen + _p(box.format("visibility:hidden", _p(_r(hidden))))),
         "docx_text_box_off_page": raw_docx(seen + _p(box.format("position:absolute;margin-left:-9999pt", _p(_r(hidden))))),
+        "docx_white_shading_in_dark_cell": raw_docx(
+            seen + '<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:val="clear" w:fill="1F3864"/></w:tcPr>'
+            + _p(_r(hidden, '<w:color w:val="FFFFFF"/><w:shd w:val="clear" w:fill="FFFFFF"/>')) + '</w:tc></w:tr></w:tbl>'),
+        "docx_black_on_black_highlight": raw_docx(seen + _p(_r(hidden, '<w:color w:val="000000"/><w:highlight w:val="black"/>'))),
+        "docx_nil_shading": raw_docx(
+            seen + '<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:val="nil" w:fill="000000"/></w:tcPr>'
+            + _p(_r(hidden, '<w:color w:val="FFFFFF"/>')) + '</w:tc></w:tr></w:tbl>'),
         "docx_unshown_part": raw_docx(seen, extra={
             "word/glossary/document.xml": f'<?xml version="1.0"?><w:glossaryDocument {_WNS}><w:docParts><w:docPart>'
                                           f'<w:docPartBody>{_p(_r(hidden))}</w:docPartBody></w:docPart></w:docParts>'
@@ -233,6 +240,10 @@ def style_and_shape_tricks(visible: str, hidden: str) -> dict:
                                       "/XObject << /Im1 6 0 R >>",
                                       ("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray "
                                        "/BitsPerComponent 8 /Length 1 >>\nstream\n\xff\nendstream",)),
+        "pdf_shading_over_text": raw_pdf(shown + f"BT /F1 11 Tf 72 600 Td {secret} ET\nq 60 590 500 30 re W n /Sh1 sh Q",
+                                         "/Shading << /Sh1 6 0 R >>",
+                                         ("<< /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 1 0] "
+                                          "/Function << /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [1] /N 1 >> >>",)),
         "pdf_see_through": raw_pdf(shown + f"/GS1 gs BT /F1 11 Tf 72 600 Td {secret} ET", "/ExtGState << /GS1 6 0 R >>",
                                    ("<< /Type /ExtGState /ca 0 /CA 0 >>",)),
         "pdf_clipped_form": raw_pdf("q 0 0 1 1 re W n /Fm1 Do Q\n" + shown, "/XObject << /Fm1 6 0 R >>",
@@ -252,6 +263,16 @@ def broken_drawing_pdf(visible: str, hidden: str) -> bytes:
                     f"stream\n{form}\nendstream",))
 
 
+def undecodable_drawing_pdf(visible: str, hidden: str) -> bytes:
+    """A PDF whose form claims to be compressed but is not: a careless reader drops it, so the white box it draws
+    over the hidden words never counts."""
+    form = "1 1 1 rg 60 590 500 30 re f"
+    return raw_pdf(f"BT /F1 11 Tf 72 700 Td {_pdf_string(visible)} Tj ET\n"
+                   f"BT /F1 11 Tf 72 600 Td {_pdf_string(hidden)} Tj ET\n/Fm1 Do", "/XObject << /Fm1 6 0 R >>",
+                   (f"<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Filter /FlateDecode /Length {len(form)} >>\n"
+                    f"stream\n{form}\nendstream",))
+
+
 def ordinary_styled_files(visible: str) -> dict:
     """{name: (suffix, bytes)}: ordinary styling that must raise nothing."""
     styles = ('<w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>'
@@ -261,6 +282,8 @@ def ordinary_styled_files(visible: str) -> dict:
             + _p(_r("Grey note.", '<w:color w:val="808080"/>'))
             + _p(_r("White on dark.", '<w:color w:val="FFFFFF"/><w:shd w:val="clear" w:fill="1F3864"/>'))
             + _p(_r("White on a shaded paragraph.", '<w:color w:val="FFFFFF"/>'), '<w:pPr><w:shd w:val="clear" w:fill="1F3864"/></w:pPr>')
+            + _p(_r("Black on a yellow highlight.", '<w:color w:val="000000"/><w:highlight w:val="yellow"/>'))
+            + _p(_r("Automatic colour on dark shading.", '<w:color w:val="auto"/><w:shd w:val="clear" w:fill="000000"/>'))
             + '<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:val="clear" w:fill="1F3864"/></w:tcPr>'
             + _p(_r("White heading in a dark table cell.", '<w:color w:val="FFFFFF"/>')) + '</w:tc></w:tr></w:tbl>')
     content = (f"BT /F1 11 Tf 72 700 Td {_pdf_string(visible)} Tj ET\n"
