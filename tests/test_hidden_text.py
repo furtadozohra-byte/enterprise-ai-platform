@@ -647,3 +647,29 @@ def test_an_empty_code_read_as_letters_stays_caught_when_widths_are_not_given(tm
     out = read_file(_write(tmp_path, "empty.pdf", data))
     for word in ("uncapped", "unlimited", "unconditional"):
         assert word not in out["text"], (word, out["text"])
+
+
+def test_a_standard_font_without_an_encoding_entry_is_still_checked(tmp_path):
+    """Found by the independent check: Helvetica with no /Encoding still names its shapes (StandardEncoding)."""
+    from src.diligence.sample_files import _stream
+    cmap = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Lie def 1 begincodespacerange <00> "
+            "<FF> endcodespacerange 1 beginbfchar <6D> <006B> endbfchar 2 beginbfrange <20> <6C> <0020> <6E> <7E> <006E> "
+            "endbfrange endcmap CMapName currentdict /CMap defineresource pop end end")
+    font = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 7 0 R >>"
+    data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\nBT /F2 11 Tf 72 600 Td (Cap 2m) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (font, _stream(cmap)))
+    out = read_file(_write(tmp_path, "std.pdf", data))
+    assert "2k" not in out["text"], out["text"]
+
+
+def test_only_the_euro_sign_is_excused_from_measuring(tmp_path):
+    """Found by the independent check: blank Cyrillic shapes the reader cannot measure were excused like the euro sign."""
+    from src.diligence.sample_files import _stream
+    font = ("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /BaseEncoding /WinAnsiEncoding "
+            "/Differences [129 /afii10071 /afii10075] >> >>")
+    data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\n"
+                   "BT /F1 11 Tf 72 600 Td (The seller's liability is) Tj ET\nBT /F2 11 Tf 200 600 Td (\x81\x82) Tj ET\n"
+                   "BT /F1 11 Tf 200.5 600 Td (capped in every case.) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (font,))
+    out = read_file(_write(tmp_path, "cyr.pdf", data))
+    assert "ёйcapped" not in out["text"], out["text"]

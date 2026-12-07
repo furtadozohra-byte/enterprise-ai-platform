@@ -191,6 +191,20 @@ def _a85(body: bytes) -> bytes:
     return base64.a85decode(body, ignorechars=b" \t\n\r\x0b")
 
 
+_STANDARD = re.compile(r"(Helvetica|Times|Courier)(-[A-Za-z]+)?|Times-Roman|Arial(,[A-Za-z]+)?|TimesNewRoman(,[A-Za-z]+)?")
+
+
+def _standard_font(spec) -> bool:
+    """A standard font the file does not carry (Helvetica, Times, Courier): its shapes are named by the standard
+    encoding even when the file gives no /Encoding. Symbol and ZapfDingbats have their own, so they are left out."""
+    from pdfminer.psparser import literal_name
+    from pdfminer.pdftypes import resolve1
+    descriptor = resolve1(spec.get("FontDescriptor")) or {}
+    carried = any(k in descriptor for k in ("FontFile", "FontFile2", "FontFile3"))
+    return (literal_name(spec.get("Subtype")) == "Type1" and not carried
+            and bool(_STANDARD.fullmatch(literal_name(spec.get("BaseFont", "")) or "")))
+
+
 def _font_lies(font, cid) -> bool:
     """A font that names the shape it draws (by its encoding, such as /two) but tells a machine another character
     (through its ToUnicode map, such as 9): a person sees one thing and a machine reads another. Only fonts that name
@@ -280,7 +294,7 @@ def _read_pdf(path: Path) -> dict:
             font = super().get_font(objid, spec)
             # only a font whose own file names an encoding is judged by its shape names; without one, the names are
             # a reader's guess (StandardEncoding), not the font's word
-            font.names_its_shapes = isinstance(spec, dict) and "Encoding" in spec
+            font.names_its_shapes = isinstance(spec, dict) and ("Encoding" in spec or _standard_font(spec))
             font.sets_widths = isinstance(spec, dict) and "Widths" in spec
             return font
 
@@ -316,7 +330,7 @@ def _read_pdf(path: Path) -> dict:
             # a standard font that gives no widths is measured from the reader's own tables, which lack some shapes
             # (the euro sign): a 0 there is the reader's gap, not a squeezed letter
             c.width_unknown = (not getattr(font, "sets_widths", True) and not c.adv
-                               and bool(getattr(font, "cid2unicode", {}).get(cid)))  # a named shape, not an empty code
+                               and getattr(font, "cid2unicode", {}).get(cid) == "\u20ac")  # the euro sign only
             c.render_mode, c.scaling, c.stroke = self.mode, self.scaling, self.scolor
             c.clip, c.layer_off, c.seq, c.alpha = self.clip, any(self.layers), self.seq, self.alpha
             self.seq += 1
