@@ -13,9 +13,10 @@ Commission's AI Act Service Desk; UK text on legislation.gov.uk):
   Article 2 (scope), Article 5(1)(f), Article 6(3), Article 16, Annex III, Article 26, Article 27, Article 50,
   Article 111(2), Article 113;
   UK GDPR Articles 22A to 22C, inserted by section 80 of the Data (Use and Access) Act 2025, in force from
-  5 February 2026 (Herbert Smith Freehills Kramer and Mishcon de Reya summaries); EU GDPR Articles 3, 22 and 35
+  5 February 2026; EU GDPR Articles 3, 22, 35 and 99
   (EUR-Lex) and UK GDPR Article 35 (ICO guidance); EU AI Act Article 4 as amended by Regulation (EU) 2026/1744 (Lewis Silkin, 27 July 2026); New York City Local Law 144 of 2021 (the city's Department of
-  Consumer and Worker Protection; DLA Piper, January 2026).
+  Consumer and Worker Protection: its AEDT page and FAQ).
+Re-checked against each source on 7 Dec 2026.
 This is a checklist for the people advising on the deal, not legal advice.
 """
 import re
@@ -144,7 +145,7 @@ RULES = (
      "condition": "only where the processing is likely to result in a high risk to people; a person confirms",
      "source": "EU GDPR and UK GDPR, Article 35 (ICO guidance on DPIAs, under review after the Data (Use and Access) Act 2025)",
      "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/"
-            "data-protection-impact-assessments-dpias/"},
+            "data-protection-impact-assessments-dpias/when-do-we-need-to-do-a-dpia/"},
     {"id": "nyc-hiring-tools", "short": "New York City Local Law 144",
      "match": re.compile(r"\b(?:recruit\w*|job applica\w*|job applicants?|candidates? for (?:a |the )?(?:job|role|post|vacanc\w*)|"
                          r"(?:screens?|shortlists?|ranks?|filters?|selects?)\b[^.]{0,30}\b(?:candidates|applicants)|"
@@ -156,8 +157,8 @@ RULES = (
      "applies_from": "5 July 2023 (enforcement)", "status": "bias audit required",
      "condition": "only for candidates or employees in New York City, and only where the tool substantially "
                   "assists or replaces discretionary decisions; a person confirms",
-     "source": "New York City Local Law 144 of 2021 (Department of Consumer and Worker Protection; DLA Piper, January 2026)",
-     "url": "https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page"},
+     "source": "New York City Local Law 144 of 2021 (Department of Consumer and Worker Protection, AEDT FAQ)",
+     "url": "https://www.nyc.gov/assets/dca/downloads/pdf/about/DCWP-AEDT-FAQ.pdf"},
 )
 
 COVERAGE = ("Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact assessments, and New York "

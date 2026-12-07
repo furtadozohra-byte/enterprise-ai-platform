@@ -1038,7 +1038,7 @@
           "status": "data protection impact assessment",
           "condition": "only where the processing is likely to result in a high risk to people; a person confirms",
           "source": "EU GDPR and UK GDPR, Article 35 (ICO guidance on DPIAs, under review after the Data (Use and Access) Act 2025)",
-          "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/"
+          "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/when-do-we-need-to-do-a-dpia/"
         },
         {
           "id": "nyc-hiring-tools",
@@ -1047,8 +1047,8 @@
           "applies_from": "5 July 2023 (enforcement)",
           "status": "bias audit required",
           "condition": "only for candidates or employees in New York City, and only where the tool substantially assists or replaces discretionary decisions; a person confirms",
-          "source": "New York City Local Law 144 of 2021 (Department of Consumer and Worker Protection; DLA Piper, January 2026)",
-          "url": "https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page"
+          "source": "New York City Local Law 144 of 2021 (Department of Consumer and Worker Protection, AEDT FAQ)",
+          "url": "https://www.nyc.gov/assets/dca/downloads/pdf/about/DCWP-AEDT-FAQ.pdf"
         }
       ],
       "fria": "Not required on the quoted words: Article 27 reaches public bodies, companies providing public services, and credit or insurance uses. A person confirms the company provides no public service",
@@ -1086,7 +1086,7 @@
           "status": "data protection impact assessment",
           "condition": "only where the processing is likely to result in a high risk to people; a person confirms",
           "source": "EU GDPR and UK GDPR, Article 35 (ICO guidance on DPIAs, under review after the Data (Use and Access) Act 2025)",
-          "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/"
+          "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/when-do-we-need-to-do-a-dpia/"
         }
       ],
       "fria": null,
