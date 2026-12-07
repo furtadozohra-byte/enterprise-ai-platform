@@ -1563,7 +1563,7 @@ def test_every_claim_the_source_audit_corrected_stays_corrected():
         assert wrong not in readme, wrong
     for right in ("the survey covered 135 deal professionals in the technology sector",
                   "aggregated or redacted reports can be released more widely under agreed protocols",
-                  "is scheduled to replace it from 1 January 2027, once the Attorney General's rules are complete",
+                  "is scheduled to replace it from 1 January 2027, with enforcement waiting for the Attorney General's rules",
                   "https://arxiv.org/abs/2604.22819", "when-do-we-need-to-do-a-dpia/", "DCWP-AEDT-FAQ.pdf"):
         assert right in readme, right
     sources = " ".join(r["source"] for r in RULES) + (ai_law.__doc__ or "")

@@ -25,7 +25,7 @@ HR_HELD_BACK = "held back: HR clean team"
 _GENERIC = frozenset("""a an and the of to in on for with by from at as or is are be it its this that these those
     our their company companies customer customers ai artificial intelligence tool tools model models system systems
     software service services platform provider providers vendor vendors supplier suppliers licence license terms
-    use used using plan""".split())
+    use used using plan january february march april may june july august september october november december""".split())
 ORIGIN_FIELDS = ("vendor", "model", "licence")
 MAX_ORIGIN_CHARS = 80
 _SHA = re.compile(r"[0-9a-f]{64}")
@@ -138,7 +138,7 @@ def ai_origin(proposed, document_text: str) -> dict:
         value = proposed.get(field)
         value = re.sub(r"\s+", " ", value).strip() if isinstance(value, str) else ""
         words = re.findall(r"[a-z0-9][a-z0-9'.-]*", value.lower())
-        found = (3 <= len(value) <= MAX_ORIGIN_CHARS and any(w not in _GENERIC for w in words)
+        found = (3 <= len(value) <= MAX_ORIGIN_CHARS and any(w not in _GENERIC and re.search(r"[a-z]", w) for w in words)
                  and re.search(r"(?<!\w)" + re.escape(value.lower()) + r"(?!\w)", doc))
         origin[field] = value if found else NOT_IN_DOCUMENTS
     return origin

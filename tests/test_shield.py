@@ -235,3 +235,12 @@ def test_no_seller_question_claims_the_data_room_is_silent_on_held_back_hr_wordi
     from src.diligence.shield import HR_HELD_BACK, seller_questions
     rows = [{"id": "HR-1", "use": "x", "origin": {f: HR_HELD_BACK for f in ("vendor", "model", "licence")}}]
     assert seller_questions(rows) == []
+
+
+def test_a_bare_number_or_date_is_never_kept_as_a_vendor_model_or_licence():
+    """Independent check, 7 Dec 2026: the common-word rule counted digits as words, so "2026" and "£310,000" were kept."""
+    from src.diligence.shield import ai_origin
+    doc = "AI and cloud spend rose to £310,000 in the year to 31 March 2026 on the GPT-5 model."
+    assert ai_origin({"vendor": "£310,000", "model": "2026", "licence": "31 March 2026"}, doc) == {
+        f: "not in the documents" for f in ("vendor", "model", "licence")}
+    assert ai_origin({"model": "GPT-5 model"}, doc)["model"] == "GPT-5 model"
