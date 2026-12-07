@@ -1459,3 +1459,23 @@ def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
         for n in _re.findall(r"(\d+) (?:fresh-install )?tests", html):
             assert int(n) == tests, (page, n, tests)
     assert numbers[kinds].capitalize() + " kinds of attack" in open("docs/source/attacklab.html", encoding="utf-8").read()
+
+
+def test_the_owasp_llm_2026_and_nist_agent_identity_maps_are_complete():
+    """7 Dec 2026: every one of the ten OWASP LLM Top 10 2026 risks, by its official title, and every question in NIST's
+    agent identity concept paper has a row, each with the gap stated where there is one."""
+    readme = open("README.md", encoding="utf-8").read()
+    titles = ["LLM01:2026 Prompt Injection", "LLM02:2026 Sensitive Information Disclosure", "LLM03:2026 Excessive Agency",
+              "LLM04:2026 Supply Chain", "LLM05:2026 Data and Model Poisoning", "LLM06:2026 Unbounded Consumption",
+              "LLM07:2026 Misinformation", "LLM08:2026 Hidden Context Exposure", "LLM09:2026 Vector and Embedding Weaknesses",
+              "LLM10:2026 Improper Output Handling"]
+    for t in titles:
+        assert f"| {t} |" in readme, t
+    for q in ("Identification", "Authentication", "Authorisation", "Access delegation", "Logging and transparency",
+              "Tracking data flows", "Prompt injection"):
+        assert f"\n| {q}" in readme, q
+    import re
+    lab = open("attack_lab/attacks.yaml", encoding="utf-8").read()
+    section = readme[readme.index("### OWASP Top 10 for LLM Applications 2026"):readme.index("## Checks the AI didn't write")]
+    for a in set(re.findall(r"\bA\d\d\b", section)):
+        assert f"id: {a}" in lab, a
