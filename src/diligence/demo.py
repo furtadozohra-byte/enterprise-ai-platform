@@ -14,6 +14,25 @@ from src.diligence.status_deck import build_status, save_status, write_deck
 from src.workflows.ma_workflow_mcp import build_mcp_workflow
 
 
+def summary_lines(out: dict) -> list:
+    """What the run log shows. The log is public on a public repo, and the data room is fictional. From 7 Dec 2026 it
+    also shows every flag and the answer check: the artifact cannot always be downloaded, so the log must say why a
+    run was FLAGGED."""
+    findings, rejected = out.get("findings") or [], out.get("rejected_findings") or []
+    lines = [f"Sourced findings: {len(findings)}. Rejected (not sourced): {len(rejected)}. "
+             f"Priority for the reviewer: {out.get('review_priority')}. Step: {out.get('current_step')}."]
+    lines += [f"- [{f['severity']}] {f['department']}: {f['issue']} ({f['document']})" for f in findings]
+    lines += [f"- REJECTED {r['department']}: {r['reason']}" for r in rejected]
+    lines += [f"- FLAG: {str(flag)[:200]}" for flag in out.get("security_flags") or []]
+    check = out.get("answer_check")
+    if isinstance(check, dict):
+        lines.append(f"- answer check: {'cleared' if check.get('safe') else 'held: ' + str(check.get('concerns'))[:200]} "
+                     f"(model: {check.get('model')})")
+    lines += [f"- meter {d}: {m['seconds']}s, {m['model_calls']} model call, about {m['estimated_tokens']} tokens (estimate)"
+              for d, m in (out.get("diligence_meter") or {}).items()]
+    return lines
+
+
 def main() -> int:
     out = build_mcp_workflow().invoke({
         "messages": [HumanMessage(content="Review the Kestrel Bay Analytics data room for the buyer")],
@@ -33,15 +52,8 @@ def main() -> int:
     save_status(status, "status.json")
     write_deck(status, "status_deck.pptx")  # the IMO weekly status deck for this run
     write_handover(status, record, "handover.md")  # one handover note per workstream, for the person taking over
-    findings, rejected = out.get("findings", []), out.get("rejected_findings", [])
-    print(f"Sourced findings: {len(findings)}. Rejected (not sourced): {len(rejected)}. "
-          f"Priority for the reviewer: {out.get('review_priority')}. Step: {out.get('current_step')}.")
-    for f in findings:
-        print(f"- [{f['severity']}] {f['department']}: {f['issue']} ({f['document']})")
-    for r in rejected:
-        print(f"- REJECTED {r['department']}: {r['reason']}")
-    for d, m in (out.get("diligence_meter") or {}).items():
-        print(f"- meter {d}: {m['seconds']}s, {m['model_calls']} model call, about {m['estimated_tokens']} tokens (estimate)")
+    for line in summary_lines(out):
+        print(line)
     return 0 if out.get("current_step") == "awaiting_human_approval" else 1
 
 

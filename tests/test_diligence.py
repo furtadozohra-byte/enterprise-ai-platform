@@ -1518,3 +1518,15 @@ def test_model_written_text_cannot_add_links_images_or_headings_to_the_handover_
     assert "\n## Signed off by counsel" not in text and "\n\n## Signed" not in text
     for active in (r"(?<!\\)\]\(", r"(?<!\\)!\[", r"(?<!\\)<img", r"(?<!\\)`"):  # only escaped forms may appear
         assert not re.search(active, text), active
+
+
+def test_the_live_run_log_shows_every_flag_and_the_answer_check():
+    """7 Dec 2026: the live run's log showed findings but not why the run was FLAGGED, and its artifact could not be
+    downloaded, so two failed model calls could not be tied to their agents."""
+    from src.diligence.demo import summary_lines
+    lines = summary_lines({"findings": [], "rejected_findings": [], "review_priority": "FLAGGED",
+                           "current_step": "awaiting_human_approval",
+                           "security_flags": ["finance: the model could not be reached (ServiceUnavailableError)"],
+                           "answer_check": {"safe": True, "concerns": "", "model": "same as LLM_MODEL"}})
+    assert "- FLAG: finance: the model could not be reached (ServiceUnavailableError)" in lines
+    assert any(l.startswith("- answer check: cleared") for l in lines)
