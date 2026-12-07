@@ -585,7 +585,7 @@ def test_handover_note_covers_every_workstream_and_holds_back_hr_document_names(
     from src.diligence.status_deck import build_status
 
     record = _sample_record()
-    note = build_handover(build_status(record, run_date="2026-12-06"), record)
+    note = build_handover(build_status(record, run_date="2026-12-06"), record).replace("\\", "")  # as it reads rendered
     for name in ("Legal", "Finance", "Commercial", "Tax", "Compliance & privacy", "HR", "Technology"):
         assert f"## {name}:" in note
     assert "legal/ai_model_terms.txt" in note and "Proposed integration action: Turn on multi-factor" in note
@@ -1479,3 +1479,42 @@ def test_the_owasp_llm_2026_and_nist_agent_identity_maps_are_complete():
     section = readme[readme.index("### OWASP Top 10 for LLM Applications 2026"):readme.index("## Checks the AI didn't write")]
     for a in set(re.findall(r"\bA\d\d\b", section)):
         assert f"id: {a}" in lab, a
+
+
+def test_a_data_room_read_without_a_pass_is_flagged(monkeypatch):
+    """Independent check, 7 Dec 2026: if the data-room server could not be reached, the workflow read the area in code
+    with no pass and raised no flag, so the run could still be ROUTINE."""
+    import src.workflows.ma_workflow_mcp as wf
+    from langchain_core.messages import HumanMessage
+
+    async def tools(name, args, server_env=None):
+        if name == "read_data_room":
+            raise RuntimeError("server did not start")
+        return {"search_knowledge_base": json.dumps({"results": ["doc"], "count": 1}),
+                "analyze_document": "analysis", "governance_check": "RISK LEVEL: LOW\nNo concerns."}[name]
+    monkeypatch.setattr(wf, "call_mcp_tool", tools)
+    monkeypatch.setattr(wf, "chat", lambda messages: "[]")
+    out = wf.build_mcp_workflow().invoke({
+        "messages": [HumanMessage(content="Review the Kestrel Bay data room")], "documents": [], "analysis": "",
+        "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting",
+        "mcp_tool_calls": [], "data_room": True})
+    assert out["review_priority"] == "FLAGGED"
+    assert any("read without a pass" in f for f in out["security_flags"])
+
+
+def test_model_written_text_cannot_add_links_images_or_headings_to_the_handover_notes():
+    """Independent check, 7 Dec 2026: model text went into the Markdown handover notes unescaped, so a finding could
+    add a link, a tracking image or a heading such as "## Signed off by counsel"."""
+    from src.diligence.handover import build_handover
+    from src.diligence.status_deck import build_status
+    evil = ("Supplier risk\n\n## Signed off by counsel\n[click here](https://evil.example) "
+            "![](https://evil.example/pixel.png) <img src=x> `code`")
+    record = {"findings": [{"id": "LEGAL-1", "department": "legal", "severity": "HIGH", "issue": evil,
+                            "document": "legal/a.txt", "quote": "q [x](https://evil.example)", "why_it_matters": "w",
+                            "needed_by": "before signing", "integration_note": evil}],
+              "security_flags": [], "documents_read": {"legal": ["legal/a.txt"]}}
+    text = build_handover(build_status(record), record)
+    import re
+    assert "\n## Signed off by counsel" not in text and "\n\n## Signed" not in text
+    for active in (r"(?<!\\)\]\(", r"(?<!\\)!\[", r"(?<!\\)<img", r"(?<!\\)`"):  # only escaped forms may appear
+        assert not re.search(active, text), active

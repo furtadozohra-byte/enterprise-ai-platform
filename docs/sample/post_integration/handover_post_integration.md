@@ -1,4 +1,4 @@
-# Workstream handover notes: Kestrel Bay Analytics (fictional)
+# Workstream handover notes: Kestrel Bay Analytics \(fictional\)
 
 Run date 2027-10-01. Phase: Post-integration. Sample findings written for the sample, not a live model run. Nothing here is final until a person signs off the run. Owners are proposed role titles; stages and integration actions are the agents' proposals.
 
@@ -7,7 +7,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 ## Legal: RED
 
 - **Proposed owner:** General Counsel
-- **What the agent read:** legal/ai_model_terms.txt; legal/customer_agreement_brightwell.txt; legal/ip_assignment_founders.txt
+- **What the agent read:** legal/ai\_model\_terms.txt; legal/customer\_agreement\_brightwell.txt; legal/ip\_assignment\_founders.txt
 - **What the agent was asked to check:** change of control clauses and termination rights; who owns the intellectual property; exclusivity and other restrictions on the business; automatic renewals and notice periods; AI supplier terms: who owns models and outputs, and what the supplier may do with the company's data
 - **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
 
@@ -27,7 +27,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 ## Finance: RED
 
 - **Proposed owner:** CFO
-- **What the agent read:** finance/investor_presentation_notes.txt; finance/loan_facility.txt; finance/management_accounts_fy2026.txt
+- **What the agent read:** finance/investor\_presentation\_notes.txt; finance/loan\_facility.txt; finance/management\_accounts\_fy2026.txt
 - **What the agent was asked to check:** how much revenue depends on a few customers; debt that must be repaid on a sale; one-off items added back to profit; deferred revenue; revenue growth; AI costs, and claims about AI made to investors that the figures do not support
 - **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
 
@@ -52,7 +52,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 ## Commercial: AMBER
 
 - **Proposed owner:** Chief Commercial Officer
-- **What the agent read:** commercial/customer_contracts_summary.txt; commercial/supplier_terms.txt
+- **What the agent read:** commercial/customer\_contracts\_summary.txt; commercial/supplier\_terms.txt
 - **What the agent was asked to check:** customer renewals and losses; service credits and fee reductions; dependence on single suppliers and their terms; what customers are promised about AI features
 - **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
 
@@ -71,7 +71,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 ## Tax: GREEN
 
 - **Proposed owner:** Head of Tax
-- **What the agent read:** tax/hmrc_correspondence.txt; tax/tax_computations_summary.txt
+- **What the agent read:** tax/hmrc\_correspondence.txt; tax/tax\_computations\_summary.txt
 - **What the agent was asked to check:** filing record and open enquiries; tax reliefs claimed and how well they are supported; tax that could fall due on or after the sale; AI development costs included in R&D relief claims
 - **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
 
@@ -88,7 +88,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 ## Compliance & privacy: AMBER
 
 - **Proposed owner:** Chief Compliance Officer
-- **What the agent read:** compliance/anti_bribery_policy.txt; compliance/data_protection_register.txt
+- **What the agent read:** compliance/anti\_bribery\_policy.txt; compliance/data\_protection\_register.txt
 - **What the agent was asked to check:** data protection: transfers, assessments, records; anti-bribery and sanctions; AI systems: the rules that apply to them (such as the EU AI Act), impact assessments, and whether people are told they are dealing with AI
 - **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
 
@@ -116,7 +116,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 - HR-1 (score 6, MEDIUM, before signing, Overdue): Key engineers have no restrictive covenants. Proposed integration action: Agree retention terms with the four engineers before Day 1.
 - HR-3 (score 2, MEDIUM, first 100 days, Overdue): An AI tool rejects some job applicants before a person sees them. Proposed integration action: Have a person review every rejection from Day 1.
 - HR-2 (score 2, LOW, before completion, Overdue): Retention bonuses fall due on the sale. Proposed integration action: Pay through the buyer's payroll in the first month.
-- HR-4 (score 1, LOW, first 100 days, Overdue): HR finding that may involve personal data (detail with the HR reviewer). Proposed integration action: Ask the HR reviewer.
+- HR-4 (score 1, LOW, first 100 days, Overdue): HR finding that may involve personal data \(detail with the HR reviewer\). Proposed integration action: Ask the HR reviewer.
 
 **In good shape**
 
@@ -127,7 +127,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 ## Technology: RED
 
 - **Proposed owner:** CTO
-- **What the agent read:** it/encryption_summary.txt; it/security_review_2026.txt; it/systems_inventory.txt
+- **What the agent read:** it/encryption\_summary.txt; it/security\_review\_2026.txt; it/systems\_inventory.txt
 - **What the agent was asked to check:** open security weaknesses; systems no longer supported by their vendor; AI tools and third-party models in use, and who checks their output; encryption and quantum readiness: where encryption is used, whether there is an inventory of it, older algorithms that would need replacing, and whether there is a plan to move to post-quantum cryptography
 - **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
 
@@ -146,21 +146,21 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 ## Readiness for change (change agent)
 
-- **What the agent read:** change/integration_planning_note.txt; change/staff_pulse_survey.txt
+- **What the agent read:** change/integration\_planning\_note.txt; change/staff\_pulse\_survey.txt
 - Five readiness questions, this project's own method built on research by Armenakis and colleagues (1993) and Holt and colleagues (2007). A rating appears only with a quote from the change area; otherwise it is not yet known. A person checks each rating against its quote.
 
 - **Need** (Do people see why change is needed?): not yet known. Nothing in the change area speaks to this yet.
 - **Fit** (Is it the right change for the business?): not yet known. Nothing in the change area speaks to this yet.
-- **Capability** (Can people do it: skills, training, time?): weak. No training plan for the buyer's systems exists yet. Source: change/integration_planning_note.txt: "No training plan for the buyer's systems has been prepared."
+- **Capability** (Can people do it: skills, training, time?): weak. No training plan for the buyer's systems exists yet. Source: change/integration\_planning\_note.txt: "No training plan for the buyer's systems has been prepared."
 - **Leadership** (Are leaders visibly behind it?): not yet known. Nothing in the change area speaks to this yet.
-- **Personal value** (What is in it for each person?): weak. Job security is the main worry, so few yet see anything in it for them. Source: change/staff_pulse_survey.txt: "The most common concern raised was job security after a sale."
+- **Personal value** (What is in it for each person?): weak. Job security is the main worry, so few yet see anything in it for them. Source: change/staff\_pulse\_survey.txt: "The most common concern raised was job security after a sale."
 
 **Milestones**
 
-- Signing: 15 January 2027, 6 open item(s). Source: change/integration_planning_note.txt: "The target signing date is 15 January 2027."
-- Completion: 31 March 2027, 7 open item(s). Source: change/integration_planning_note.txt: "The target completion date is 31 March 2027, which will also be Day 1."
-- Day 1: 31 March 2027, 4 open item(s). Source: change/integration_planning_note.txt: "The target completion date is 31 March 2027, which will also be Day 1."
-- Day 100: 8 July 2027, 6 open item(s). Source: change/integration_planning_note.txt: "The integration plan sets a review on 8 July 2027, Day 100."
+- Signing: 15 January 2027, 6 open item(s). Source: change/integration\_planning\_note.txt: "The target signing date is 15 January 2027."
+- Completion: 31 March 2027, 7 open item(s). Source: change/integration\_planning\_note.txt: "The target completion date is 31 March 2027, which will also be Day 1."
+- Day 1: 31 March 2027, 4 open item(s). Source: change/integration\_planning\_note.txt: "The target completion date is 31 March 2027, which will also be Day 1."
+- Day 100: 8 July 2027, 6 open item(s). Source: change/integration\_planning\_note.txt: "The integration plan sets a review on 8 July 2027, Day 100."
 
 **For the reviewer:** 0 rejected item(s), 0 flag(s) from the change agent.
 
@@ -170,55 +170,55 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 - LEGAL-1 to Finance: held for the gatekeeper. Decided by: protocol. Why: deal-critical, so counsel decides.
 - LEGAL-1 to Commercial: held for the gatekeeper. Decided by: protocol. Why: deal-critical, so counsel decides.
-- LEGAL-4 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- LEGAL-4 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- FINANCE-2 to Legal: sent. Decided by: Buyer's competition counsel. Why: approved by Buyer's competition counsel (deal-critical, so counsel decides).
-- FINANCE-2 to Commercial: sent. Decided by: Buyer's competition counsel. Why: approved by Buyer's competition counsel (deal-critical, so counsel decides).
+- LEGAL-4 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- LEGAL-4 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- FINANCE-2 to Legal: sent. Decided by: Buyer's competition counsel. Why: approved by Buyer's competition counsel \(deal-critical, so counsel decides\).
+- FINANCE-2 to Commercial: sent. Decided by: Buyer's competition counsel. Why: approved by Buyer's competition counsel \(deal-critical, so counsel decides\).
 - FINANCE-4 to Commercial: held for the gatekeeper. Decided by: protocol. Why: the protocol does not send competitively sensitive findings to commercial.
-- COMMERCIAL-3 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- COMMERCIAL-4 to Legal: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- TAX-2 to Finance: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- COMPLIANCE-1 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- COMPLIANCE-1 to Legal: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- COMPLIANCE-2 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- HR-2 to Finance: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- HR-3 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- TECH-4 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
-- TECH-4 to Commercial: sent. Decided by: protocol. Why: named by the agent that raised it (general: allowed).
+- COMMERCIAL-3 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- COMMERCIAL-4 to Legal: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- TAX-2 to Finance: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- COMPLIANCE-1 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- COMPLIANCE-1 to Legal: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- COMPLIANCE-2 to Technology: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- HR-2 to Finance: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- HR-3 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- TECH-4 to Compliance & privacy: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
+- TECH-4 to Commercial: sent. Decided by: protocol. Why: named by the agent that raised it \(general: allowed\).
 
 ## AI in the company: what the law may require (code, from a fixed rulebook)
 
 - Each rule is fixed, cites its source and is triggered only by the words of the finding's quote. Conditions are for a person to confirm. It covers only the AI the agents found. Not legal advice.
-- Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact assessments, and New York City's law on hiring tools, for the uses listed. Any provider or deployer of AI in the EU must also take measures to support its staff's AI literacy (EU AI Act Article 4, as amended in 2026). Other places and other laws: a person checks.
+- Covers the EU AI Act, EU and UK GDPR rules on automated decisions and impact assessments, and New York City's law on hiring tools, for the uses listed. Any provider or deployer of AI in the EU must also take measures to support its staff's AI literacy \(EU AI Act Article 4, as amended in 2026\). Other places and other laws: a person checks.
 
-- **HR-3 An AI tool rejects some job applicants before a person sees them.** Source: hr/[held back]: "An AI tool screens job applications and rejects some before a person sees them, since early 2026."
-  - High-risk: AI intended for the recruitment or selection of people, including placing targeted job adverts, analysing and filtering job applications and evaluating candidates. As a deployer, the company must give it human oversight and tell workers' representatives, affected workers and the people it decides about that it is used. EU AI Act, Annex III point 4(a); Article 26(2), (7) and (11); dates in Articles 111(2) and 113, from 2 December 2027. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; unless the Article 6(3) exception applies (no significant risk of harm); it never applies where the system profiles people; a person confirms; for a system placed on the market or put into service before 2 December 2027, only if its design changes significantly from then (Article 111(2)); if the company built the system and supplies or uses it under its own name, it is also the provider, with heavier duties (Article 16). https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3
-  - UK: a significant decision about a person, based on personal data and taken solely by automated means, needs safeguards: information about the decision, a way to make representations, human intervention on request, and a way to contest it. Stricter where special category data (such as health) is used. UK GDPR, Articles 22A to 22C (Data (Use and Access) Act 2025, section 80), from 5 February 2026. Condition: only if the decision is based on personal data, has a legal or similarly significant effect on the person, and has no meaningful human involvement; a person confirms. https://www.legislation.gov.uk/ukpga/2025/18/section/80
-  - EU: people have the right not to be subject to a decision based solely on automated processing, including profiling, that has legal or similarly significant effects on them, unless it is necessary for a contract with them, authorised by law, or based on their explicit consent. Where it rests on a contract or consent, safeguards apply, at least the right to human intervention, to express their point of view and to contest the decision. Special category data may be used only in narrow cases. EU GDPR, Articles 3 and 22, from 25 May 2018. Condition: only if the EU GDPR applies: the company is established in the EU, or offers goods or services to, or monitors, people in the EU (Article 3); and only for significant decisions taken solely by automated means; a person confirms. https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679
-  - A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35. EU GDPR and UK GDPR, Article 35 (ICO guidance on DPIAs, under review after the Data (Use and Access) Act 2025), from 25 May 2018. Condition: only where the processing is likely to result in a high risk to people; a person confirms. https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/
-  - New York City: an automated employment decision tool used to screen candidates for hiring, or employees for promotion, needs a bias audit by an independent auditor within one year before use, a public summary of the results, and notice to candidates and employees at least 10 business days before it is used. New York City Local Law 144 of 2021 (Department of Consumer and Worker Protection; DLA Piper, January 2026), from 5 July 2023 (enforcement). Condition: only for candidates or employees in New York City, and only where the tool substantially assists or replaces discretionary decisions; a person confirms. https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page
+- **HR-3 An AI tool rejects some job applicants before a person sees them.** Source: hr/\[held back\]: "An AI tool screens job applications and rejects some before a person sees them, since early 2026."
+  - High-risk: AI intended for the recruitment or selection of people, including placing targeted job adverts, analysing and filtering job applications and evaluating candidates. As a deployer, the company must give it human oversight and tell workers' representatives, affected workers and the people it decides about that it is used. EU AI Act, Annex III point 4\(a\); Article 26\(2\), \(7\) and \(11\); dates in Articles 111\(2\) and 113, from 2 December 2027. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU \(EU AI Act, Article 2\(1\)\); a person confirms; unless the Article 6\(3\) exception applies \(no significant risk of harm\); it never applies where the system profiles people; a person confirms; for a system placed on the market or put into service before 2 December 2027, only if its design changes significantly from then \(Article 111\(2\)\); if the company built the system and supplies or uses it under its own name, it is also the provider, with heavier duties \(Article 16\). https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3
+  - UK: a significant decision about a person, based on personal data and taken solely by automated means, needs safeguards: information about the decision, a way to make representations, human intervention on request, and a way to contest it. Stricter where special category data \(such as health\) is used. UK GDPR, Articles 22A to 22C \(Data \(Use and Access\) Act 2025, section 80\), from 5 February 2026. Condition: only if the decision is based on personal data, has a legal or similarly significant effect on the person, and has no meaningful human involvement; a person confirms. https://www.legislation.gov.uk/ukpga/2025/18/section/80
+  - EU: people have the right not to be subject to a decision based solely on automated processing, including profiling, that has legal or similarly significant effects on them, unless it is necessary for a contract with them, authorised by law, or based on their explicit consent. Where it rests on a contract or consent, safeguards apply, at least the right to human intervention, to express their point of view and to contest the decision. Special category data may be used only in narrow cases. EU GDPR, Articles 3 and 22, from 25 May 2018. Condition: only if the EU GDPR applies: the company is established in the EU, or offers goods or services to, or monitors, people in the EU \(Article 3\); and only for significant decisions taken solely by automated means; a person confirms. https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679
+  - A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35. EU GDPR and UK GDPR, Article 35 \(ICO guidance on DPIAs, under review after the Data \(Use and Access\) Act 2025\), from 25 May 2018. Condition: only where the processing is likely to result in a high risk to people; a person confirms. https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/
+  - New York City: an automated employment decision tool used to screen candidates for hiring, or employees for promotion, needs a bias audit by an independent auditor within one year before use, a public summary of the results, and notice to candidates and employees at least 10 business days before it is used. New York City Local Law 144 of 2021 \(Department of Consumer and Worker Protection; DLA Piper, January 2026\), from 5 July 2023 \(enforcement\). Condition: only for candidates or employees in New York City, and only where the tool substantially assists or replaces discretionary decisions; a person confirms. https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page
   - Impact assessment (Article 27): Not required on the quoted words: Article 27 reaches public bodies, companies providing public services, and credit or insurance uses. A person confirms the company provides no public service.
-- **COMPLIANCE-2 No data protection impact assessment for the chatbot.** Source: compliance/data_protection_register.txt: "No data protection impact assessment has been recorded for the support chatbot."
-  - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50(1); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
-  - A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35. EU GDPR and UK GDPR, Article 35 (ICO guidance on DPIAs, under review after the Data (Use and Access) Act 2025), from 25 May 2018. Condition: only where the processing is likely to result in a high risk to people; a person confirms. https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/
-- **COMPLIANCE-3 Customers are told when they are talking to the chatbot.** Source: compliance/data_protection_register.txt: "The support chatbot tells customers they are talking to an automated assistant."
-  - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50(1); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
-- **TECH-4 Chatbot replies reach customers with no human review.** Source: it/systems_inventory.txt: "The support chatbot answers customers directly, with no human review of its replies."
-  - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50(1); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU (EU AI Act, Article 2(1)); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
-- **COMMERCIAL-4 Contracts promise 90% forecast accuracy from the AI engine.** Source: commercial/customer_contracts_summary.txt: "Customer contracts describe the forecasting engine as AI-powered and promise forecast accuracy of at least 90%."
+- **COMPLIANCE-2 No data protection impact assessment for the chatbot.** Source: compliance/data\_protection\_register.txt: "No data protection impact assessment has been recorded for the support chatbot."
+  - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50\(1\); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU \(EU AI Act, Article 2\(1\)\); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
+  - A data protection impact assessment is required before processing likely to result in a high risk to people's rights and freedoms, in particular a systematic and extensive evaluation of people based on automated processing, including profiling, that leads to decisions with legal or similarly significant effects. The EU GDPR and the UK GDPR both set this duty in Article 35. EU GDPR and UK GDPR, Article 35 \(ICO guidance on DPIAs, under review after the Data \(Use and Access\) Act 2025\), from 25 May 2018. Condition: only where the processing is likely to result in a high risk to people; a person confirms. https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/
+- **COMPLIANCE-3 Customers are told when they are talking to the chatbot.** Source: compliance/data\_protection\_register.txt: "The support chatbot tells customers they are talking to an automated assistant."
+  - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50\(1\); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU \(EU AI Act, Article 2\(1\)\); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
+- **TECH-4 Chatbot replies reach customers with no human review.** Source: it/systems\_inventory.txt: "The support chatbot answers customers directly, with no human review of its replies."
+  - Transparency: an AI system meant to talk directly to people must tell them they are dealing with AI, unless that is obvious. The duty is on the system's provider: whoever develops it, or has it developed, and supplies or uses it under its own name. EU AI Act, Article 50\(1\); general date of application in Article 113, from 2 August 2026. Condition: only if the AI is placed on the EU market or put into service in the EU, the company is established in the EU, or the AI's output is used in the EU \(EU AI Act, Article 2\(1\)\); a person confirms; the company carries the duty only as the system's provider. https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
+- **COMMERCIAL-4 Contracts promise 90% forecast accuracy from the AI engine.** Source: commercial/customer\_contracts\_summary.txt: "Customer contracts describe the forecasting engine as AI-powered and promise forecast accuracy of at least 90%."
   - No rule in the register matched: a person checks.
-- **FINANCE-5 AI and cloud spend more than doubled.** Source: finance/investor_presentation_notes.txt: "Spend on AI models and cloud computing was £310,000 in the year to 31 March 2026"
+- **FINANCE-5 AI and cloud spend more than doubled.** Source: finance/investor\_presentation\_notes.txt: "Spend on AI models and cloud computing was £310,000 in the year to 31 March 2026"
   - No rule in the register matched: a person checks.
 
 ## Value tracking (value agent)
 
-- **What the agent read:** value/deal_value_case.txt; value/integration_status_report.txt
+- **What the agent read:** value/deal\_value\_case.txt; value/integration\_status\_report.txt
 - Each benefit, target and due date is quoted from the deal value case. A status appears only where an integration status report quotes it; otherwise it is not yet reported. Where two reports disagree, both are shown and a person decides.
 - **Money, in plain English:** The deal promised £1.6m a year. So far it has delivered £770,000 a year. Behind plan: Cross-selling to grocery clients. Only sums quoted from the documents are added up.
 
-- **Cross-selling to grocery clients**: Sell the forecasting engine to 10 of the buyer's grocery clients, worth £1,200,000 a year in new revenue, due 31 December 2027. Status: behind. Three clients have signed against a plan of six by this date. Target source: value/deal_value_case.txt: "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027, worth £1,200,000 a year in new revenue" Status source: value/integration_status_report.txt: "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date, worth £360,000 a year"
-- **Cloud hosting saving**: Save £400,000 a year by moving cloud hosting onto the buyer's contract, due 30 September 2027. Status: achieved. The move is complete and the saving is above target. Target source: value/deal_value_case.txt: "save £400,000 a year by moving cloud hosting onto the buyer's contract by 30 September 2027" Status source: value/integration_status_report.txt: "the move onto the buyer's contract is complete, and the annual saving is confirmed at £410,000"
-- **Customer retention**: Keep at least 21 of the 23 customer contracts in place, due 31 March 2028. Status: on track. 22 of 23 contracts remain, above the minimum of 21. Target source: value/deal_value_case.txt: "keep at least 21 of the 23 customer contracts in place until 31 March 2028" Status source: value/integration_status_report.txt: "22 of the 23 customer contracts remain in place."
+- **Cross-selling to grocery clients**: Sell the forecasting engine to 10 of the buyer's grocery clients, worth £1,200,000 a year in new revenue, due 31 December 2027. Status: behind. Three clients have signed against a plan of six by this date. Target source: value/deal\_value\_case.txt: "sell the forecasting engine to 10 of the buyer's grocery clients by 31 December 2027, worth £1,200,000 a year in new revenue" Status source: value/integration\_status\_report.txt: "3 of the buyer's grocery clients have signed for the forecasting engine so far, against a plan of 6 by this date, worth £360,000 a year"
+- **Cloud hosting saving**: Save £400,000 a year by moving cloud hosting onto the buyer's contract, due 30 September 2027. Status: achieved. The move is complete and the saving is above target. Target source: value/deal\_value\_case.txt: "save £400,000 a year by moving cloud hosting onto the buyer's contract by 30 September 2027" Status source: value/integration\_status\_report.txt: "the move onto the buyer's contract is complete, and the annual saving is confirmed at £410,000"
+- **Customer retention**: Keep at least 21 of the 23 customer contracts in place, due 31 March 2028. Status: on track. 22 of 23 contracts remain, above the minimum of 21. Target source: value/deal\_value\_case.txt: "keep at least 21 of the 23 customer contracts in place until 31 March 2028" Status source: value/integration\_status\_report.txt: "22 of the 23 customer contracts remain in place."
 
 **Handover to business as usual: what each proposed owner takes on**
 

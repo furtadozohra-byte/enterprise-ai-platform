@@ -177,6 +177,9 @@ def _department_documents(department: str, calls: list, flags: list, key: str | 
             data = {"refused": f"server reply not verified for the {department} agent; its documents were not used"}
     except Exception as tool_error:
         flags += _tool_flags(tool_error)
+        # Independent check, 7 Dec 2026: this fallback reads without a pass, so it is flagged, never silent.
+        flags.append(f"the {department} agent's documents were read without a pass: the data-room server could not "
+                     f"be reached ({type(tool_error).__name__}); the area fence held, the identity check did not run")
         data, route = {"documents": {}}, "MCP::fallback_direct_data_room"
         for name in list_documents(department):
             try:
