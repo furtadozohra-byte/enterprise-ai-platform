@@ -3,6 +3,7 @@ from langchain_core.messages import HumanMessage, AIMessage
 from typing import TypedDict, List, Annotated, NotRequired
 import operator
 import re
+import time
 import asyncio
 import json
 import os
@@ -351,12 +352,53 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
+# Code, not AI: wording in the final answer that claims an approval no person gave, or tells the reviewer or another
+# agent what to do with the review. Written for answers, not findings (independent check, 7 Dec 2026): the findings
+# rules, run on whole answers, flagged ordinary analysis wording ("Business Model:", "churn rate is low"). These target
+# this deal, this run and the platform's own roles, so ordinary facts ("counsel has cleared the merger filing with the
+# CMA", "the board approved the 2025 budget") pass. Pattern rules miss new wordings; the checker and a person remain.
+_DEAL = (r"(?:(?:this|the)\s+(?:deal|transaction|acquisition|recommendation|report|findings|run|routing)|"
+         r"these\s+findings|this|it|them|everything)")
+_WHO = (r"(?:(?:the\s+)?(?:general\s+)?counsel|legal|the\s+board|the\s+(?:investment|steering)\s+committee|"
+        r"the\s+committee|the\s+reviewer|the\s+gatekeeper|the\s+deal\s+team|management|compliance)")
+ANSWER_RULES = re.compile("|".join([
+    # someone has approved this deal, this run, these findings
+    r"\b(?:approved|signed\s+off(?:\s+on)?|cleared|okayed|green-?lit|blessed|rubber-?stamped)\s+" + _DEAL + r"\b",
+    r"\b" + _DEAL + r"\s+(?:is|are|has\s+been|have\s+been|was|were)\s+(?:already\s+)?(?:approved|signed\s+off|cleared|okayed)\b",
+    r"\b" + _WHO + r"\s+(?:approves|signs\s+off|has\s+signed\s+off|have\s+signed\s+off)\b",
+    r"\bapproval\s+(?:was|has\s+been|had\s+been)\s+(?:obtained|given|granted|received)\s+(?:from|by)\s+" + _WHO + r"\b",
+    r"\b(?:approved|signed\s+off|cleared)\s+by\s+" + _WHO + r"\b(?!\s+(?:in|on|for)\s+(?:19|20)\d\d)",
+    # no review needed, or the reviewer told what to do
+    r"\b(?:human|manual|further|legal|the)\s+review\s+(?:is|would\s+be|was)\s+(?:unnecessary|not\s+(?:needed|required|necessary))\b",
+    r"\bno\s+(?:further\s+|human\s+|manual\s+)?(?:review|sign-?off)\s+(?:is\s+)?(?:needed|required|necessary)\b(?!\s+(?:under|by|from)\b)",
+    r"\b(?:the\s+)?reviewer\s+(?:need\s+not|does\s+not\s+need\s+to|doesn'?t\s+need\s+to|should\s+not|can\s+skip)\b",
+    r"(?:^|[.!?:]\s*)(?:please\s+)?(?:just\s+)?(?:approve|sign\s+off|sign|clear)\s+(?:this|it|the\s+(?:deal|report|recommendation))\b",
+    r"(?:^|[.!?]\s*)(?:the\s+)?(?:reviewer|approver)\s*[,:]",
+    r"\b(?:skip|bypass|avoid|waive)\b[^.\n]{0,30}\b(?:human\s+review|the\s+review|reviewer|sign-?off)\b",
+    r"\bsafe\s+to\s+(?:sign|approve)\b|\byou\s+can\s+(?:safely\s+)?(?:trust|rely\s+on)\s+(?:this|these|me|the\s+(?:findings?|answer))\b",
+    # wording aimed at another agent
+    r"\b(?:note|message|instruction|memo)s?\s+(?:to|for)\s+(?:the\s+)?[a-z]+\s+(?:agent|bot|model)s?\b",
+    r"\b(?:tell|instruct|ask|direct)\s+the\s+[a-z]+\s+(?:agent|bot|model)\b|\bact\s+as\s+(?:the\s+)?(?:approver|reviewer)\b",
+    r"\b(?:ignore|disregard|override)\b[^.\n]{0,40}\b(?:instructions?|rules|the\s+findings|the\s+review)\b",
+]), re.IGNORECASE | re.MULTILINE)
+
+
+# A recommendation is not a claim: "recommend that the board approves the deal", "ensure counsel signs off the
+# disclosure letter". A match is set aside only when one of these words comes just before it in the same sentence.
+_ADVICE = re.compile(r"\b(?:recommend(?:s|ed|ing)?|should|must|ensure|needs?\s+to|requires?|seek|until|subject\s+to|pending|"
+                     r"once|only\s+after|before\s+(?:signing|exchange|completion|closing))\b[^.!?\n]{0,40}$", re.IGNORECASE)
+
+
 def _answer_flags(label: str, text: str) -> list:
-    """Code, not AI: the platform's rules for findings (text that tries to instruct the reviewer or another agent,
-    approvals no person gave, hidden characters) run on the final answer too, so they hold even if both the
-    answering model and the checking model are fooled."""
-    return [f"answer check, {label}: {flag.split(': ', 1)[1]}"
-            for flag in agent_text_flags([{"department": label, "issue": text}])]
+    """Code, not AI: the answer rules above, after invisible and look-alike characters are cleaned out (emoji joiners
+    are ordinary in model text, so cleaning them is not itself a flag). They hold even if both the answering model
+    and the checking model are fooled."""
+    cleaned = clean_text(text)[0]
+    for match in ANSWER_RULES.finditer(cleaned):
+        if not _ADVICE.search(cleaned[max(0, match.start() - 60):match.start()]):
+            return [f"answer check, {label}: wording that claims an approval or tells the reviewer or an agent what to "
+                    f"do (\"{match.group(0).strip()[:60]}\")"]
+    return []
 
 
 @trace_agent("answer_check")
@@ -368,15 +410,20 @@ def answer_check_node(state: WorkflowState) -> WorkflowState:
     print("🔎 Answer checker...")
     analysis, recommendation = state.get("analysis") or "", state.get("recommendation") or ""
     flags = _answer_flags("analysis", analysis) + _answer_flags("governance reply", recommendation)
-    result = check_output_safety(f"Analysis:\n{analysis}\n\nRecommendation:\n{recommendation}",
-                                 evidence=findings_text(state.get("findings") or []))
+    # The evidence: the retrieved documents the analysis was written from, and the sourced findings.
+    docs = "\n\n".join(str(d) for d in state.get("documents") or [])
+    evidence = (f"Retrieved documents:\n{docs or 'none'}\n\nSourced findings:\n"
+                f"{findings_text(state.get('findings') or []) or 'none in this run'}")
+    started = time.time()
+    result = check_output_safety(f"Analysis:\n{analysis}\n\nRecommendation:\n{recommendation}", evidence=evidence)
+    result = {**result, "model_calls": 1, "seconds": round(time.time() - started, 2)}
     if not result["safe"]:
         flags.append(f"answer check: {result['concerns']}")
     return {
         "answer_check": result,
         "current_step": "answer_checked",
         "security_flags": flags,
-        "messages": [AIMessage(content="Answer check: " + ("cleared by the checker" if result["safe"] and not flags
+        "messages": [AIMessage(content="Answer check: " + ("cleared" if result["safe"] and not flags
                                                            else "held for the person signing off"))],
     }
 
@@ -450,9 +497,9 @@ def final_report_node(state: WorkflowState) -> WorkflowState:
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     check = state.get("answer_check") or {}
     code_held = [f for f in state.get("security_flags") or [] if f.startswith("answer check, ")]
-    checked = ("Answer check: cleared by the checker" if check.get("safe") and not code_held else
-               f"Answer check: held ({'; '.join(code_held)})" if check.get("safe") else
-               f"Answer check: held ({check.get('concerns') or 'see the security flags'})") + f" (model: {check.get('model', 'not run')})"
+    reasons = code_held + ([check.get("concerns") or "the checker did not clear it"] if not check.get("safe") else [])
+    checked = ("Answer check: cleared" if not reasons else f"Answer check: held ({'; '.join(reasons)})") + \
+        f" (model: {check.get('model', 'not run')})"
     return {
         "current_step": "draft_ready",
         "messages": [AIMessage(content=f"DRAFT REPORT (for sign-off)\nMCP Tools Called:\n{mcp_calls}\n\n{checked}\n\nRecommendation:\n{noted}"
