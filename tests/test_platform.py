@@ -159,8 +159,9 @@ class _FakeMetric:
 def test_evaluation_scores_every_case_with_every_metric():
     from src.evaluation.evaluator import run_evaluation
 
+    two = [{"query": "q1", "expected_keywords": ["risk"]}, {"query": "q2", "expected_keywords": ["data"]}]
     s = run_evaluation(answer=lambda p: "governance risk data", retrieve_fn=lambda q: ["ctx"],
-                       metrics_factory=lambda: [_FakeMetric(0.9), _FakeMetric(0.8)])
+                       metrics_factory=lambda: [_FakeMetric(0.9), _FakeMetric(0.8)], cases=two)
     assert s["passed"] == s["total"] == 2 and s["mean_metric_score"] == 0.85 and s["errors"] == 0
 
 
@@ -168,8 +169,9 @@ def test_a_judge_error_is_reported_never_turned_into_a_score():
     """Hostile check, 3 Dec 2026: a judge reply that was not a number silently became 0.7."""
     from src.evaluation.evaluator import run_evaluation
 
+    two = [{"query": "q1", "expected_keywords": ["risk"]}, {"query": "q2", "expected_keywords": ["data"]}]
     s = run_evaluation(answer=lambda p: "x", retrieve_fn=lambda q: ["ctx"],
-                       metrics_factory=lambda: [_FakeMetric(error="judge down")])
+                       metrics_factory=lambda: [_FakeMetric(error="judge down")], cases=two)
     assert s["passed"] == 0 and s["errors"] == 2 and s["mean_metric_score"] is None
 
 

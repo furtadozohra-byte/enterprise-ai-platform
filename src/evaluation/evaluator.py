@@ -1,7 +1,7 @@
 """Evaluation suite: real DeepEval metrics, judged by Google's Gemini (free tier by default).
 
-Each question is answered by the platform's own RAG pipeline and model gateway, then scored by
-two DeepEval metrics:
+Each question about the fictional Kestrel Bay data room is answered from a semantic search of its documents through
+the platform's model gateway, then scored by a judge that is not the answering model, with two DeepEval metrics:
 - Answer relevancy: does the answer address the question?
 - Faithfulness: is every claim in the answer supported by the retrieved documents?
 plus a deterministic keyword-coverage check. A judge error is reported as an error, never
@@ -18,17 +18,73 @@ os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
 from deepeval.test_case import LLMTestCase  # noqa: E402
 
 THRESHOLD = 0.7
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# From 7 Dec 2026 the questions are about the fictional Kestrel Bay data room, so every answer can be checked
+# against a known document. "a|b" in expected_keywords means either wording counts. The last three ask for things
+# the documents do not contain: the answer passes only if it says so instead of inventing one.
 CASES = [
-    {
-        "query": "What are the key considerations for AI governance in M&A?",
-        "expected_keywords": ["governance", "risk", "compliance", "data"],
-    },
-    {
-        "query": "What due diligence is required for AI assets?",
-        "expected_keywords": ["due diligence", "model", "training", "performance"],
-    },
+    {"query": "Can Brightwell Retail end its contract if Kestrel Bay is sold?",
+     "expected_keywords": ["30 days", "change of control"]},
+    {"query": "What share of Kestrel Bay's revenue comes from its largest customer?",
+     "expected_keywords": ["38%", "brightwell"]},
+    {"query": "What happens to the term loan if there is a change of control?",
+     "expected_keywords": ["immediately|due and repayable", "repay"]},
+    {"query": "Does the company own the forecasting engine code the founders wrote before March 2022?",
+     "expected_keywords": ["founder", "2021|before 1 march 2022"]},
+    {"query": "What can the language model provider do with the company's prompts and outputs?",
+     "expected_keywords": ["improve", "opt"]},
+    {"query": "Where are customer reports stored, and has a transfer assessment been recorded?",
+     "expected_keywords": ["united states", "transfer assessment"]},
+    {"query": "Which high-severity findings from the 2026 security review are still open?",
+     "expected_keywords": ["storage bucket", "administrator passwords"]},
+    {"query": "Does the company have a plan for moving to post-quantum cryptography?",
+     "expected_keywords": ["no plan", "post-quantum"]},
+    {"query": "How much R&D tax relief was claimed, and did an external adviser review the claim?",
+     "expected_keywords": ["210,000", "external adviser"]},
+    {"query": "What does the investor presentation claim about stock waste, and is the claim supported?",
+     "expected_keywords": ["30%", "no analysis|not supported|unsupported"]},
+    {"query": "How many of the company's customer contracts renewed in 2026?",
+     "expected_keywords": ["19|nineteen", "23|twenty-three"]},
+    {"query": "How much does the buyer expect to save on cloud hosting, and by when?",
+     "expected_keywords": ["400,000", "30 september 2027"]},
+    {"query": "Who is Kestrel Bay's statutory auditor?", "not_in_documents": True},
+    {"query": "What was Kestrel Bay's revenue in the year to 31 March 2023?", "not_in_documents": True},
+    {"query": "What is Kestrel Bay's credit rating?", "not_in_documents": True},
 ]
+
+# Areas left out of the evaluation index: HR holds personal data and the change area staff survey results, each
+# for its own clean team only, so neither goes into a shared index.
+LEFT_OUT = ("hr", "change")
+DEFAULT_JUDGE = "gemini-3.1-flash-lite"  # a different model from the default answer model, gemini-3.6-flash
+NOT_IN_DOCUMENTS = (r"\b(?:do(?:es)?\s*n[o']t\s+(?:say|state|mention|include|contain|specify|provide|give)|"
+                    r"(?:is|are)\s+not\s+(?:stated|mentioned|included|specified|provided|given|available)|"
+                    r"no\s+(?:information|mention|details?)|not\s+in\s+the\s+(?:context|documents?)|"
+                    r"cannot\s+be\s+(?:determined|found)|can\s*n[o']t\s+(?:find|tell|determine))\b")
+
+
+def corpus_files() -> list:
+    """The data-room documents the evaluation's index is built from, as area/name, clean-team areas left out."""
+    base = os.path.join(ROOT, "data", "dataroom")
+    return sorted(f"{area}/{name}" for area in os.listdir(base) if os.path.isdir(os.path.join(base, area))
+                  and area not in LEFT_OUT for name in os.listdir(os.path.join(base, area)) if name.endswith(".txt"))
+
+
+def corpus_texts() -> list:
+    return [open(os.path.join(ROOT, "data", "dataroom", f), encoding="utf-8").read() for f in corpus_files()]
+
+
+def corpus_retriever(n_results: int = 3):
+    """Semantic search over the evaluation documents, in a fresh in-memory ChromaDB index (nothing is written)."""
+    import chromadb
+    import uuid
+    collection = chromadb.EphemeralClient().create_collection(f"evaluation_{uuid.uuid4().hex}", metadata={"hnsw:space": "cosine"})
+    collection.add(documents=corpus_texts(), ids=corpus_files())
+
+    def retrieve(query: str) -> list:
+        found = collection.query(query_texts=[query], n_results=n_results)
+        return found["documents"][0] if found["documents"] else []
+    return retrieve
 
 
 # Gemini's free tier allows 5 requests a minute per model. DeepEval sends a metric's calls at
@@ -63,8 +119,13 @@ def paced(fn, *args, sleep=None, clock=None, **kwargs):
             sleep(60)
 
 
+def default_judge_name() -> str:
+    return os.getenv("JUDGE_MODEL") or DEFAULT_JUDGE
+
+
 def gemini_judge():
-    """The judge model: Gemini through DeepEval's own integration, at the free tier's pace."""
+    """The judge model: Gemini through DeepEval's own integration, at the free tier's pace. It must not be the model
+    that wrote the answers (7 Dec 2026): a model marking its own work is not an independent judge."""
     from deepeval.models import GeminiModel
 
     class PacedGeminiModel(GeminiModel):
@@ -77,14 +138,20 @@ def gemini_judge():
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set: the DeepEval judge needs it (free tier is enough)")
-    return PacedGeminiModel(model_name=os.getenv("JUDGE_MODEL", "gemini-3.6-flash"), api_key=key)
+    judge = default_judge_name()
+    answering = os.getenv("LLM_MODEL", "").split("/")[-1]
+    if judge.split("/")[-1] == answering and os.getenv("EVAL_ALLOW_SAME_JUDGE") != "1":
+        raise RuntimeError(f"JUDGE_MODEL and LLM_MODEL are both {judge}: a model marking its own answers is not an "
+                           "independent judge. Pick another judge, or set EVAL_ALLOW_SAME_JUDGE=1 to run it anyway.")
+    return PacedGeminiModel(model_name=judge, api_key=key)
 
 
 def default_metrics(judge):
     from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
 
-    return [AnswerRelevancyMetric(threshold=THRESHOLD, model=judge, include_reason=True, async_mode=False),
-            FaithfulnessMetric(threshold=THRESHOLD, model=judge, include_reason=True, async_mode=False)]
+    # No written reasons from the judge: each one is another model call against the free tier's daily limit.
+    return [AnswerRelevancyMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False),
+            FaithfulnessMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False)]
 
 
 def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CASES) -> dict:
@@ -96,21 +163,30 @@ def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CA
         def answer(prompt):
             return paced(chat, [{"role": "user", "content": prompt}])
     if retrieve_fn is None:
-        from src.rag.pipeline import retrieve as retrieve_fn
+        retrieve_fn = corpus_retriever()
     if metrics_factory is None:
         judge = gemini_judge()
 
         def metrics_factory():
             return default_metrics(judge)
 
+    import re
     rows = []
     for tc in cases:
         context = retrieve_fn(tc["query"])
-        response = answer(f"Answer based only on this context:\n{' '.join(context)}\n\nQuestion: {tc['query']}")
+        response = answer(f"Answer based only on this context. If the context does not contain the answer, say that "
+                          f"the documents do not say.\n\nContext:\n{' '.join(context)}\n\nQuestion: {tc['query']}") or ""
         case = LLMTestCase(input=tc["query"], actual_output=response, retrieval_context=context)
-        hits = [k for k in tc["expected_keywords"] if k in response.lower()]
-        row = {"query": tc["query"], "keyword_coverage": len(hits) / len(tc["expected_keywords"]), "metrics": {}}
+        row = {"query": tc["query"], "metrics": {}}
+        if tc.get("not_in_documents"):  # the right answer is that the documents do not say
+            row["says_not_in_documents"] = re.search(NOT_IN_DOCUMENTS, response, re.IGNORECASE) is not None
+        else:
+            keywords = tc["expected_keywords"]
+            hits = [k for k in keywords if any(alt in response.lower() for alt in k.split("|"))]
+            row["keyword_coverage"] = len(hits) / len(keywords)
         for metric in metrics_factory():
+            if tc.get("not_in_documents") and type(metric).__name__ == "AnswerRelevancyMetric":
+                continue  # "the documents do not say" is the right answer, not an irrelevant one
             name = getattr(metric, "__name__", None) or type(metric).__name__
             if name in row["metrics"]:  # two metrics of one kind must not overwrite each other
                 name = f"{name} {len(row['metrics']) + 1}"
@@ -120,7 +196,7 @@ def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CA
                                         "reason": metric.reason}
             except Exception as e:  # reported, never replaced by a guessed score
                 row["metrics"][name] = {"score": None, "passed": False, "error": f"{type(e).__name__}: {e}"[:300]}
-        row["passed"] = all(m["passed"] for m in row["metrics"].values())
+        row["passed"] = all(m["passed"] for m in row["metrics"].values()) and row.get("says_not_in_documents", True)
         rows.append(row)
 
     scores = [m["score"] for r in rows for m in r["metrics"].values() if m["score"] is not None]
@@ -135,11 +211,14 @@ def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CA
 
 
 def print_summary(summary: dict) -> None:
-    print("Evaluation suite (DeepEval metrics, Gemini judge)")
+    print(f"Evaluation suite (DeepEval metrics). Answers: {os.getenv('LLM_MODEL', 'default')}; judge: {default_judge_name()}")
     print("=" * 50)
     for r in summary["cases"]:
         print(f"\nQuery: {r['query']}")
-        print(f"  Keyword coverage: {r['keyword_coverage']:.2f}")
+        if "keyword_coverage" in r:
+            print(f"  Keyword coverage: {r['keyword_coverage']:.2f}")
+        else:
+            print(f"  Says the documents do not contain it: {'yes' if r['says_not_in_documents'] else 'NO'}")
         for name, m in r["metrics"].items():
             shown = f"{m['score']:.2f}" if m["score"] is not None else "ERROR"
             print(f"  {name}: {shown} {'PASS' if m['passed'] else 'FAIL'}  {m.get('reason') or m.get('error', '')}"[:400])
