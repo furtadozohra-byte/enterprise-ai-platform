@@ -174,7 +174,7 @@ def _matches(words: list, ocr: list) -> list:
     """For each machine word: (shown on the drawn page, OCR read something there with confidence).
 
     Each word OCR reads confirms only the machine word(s) that fit it best, so a hidden word stacked on its visible twin
-    is not confirmed by its twin. Words drawn twice in exactly the same place (as some files draw bold) both count."""
+    is not confirmed by its twin. A line drawn twice as bold is read once: the reader drops a letter drawn on top of itself first."""
     keys = [_key(w["text"]) for w in words]
     near = []
     for w in words:

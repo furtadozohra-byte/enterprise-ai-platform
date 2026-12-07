@@ -393,3 +393,13 @@ def test_hidden_words_stacked_on_their_visible_twins_in_another_order_are_caught
     assert out["text"].count("Kestrel") == 2 and out["text"].count("Brightwell") == 2  # the side letter line, then the row
     assert "Kestrel must pay Brightwell" in out["text"]
     assert any("Brightwell" in h["text"] and "Kestrel" in h["text"] for h in out["hidden"])
+
+
+def test_a_line_drawn_twice_as_bold_is_read_once_and_raises_nothing(tmp_path):
+    """Some PDF writers make bold by drawing a line twice, in the same place or a fraction of a point to the right."""
+    line = "Material contracts: the supplier may terminate on a change of control."
+    for shift in (0, 0.3):
+        content = f"BT /F1 11 Tf 60 700 Td ({line}) Tj ET\nBT /F1 11 Tf {60 + shift} 700 Td ({line}) Tj ET"
+        out = read_file(_write(tmp_path, f"bold{shift}.pdf", raw_pdf(content)))
+        assert out["hidden"] == [], (shift, out["hidden"])
+        assert line in out["text"], (shift, out["text"])

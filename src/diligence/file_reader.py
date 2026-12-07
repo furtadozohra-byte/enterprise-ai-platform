@@ -182,6 +182,19 @@ def _inside(box, x, y) -> bool:
     return box is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
+def _once(chars) -> list:
+    """Drop a letter drawn again on top of itself (within 1pt), as some PDF writers make bold: a person sees it once."""
+    kept, near = [], {}
+    for c in chars:
+        text = c.get_text()
+        spots = near.setdefault((text, round(c.y0)), [])
+        if any(abs(c.x0 - x) < 1 and abs(c.y0 - y) < 1 for x, y in spots):
+            continue
+        spots.append((c.x0, c.y0))
+        kept.append(c)
+    return kept
+
+
 def _words(chars) -> list:
     """The words in reading order, each {"text", "box", "size", "chars"}: a new word at a space, a gap, or a change of
     size or height on the line (a raised footnote mark is a word of its own). "box" is on the page; "size" the height
@@ -477,6 +490,7 @@ def _read_pdf(path: Path) -> dict:
                     kinds.setdefault(kind, []).append(c)
                 else:
                     seen.append(c)
+            seen = _once(seen)
             visible_pages.append(seen)
             pages_words.append(_words(seen))
             pages_other.append([(c.x0, c.y0, c.x1, c.y1) for chars in kinds.values() for c in chars])
