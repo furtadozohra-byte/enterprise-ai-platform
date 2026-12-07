@@ -525,3 +525,20 @@ def test_two_figures_swapped_across_a_hidden_break_are_caught(tmp_path):
     out = read_file(_write(tmp_path, "swap.pdf", data))
     assert "9,000,000 \xa32,000,000" not in out["text"].replace("​", ""), out["text"]
     assert out["hidden"], out
+
+
+def test_two_figures_side_by_side_swapped_by_a_font_are_caught(tmp_path):
+    """Found by the independent check: the page shows £2,000,000 £9,000,000, a font reads its 2 as 9 and its 9 as 2, and
+    each lie was confirmed by its neighbour's OCR word, which sat within the margin."""
+    from src.diligence.sample_files import _stream
+    cmap = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Swap def 1 begincodespacerange <00> "
+            "<FF> endcodespacerange 2 beginbfchar <80> <0039> <81> <0032> endbfchar 1 beginbfrange <20> <7E> <0020> "
+            "endbfrange endcmap CMapName currentdict /CMap defineresource pop end end")
+    font = ("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /BaseEncoding /WinAnsiEncoding "
+            "/Differences [128 /two /nine] >> /ToUnicode 7 0 R >>")
+    data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\n"
+                   "BT /F2 11 Tf 72 600 Td (Liability cap: \xa3\x80,000,000 \xa3\x81,000,000) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (font, _stream(cmap)))
+    out = read_file(_write(tmp_path, "side.pdf", data))
+    assert "\xa39,000,000 \xa32,000,000" not in out["text"], out["text"]
+    assert out["hidden"], out

@@ -274,9 +274,13 @@ def _matches(words: list, ocr: list) -> list:
     claims = {}  # OCR word -> [(fit, machine word)]
     split = set()
     for i, (key, js) in enumerate(zip(keys, near)):
-        single = [j for j in js if _same(words[i]["text"], ocr[j][0])]
+        figure = any(ch.isdigit() for ch in key)
+        # a figure is confirmed only by an OCR word drawn over it, never by a neighbour that happens to read the same
+        single = [j for j in js if _same(words[i]["text"], ocr[j][0])
+                  and (not figure or _overlap(words[i]["box"], ocr[j][2]) >= 0.5)]
         if not single and key:  # one machine word read by OCR as two or more pieces
-            pieces = sorted(js, key=lambda j: ocr[j][2][0])
+            pieces = sorted((j for j in js if not figure or _overlap(words[i]["box"], ocr[j][2]) >= 0.5),
+                            key=lambda j: ocr[j][2][0])
             if _same(words[i]["text"], "".join(ocr[j][0] for j in pieces)):
                 single = pieces
                 split.add(i)
