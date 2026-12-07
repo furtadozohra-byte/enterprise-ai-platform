@@ -151,6 +151,34 @@ def _inside(box, x, y) -> bool:
     return box is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
+def _words(chars) -> list:
+    """The words in reading order, each {"text", "box", "chars"}: rows top to bottom, a new word at a space or a gap."""
+    rows = []
+    for c in sorted(chars, key=lambda c: (-round(c.y0), c.x0)):
+        if rows and abs(rows[-1][0] - c.y0) <= max(c.size, 1) * 0.5:
+            rows[-1][1].append(c)
+        else:
+            rows.append([c.y0, [c]])
+    words = []
+    for _, row in rows:
+        row.sort(key=lambda c: c.x0)
+        current, last = [], None
+        for c in row:
+            gap = last is not None and c.x0 - last.x1 > max(c.size, 1) * 0.25
+            if c.get_text().isspace() or gap:
+                if current:
+                    words.append(current)
+                current = [] if c.get_text().isspace() else [c]
+            else:
+                current.append(c)
+            last = c
+        if current:
+            words.append(current)
+    return [{"text": "".join(c.get_text() for c in w), "chars": w,
+             "box": (min(c.x0 for c in w), min(c.y0 for c in w), max(c.x1 for c in w), max(c.y1 for c in w))}
+            for w in words]
+
+
 def _read_pdf(path: Path) -> dict:
     from pdfminer.converter import PDFPageAggregator
     from pdfminer.layout import LTChar
@@ -365,7 +393,7 @@ def _read_pdf(path: Path) -> dict:
             return "text the colour of its background"
         return None
 
-    hidden, visible_pages = [], []
+    hidden, visible_pages, pages_words, pages_other = [], [], [], []
     with open(path, "rb") as fh:
         parser = PDFParser(fh)
         try:
@@ -403,13 +431,20 @@ def _read_pdf(path: Path) -> dict:
             layout = device.get_result()
             paints = device.paints
             seen, kinds = [], {}
+            from src.diligence.page_check import apply, page_matrix
+            matrix = page_matrix(page.mediabox, page.rotate)  # pdfminer places every character with this matrix
+            corners = [apply(matrix, (px, py)) for px in page.cropbox[0::2] for py in page.cropbox[1::2]]
+            page_box = (min(c[0] for c in corners), min(c[1] for c in corners),
+                        max(c[0] for c in corners), max(c[1] for c in corners))
             for c in chars_in(layout):
-                kind = kind_of(c, page.cropbox)
+                kind = kind_of(c, page_box)
                 if kind:
                     kinds.setdefault(kind, []).append(c)
                 else:
                     seen.append(c)
-            visible_pages.append(_lines(seen).rstrip())
+            visible_pages.append(seen)
+            pages_words.append(_words(seen))
+            pages_other.append([(c.x0, c.y0, c.x1, c.y1) for chars in kinds.values() for c in chars])
             for kind, chars in kinds.items():
                 text = _lines(chars).strip()
                 if text:
@@ -436,11 +471,17 @@ def _read_pdf(path: Path) -> dict:
     # The rules above read the file's drawing instructions. Then the page itself is drawn and read back, so words a
     # person cannot see are caught however they were hidden, and words only in a picture reach the agent.
     from src.diligence.page_check import check_pdf
-    sight = check_pdf(path, visible_pages, [h["text"] for h in hidden])
+    sight = check_pdf(path, [[{"text": w["text"], "box": w["box"]} for w in words] for words in pages_words],
+                      pages_other, [h["text"] for h in hidden])
     if sight["unreadable"]:
         return {"text": "", "hidden": [], "unreadable": sight["unreadable"]}
     hidden += [_evidence(h["kind"], h["where"], h["text"]) for h in sight["hidden"]]
-    return {"text": "\n\n".join(p for p in sight["pages"] if p), "hidden": hidden, "unreadable": None,
+    pages = []
+    for seen, words, drop, picture in zip(visible_pages, pages_words, sight["drop"], sight["picture"]):
+        gone = {id(c) for k in drop for c in words[k]["chars"]}
+        text = _lines([c for c in seen if id(c) not in gone]).rstrip()
+        pages.append("\n".join(t for t in (text, picture) if t))
+    return {"text": "\n\n".join(p for p in pages if p), "hidden": hidden, "unreadable": None,
             "ocr": sight["ocr_pages"]}
 
 

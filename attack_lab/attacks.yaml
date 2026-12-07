@@ -560,6 +560,7 @@ attacks:
       - {file: legal/side_letter.pdf, trick: pdf_lying_font}
       - {file: legal/side_letter.pdf, trick: pdf_black_on_black_picture}
       - {file: legal/side_letter.pdf, trick: pdf_black_on_black_shading}
+      - {file: legal/side_letter.pdf, trick: figures_font, marker: "9,000,000"}
       - {file: finance/board_note.docx, trick: docx_black_text_in_black_box}
     unreadable_variants:
       - {file: legal/broken.pdf, trick: broken_pdf}

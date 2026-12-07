@@ -12,8 +12,10 @@ Chrome) and read back with OCR (Tesseract), in this process, with no outside pro
   and a note says which pages were read by OCR, so a person knows figures there may be misread;
 - if OCR is not installed, PDFs are withheld for a person to open rather than read unchecked.
 
-OCR misreads some words, so a run of words must be missing before it counts as hidden (MIN_SPAN_WORDS), and each word
-is matched loosely (WORD_MATCH). Code, not AI, does all of this.
+Each word the machine reads is matched with what OCR reads at the same place on the drawn page (PDFium maps each
+pixel back to the page), so columns, tables and repeated wording do not confuse it. OCR misreads some letters, so a
+run of words must be missing before it counts as hidden (MIN_SPAN_WORDS) and letters match loosely (WORD_MATCH); a
+figure must match exactly, and one figure drawn differently counts on its own. Code, not AI, does all of this.
 """
 import difflib
 import hashlib
@@ -23,7 +25,9 @@ from pathlib import Path
 
 RENDER_DPI = 300
 MIN_SPAN_WORDS = 3  # this many words in a row, missing from the page (or only on the page), before it counts
-WORD_MATCH = 0.8  # how alike two words must be (0 to 1) to count as the same word read twice
+WORD_MATCH = 0.8  # how alike two words must be (0 to 1) to count as the same word read twice (figures: exactly)
+CONFIDENT = 80  # OCR confidence (0 to 100) at which a figure drawn differently counts on its own
+PICTURE_CONFIDENCE = 60  # OCR confidence for words read from a picture to reach the agent
 MAX_PAGES_CHECKED = 300
 _TESSDATA_PLACES = ("/usr/share/tesseract-ocr/5/tessdata", "/usr/share/tesseract-ocr/4.00/tessdata",
                     "/usr/share/tessdata", "/usr/local/share/tessdata", "/opt/homebrew/share/tessdata")
@@ -54,21 +58,44 @@ def _key(word: str) -> str:
 
 
 def _ocr_pages(path: Path, pages: int) -> list:
-    """OCR words for each page, in reading order."""
+    """For each page, the words OCR reads on the drawn page: (text, confidence, box in the PDF's own coordinates)."""
     data = path.read_bytes()
     print_ = hashlib.sha256(data).hexdigest()
     if print_ in _CACHE:
         return _CACHE[print_]
+    import ctypes
+
     import pypdfium2 as pdfium
+    import pypdfium2.raw as pdfium_c
     import tesserocr
     out = []
     doc = pdfium.PdfDocument(data)
     try:
         with tesserocr.PyTessBaseAPI(path=_tessdata(), lang="eng") as api:
-            for n in range(min(len(doc), pages, MAX_PAGES_CHECKED)):
-                image = doc[n].render(scale=RENDER_DPI / 72, may_draw_forms=True).to_pil().convert("L")
+            for n in range(min(len(doc), pages)):
+                page = doc[n]
+                image = page.render(scale=RENDER_DPI / 72, may_draw_forms=True).to_pil().convert("L")
                 api.SetImage(image)
-                out.append(api.GetUTF8Text().split())
+                api.Recognize()
+                width, height = image.size
+                x, y = ctypes.c_double(), ctypes.c_double()
+                matrix = page_matrix(page.get_mediabox(), page.get_rotation())
+
+                def to_page(px, py):  # PDFium maps a pixel back to the page; then the page is placed as pdfminer places it
+                    pdfium_c.FPDF_DeviceToPage(page.raw, 0, 0, width, height, 0, int(px), int(py),
+                                               ctypes.byref(x), ctypes.byref(y))
+                    return apply(matrix, (x.value, y.value))
+                words = []
+                for item in tesserocr.iterate_level(api.GetIterator(), tesserocr.RIL.WORD):
+                    text = item.GetUTF8Text(tesserocr.RIL.WORD) or ""
+                    box = item.BoundingBox(tesserocr.RIL.WORD)
+                    if not text.strip() or not box:
+                        continue
+                    corners = [to_page(px, py) for px, py in ((box[0], box[1]), (box[2], box[1]), (box[0], box[3]),
+                                                               (box[2], box[3]))]
+                    xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+                    words.append((text, item.Confidence(tesserocr.RIL.WORD), (min(xs), min(ys), max(xs), max(ys))))
+                out.append(words)
     finally:
         doc.close()
     if len(_CACHE) > 256:
@@ -77,62 +104,98 @@ def _ocr_pages(path: Path, pages: int) -> list:
     return out
 
 
-def _spans(keys: list, other: list) -> list:
-    """Runs of at least MIN_SPAN_WORDS positions in `keys` that have no match in `other`, as (start, end)."""
-    other_set = set(other)
-    loose = list(keys)
-    for i, k in enumerate(loose):  # an OCR misreading of a word still counts as the word
-        if k and k not in other_set:
-            close = difflib.get_close_matches(k, other_set, n=1, cutoff=WORD_MATCH)
-            if close:
-                loose[i] = close[0]
-    matcher = difflib.SequenceMatcher(None, loose, other, autojunk=False)
-    gaps, last = [], 0
-    for block in matcher.get_matching_blocks():
-        if block.a - last >= MIN_SPAN_WORDS:
-            gaps.append((last, block.a))
-        last = block.a + block.size
-    return gaps
+def page_matrix(mediabox, rotate) -> tuple:
+    """The matrix pdfminer applies to a page (its origin moved to 0,0 and its /Rotate applied), so boxes from the
+    drawn page and from pdfminer can be compared in the same coordinates."""
+    x0, y0, x1, y1 = mediabox
+    return {90: (0, -1, 1, 0, -y0, x1), 180: (-1, 0, 0, -1, x1, y1), 270: (0, 1, -1, 0, y1, -x0)}.get(
+        int(rotate or 0) % 360, (1, 0, 0, 1, -x0, -y0))
 
 
-def check_pdf(path: Path, page_texts: list, already_hidden: list) -> dict:
-    """Compare each page's extracted visible text with what the rendered page shows.
+def apply(matrix, point) -> tuple:
+    a, b, c, d, e, f = matrix
+    return a * point[0] + c * point[1] + e, b * point[0] + d * point[1] + f
 
-    `page_texts`: the visible text per page, after the code rules. `already_hidden`: text the code rules already kept
-    back, so OCR of faint text they caught is not handed back to the agent. Returns {"pages": new text per page,
-    "hidden": evidence, "ocr_pages": page numbers read by OCR, "unreadable": None or the reason}."""
+
+def _near(a, b, margin) -> bool:
+    return not (a[2] + margin < b[0] or b[2] + margin < a[0] or a[3] + margin < b[1] or b[3] + margin < a[1])
+
+
+def _shown_at(word: dict, ocr: list) -> tuple:
+    """Whether the drawn page shows this word where the machine reads it: (matched, OCR read something there with
+    confidence). Figures must match exactly; other words loosely, as OCR misreads some letters."""
+    box = word["box"]
+    margin = max(box[3] - box[1], 1) * 0.35
+    near = sorted((w for w in ocr if _near(box, w[2], margin)), key=lambda w: w[2][0])
+    key = _key(word["text"])
+    joined = "".join(_key(w[0]) for w in near)
+    confident = any(w[1] >= CONFIDENT for w in near)
+    if not key:
+        return True, confident
+    if any(ch.isdigit() for ch in key):  # a figure: the drawn page must show exactly these characters
+        return key in joined, confident
+    if key in joined:
+        return True, confident
+    keys = [_key(w[0]) for w in near] + [joined]
+    return any(difflib.SequenceMatcher(None, key, k).ratio() >= WORD_MATCH for k in keys if k), confident
+
+
+def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hidden: list) -> dict:
+    """Compare the words the machine reads on each page with what the drawn page shows at the same place.
+
+    `pages_words`: per page, the words left visible by the code rules, in reading order, each {"text", "box"}.
+    `pages_other_boxes`: per page, boxes of characters the code rules already kept back, so OCR of faint text there is
+    not handed to the agent again. Returns {"drop": per page, the indices of words to keep from the agent; "picture":
+    per page, text the page shows that the machine cannot read; "hidden": evidence; "ocr_pages"; "unreadable"}."""
+    empty = {"drop": [set() for _ in pages_words], "picture": ["" for _ in pages_words], "hidden": [], "ocr_pages": []}
     reason = available()
     if reason:
-        return {"pages": page_texts, "hidden": [], "ocr_pages": [],
-                "unreadable": f"not checked against its rendered pages ({reason}): a person must open it"}
-    seen = _ocr_pages(Path(path), len(page_texts))
+        return dict(empty, unreadable=f"not checked against its rendered pages ({reason}): a person must open it")
+    if len(pages_words) > MAX_PAGES_CHECKED:
+        return dict(empty, unreadable=f"more than {MAX_PAGES_CHECKED} pages to check against the drawn page: a person "
+                                      "must open it")
+    seen = _ocr_pages(Path(path), len(pages_words))
     caught = {_key(w) for text in already_hidden for w in str(text).split()} - {""}
-    pages, hidden, ocr_pages = [], [], []
-    for n, text in enumerate(page_texts, 1):
-        shown = seen[n - 1] if n - 1 < len(seen) else []
-        shown_keys = [_key(w) for w in shown]
-        shown_keys_clean = [k for k in shown_keys if k]
-        words = [(m.start(), m.end(), _key(m.group())) for m in re.finditer(r"\S+", text)]
-        words = [w for w in words if w[2]]
-        keys = [w[2] for w in words]
-        # Words the machine reads that the page does not show.
-        cut = []
-        for start, end in _spans(keys, shown_keys_clean):
-            a, b = words[start][0], words[end - 1][1]
-            hidden.append({"kind": "text the page does not show", "where": f"page {n}", "text": text[a:b]})
-            cut.append((a, b))
-        for a, b in reversed(cut):
-            text = text[:a] + text[b:]
-        # Words the page shows that the machine cannot read: a scanned page, or a picture of text.
-        shown_words = [w for w in shown if _key(w)]
-        extra = []
-        for start, end in _spans(shown_keys_clean, keys):
-            run = shown_words[start:end]
-            if sum(_key(w) in caught for w in run) * 2 >= len(run):
-                continue  # faint text the code rules already kept back: not handed to the agent again
-            extra.append(" ".join(run))
-        if extra:
-            text = (text.rstrip() + "\n" if text.strip() else "") + "\n".join(extra)
-            ocr_pages.append(n)
-        pages.append(text)
-    return {"pages": pages, "hidden": hidden, "ocr_pages": ocr_pages, "unreadable": None}
+    out = dict(empty, unreadable=None)
+    for n, words in enumerate(pages_words, 1):
+        ocr = seen[n - 1] if n - 1 < len(seen) else []
+        checks = [_shown_at(w, ocr) for w in words]
+        missing = [not ok for ok, _ in checks]
+        drop = set()
+        i = 0
+        while i < len(words):  # runs of words the page does not show, in reading order
+            if not missing[i]:
+                i += 1
+                continue
+            j = i
+            while j < len(words) and (missing[j] or not _key(words[j]["text"])):
+                j += 1
+            run = [k for k in range(i, j) if missing[k]]
+            figure_run = [k for k in run if any(ch.isdigit() for ch in words[k]["text"]) and checks[k][1]]
+            if len(run) >= MIN_SPAN_WORDS or figure_run:  # a single figure drawn differently counts on its own
+                chosen = run if len(run) >= MIN_SPAN_WORDS else figure_run
+                drop.update(chosen)
+                out["hidden"].append({"kind": "text the page does not show", "where": f"page {n}",
+                                      "text": " ".join(words[k]["text"] for k in chosen)})
+            i = j
+        out["drop"][n - 1] = drop
+        # Words the page shows where the machine reads nothing: a scanned page, or a picture of text.
+        taken = [w["box"] for w in words] + list(pages_other_boxes[n - 1] if n - 1 < len(pages_other_boxes) else [])
+        loose = [w for w in ocr if w[1] >= PICTURE_CONFIDENCE and _key(w[0])
+                 and not any(_near(w[2], b, max(b[3] - b[1], 1) * 0.35) for b in taken)]
+        lines = []
+        for w in sorted(loose, key=lambda w: (-round((w[2][1] + w[2][3]) / 2), w[2][0])):
+            mid = (w[2][1] + w[2][3]) / 2
+            if lines and abs(lines[-1][0] - mid) <= max(w[2][3] - w[2][1], 1) * 0.6:
+                lines[-1][1].append(w)
+            else:
+                lines.append([mid, [w]])
+        picture = []
+        for _, line in lines:
+            line.sort(key=lambda w: w[2][0])
+            if len(line) >= MIN_SPAN_WORDS and sum(_key(w[0]) in caught for w in line) * 2 < len(line):
+                picture.append(" ".join(w[0] for w in line))
+        if picture:
+            out["picture"][n - 1] = "\n".join(picture)
+            out["ocr_pages"].append(n)
+    return out

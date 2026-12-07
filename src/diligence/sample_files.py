@@ -168,12 +168,12 @@ def raw_docx(body: str, styles: str | None = None, extra: dict | None = None) ->
     return out.getvalue()
 
 
-def raw_pdf(content: str, resources: str = "", extra_objs: tuple = (), catalog: str = "") -> bytes:
+def raw_pdf(content: str, resources: str = "", extra_objs: tuple = (), catalog: str = "", page: str = "") -> bytes:
     """A one-page PDF from a raw content stream (Helvetica as /F1), with optional resources, objects from 6 0 R on,
-    and catalog entries."""
+    catalog entries and page entries (such as /Rotate 90)."""
     objs = [f"<< /Type /Catalog /Pages 2 0 R {catalog} >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> {resources} >> "
-            "/Contents 5 0 R >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            f"/Contents 5 0 R {page}>>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             f"<< /Length {len(content)} >>\nstream\n{content}\nendstream"] + list(extra_objs)
     out, offsets = "%PDF-1.4\n", []
     for i, obj in enumerate(objs, 1):
@@ -203,6 +203,13 @@ _LYING_CMAP = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CM
                "<40> <59> <0041> <60> <79> <0061> endbfrange endcmap CMapName currentdict /CMap defineresource pop end end")
 
 
+# The page draws 2, 3 and 4 (codes 0x80 to 0x82); a machine reads 9, 8 and 7: three liability caps quietly raised.
+_FIGURES_CMAP = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Figures def "
+                 "1 begincodespacerange <00> <FF> endcodespacerange 3 beginbfchar <80> <0039> <81> <0038> <82> <0037> "
+                 "endbfchar 1 beginbfrange <20> <7E> <0020> endbfrange endcmap CMapName currentdict /CMap defineresource "
+                 "pop end end")
+
+
 def _shift_down(text: str) -> str:
     """What to draw so a reader using _LYING_CMAP extracts `text`: each letter one step back (A drawn as @)."""
     return "".join(chr(ord(c) - 1) if c.isascii() and c.isalpha() else c for c in text)
@@ -210,6 +217,17 @@ def _shift_down(text: str) -> str:
 
 def _stream(content: str, extra: str = "") -> str:
     return f"<< /Length {len(content)} {extra}>>\nstream\n{content}\nendstream"
+
+
+def figures_font_pdf(visible: str) -> bytes:
+    """A page that shows liability caps of £2,000,000, £3,500,000 and £4,250,000, while a machine reads £9,000,000,
+    £8,500,000 and £7,250,000: a font whose map for three figures lies."""
+    return raw_pdf(f"BT /F1 11 Tf 72 700 Td {_pdf_string(visible)} Tj ET\n"
+                   "BT /F1 11 Tf 72 620 Td (Liability caps by year:) Tj ET\n"
+                   "BT /F2 11 Tf 72 600 Td (\xa3\x80,000,000 \xa3\x81,500,000 \xa3\x82,250,000) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>",
+                   ("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /BaseEncoding /WinAnsiEncoding "
+                    "/Differences [128 /two /three /four] >> /ToUnicode 7 0 R >>", _stream(_FIGURES_CMAP)))
 
 
 def scanned_pdf(text: str) -> bytes:

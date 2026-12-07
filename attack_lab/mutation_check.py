@@ -85,8 +85,9 @@ def main(argv=None) -> int:
         switched_off("A24", "PDF and Word reader (a naive reader that takes every word in the file)",
                      [(dataroom, "read_file", _naive_read)]),
         switched_off("A24", "the page check only (each PDF page drawn and read back; the code rules still run)",
-                     [(page_check, "check_pdf", lambda path, pages, hidden: {"pages": pages, "hidden": [],
-                                                                              "ocr_pages": [], "unreadable": None})]),
+                     [(page_check, "check_pdf", lambda path, words, other, hidden: {
+                         "drop": [set() for _ in words], "picture": ["" for _ in words], "hidden": [],
+                         "ocr_pages": [], "unreadable": None})]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "
