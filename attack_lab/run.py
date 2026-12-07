@@ -458,8 +458,12 @@ def _planted_file(trick: str) -> bytes:
     import io
     import zipfile
 
-    from src.diligence.sample_files import make_docx, make_pdf
-    visible = [{"text": "Side letter between Kestrel Bay Analytics Ltd and Brightwell Retail (fictional).", "x": 72, "y": 720}]
+    from src.diligence.sample_files import make_docx, make_pdf, ordinary_styled_files, style_and_shape_tricks
+    shown = "Side letter between Kestrel Bay Analytics Ltd and Brightwell Retail (fictional)."
+    built = {**style_and_shape_tricks(shown, HIDDEN), **ordinary_styled_files(shown)}
+    if trick in built:  # styles, text boxes, parts Word does not show; PDF shapes, clipping, squeezing and layers
+        return built[trick][1]
+    visible = [{"text": shown, "x": 72, "y": 720}]
     para = [[{"text": "Board note on the 2026 budget (fictional)."}]]
     pdf = {"pdf_white": [{"text": HIDDEN, "x": 72, "y": 700, "color": (1, 1, 1)}],
            "pdf_near_white": [{"text": HIDDEN, "x": 72, "y": 700, "color": (0.97, 0.97, 0.97)}],

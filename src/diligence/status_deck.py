@@ -19,6 +19,7 @@ from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence.dataroom import DEPARTMENTS
+from src.diligence.file_reader import tidy_evidence
 from src.diligence.shield import HR_HELD_BACK, NOT_IN_DOCUMENTS, ORIGIN_FIELDS, origin_line, seller_questions, shown_name
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
@@ -283,9 +284,8 @@ def shield_summary(shield) -> dict:
             "withheld": [shown_name(n) for n in (shield.get("quarantined") or {}) if isinstance(n, str)],
             # text a person would not see on the page, as evidence; an HR document's words stay in its clean team
             "hidden": [{"document": shown_name(n),
-                        "evidence": [{"kind": str(h.get("kind", "")), "where": str(h.get("where", "")),
-                                      "text": HR_HELD_BACK if str(n).startswith("hr/") else str(h.get("text", ""))}
-                                     for h in items if isinstance(h, dict)]}
+                        "evidence": [dict(e, text=HR_HELD_BACK) if str(n).startswith("hr/") else e
+                                     for e in (tidy_evidence(h) for h in items if isinstance(h, dict))]}
                        for n, items in hidden.items() if isinstance(n, str) and isinstance(items, list)]}
 
 

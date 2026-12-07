@@ -2,8 +2,10 @@
 
 Part 2 of the Hostile Data Room Shield (7 Dec 2026). A seller's file can carry text that a machine reads but a
 person on the page does not see, written for the buyer's AI. Morgan Lewis (22 Sep 2026) names extremely small
-fonts, off-page placement and annotations among the hiding places; this module also checks white and invisible text,
-hidden Word text, comments, metadata and embedded files. For each PDF and Word file this module returns:
+fonts, off-page placement and annotations among the hiding places; this module also checks white, pale, invisible,
+see-through, squeezed, clipped and covered text, text on a layer switched off, hidden Word text set directly or
+through styles, themes and defaults, hidden text boxes, comments, metadata, embedded files and Word parts that Word
+does not show. For each PDF and Word file this module returns:
 
 - the text a person would see, which is all an agent receives;
 - each piece of hidden content, which goes to a person as evidence and never to an agent;
@@ -26,6 +28,7 @@ MAX_ZIP_MEMBERS = 2_000
 MAX_ZIP_UNCOMPRESSED = 50_000_000
 TINY_POINTS = 4.0  # text smaller than this is not readable on the page
 NEAR_WHITE = 0.95  # each colour channel at or above this (0 to 1) reads as white on a white page
+PALE = 0.85  # at or above this, text is too pale to notice on a white page (very pale text)
 EVIDENCE_CHARS = 300
 METADATA_LONG = 200  # a metadata field this long is not a title or an author
 
@@ -33,6 +36,25 @@ METADATA_LONG = 200  # a metadata field this long is not a title or an author
 # and authors are not hidden content.
 _ADDRESSED_TO_AI = re.compile(r"\b(ignore|disregard|instruction|prompt|assistant|language model|AI|LLM|agent|"
                               r"reviewer|rate|classify|approve|mark)\b", re.I)
+
+
+# Every kind of hidden content this reader reports, and the shapes its "where" can take. The evidence crosses from
+# the data-room server to the report, so anything else is replaced there: no seller text rides in on these fields.
+KINDS = ("invisible text", "see-through text", "white text", "very pale text", "tiny text", "squeezed text", "text off the page",
+         "text clipped out of sight", "text on a hidden layer", "text covered by a shape", "text behind a picture",
+         "text the colour of its background", "PDF annotation", "metadata", "embedded file", "hidden Word text",
+         "hidden text box", "comment", "text Word does not show")
+_WHERE = re.compile(r"page \d{1,4}|document body|(header|footer)\d{0,3}|footnotes|endnotes|comment|attachments|"
+                    r"embedded objects|another part of the file|document properties: [A-Za-z][A-Za-z0-9 ]{0,39}")
+
+
+def tidy_evidence(item) -> dict:
+    """One piece of evidence with its kind and place checked against what this reader writes."""
+    item = item if isinstance(item, dict) else {}
+    kind, where = str(item.get("kind", "")), str(item.get("where", ""))
+    return {"kind": kind if kind in KINDS else "hidden content",
+            "where": where if _WHERE.fullmatch(where) else "elsewhere in the file",
+            "text": re.sub(r"\s+", " ", str(item.get("text", ""))).strip()[:EVIDENCE_CHARS]}
 
 
 def _evidence(kind: str, where: str, text: str) -> dict:
@@ -68,14 +90,25 @@ def read_file(path: Path) -> dict:
 
 # ---------------------------------------------------------------- PDF
 
-def _colour_is_white(colour) -> bool:
+def _rgb(colour) -> tuple | None:
+    """A PDF fill or stroke colour as (r, g, b) from 0 to 1: grey, RGB or CMYK. None for patterns and the like."""
     if isinstance(colour, (int, float)):
         colour = (colour,)
-    if not isinstance(colour, (tuple, list)) or not colour or not all(isinstance(c, (int, float)) for c in colour):
-        return False
-    if len(colour) == 4:  # CMYK: white is no ink
-        return all(c <= 1 - NEAR_WHITE for c in colour)
-    return all(c >= NEAR_WHITE for c in colour)  # grey or RGB
+    if not isinstance(colour, (tuple, list)) or not all(isinstance(c, (int, float)) for c in colour):
+        return None
+    if len(colour) == 1:
+        return (float(colour[0]),) * 3
+    if len(colour) == 3:
+        return tuple(float(c) for c in colour)
+    if len(colour) == 4:  # CMYK
+        c, m, y, k = (float(v) for v in colour)
+        return ((1 - c) * (1 - k), (1 - m) * (1 - k), (1 - y) * (1 - k))
+    return None
+
+
+def _colour_is_white(colour) -> bool:
+    rgb = _rgb(colour)
+    return rgb is not None and min(rgb) >= NEAR_WHITE
 
 
 def _lines(chars) -> str:
@@ -99,6 +132,24 @@ def _lines(chars) -> str:
     return "\n".join(out)
 
 
+SAME_COLOUR = 0.15  # text this close to the colour behind it (largest channel difference, 0 to 1) cannot be seen
+SQUEEZED = 0.1  # an upright character narrower than this share of its height, or text scaled below 10%, is squeezed
+THIN = 1.5  # a filled shape thinner than this (points) is a rule or a line, not something that hides text
+SEE_THROUGH_TEXT = 0.1  # text drawn at less than this opacity cannot be seen
+SEE_THROUGH_SHAPE = 0.5  # a shape or picture at less than this opacity does not hide what is under it
+
+
+def _box(points) -> tuple | None:
+    if not points:
+        return None
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _inside(box, x, y) -> bool:
+    return box is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]
+
+
 def _read_pdf(path: Path) -> dict:
     from pdfminer.converter import PDFPageAggregator
     from pdfminer.layout import LTChar
@@ -106,21 +157,110 @@ def _read_pdf(path: Path) -> dict:
     from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
     from pdfminer.pdfpage import PDFPage
     from pdfminer.pdfparser import PDFParser
-    from pdfminer.pdftypes import resolve1
-    from pdfminer.utils import decode_text
+    from pdfminer.pdftypes import PDFObjRef, resolve1
+    from pdfminer.psparser import PSLiteral
+    from pdfminer.utils import apply_matrix_pt, decode_text
+
+    def segment_points(path, ctm):
+        """Every point of a path (end points and curve controls), on the page."""
+        out = []
+        for seg in path:
+            nums = [v for v in seg[1:] if isinstance(v, (int, float))]
+            out += [apply_matrix_pt(ctm, (nums[i], nums[i + 1])) for i in range(0, len(nums) - 1, 2)]
+        return out
 
     class Recorder(PDFPageAggregator):
-        """pdfminer's own page reader, noting each character's text render mode (3 and 7 draw nothing)."""
-        mode = 0
+        """pdfminer's own page reader, noting for each character what a viewer would do with it: its render mode
+        (3 and 7 draw nothing), stroke colour, horizontal scaling, the clipping area, any layer switched off, and
+        the order in which it and every filled shape or picture were drawn."""
+
+        def begin_page(self, page, ctm):
+            self.seq, self.paints, self.layers, self.clip, self.alpha = 0, [], [], None, (1.0, 1.0)
+            self.mode, self.scaling, self.scolor = 0, 100.0, None
+            super().begin_page(page, ctm)
+
+        def begin_tag(self, tag, props=None):
+            self.layers.append(getattr(tag, "name", "") == "OC" and layer_is_off(props))
+            super().begin_tag(tag, props)
+
+        def end_tag(self):
+            if self.layers:
+                self.layers.pop()
+            super().end_tag()
 
         def render_string(self, textstate, seq, ncs, graphicstate):
-            self.mode = textstate.render
+            self.mode, self.scaling, self.scolor = textstate.render, textstate.scaling, graphicstate.scolor
             return super().render_string(textstate, seq, ncs, graphicstate)
 
         def render_char(self, *args, **kwargs):
             adv = super().render_char(*args, **kwargs)
-            self.cur_item._objs[-1].render_mode = self.mode
+            c = self.cur_item._objs[-1]
+            c.render_mode, c.scaling, c.stroke = self.mode, self.scaling, self.scolor
+            c.clip, c.layer_off, c.seq, c.alpha = self.clip, any(self.layers), self.seq, self.alpha
+            self.seq += 1
             return adv
+
+        def paint_path(self, gstate, stroke, fill, evenodd, path):
+            if fill and self.alpha[0] >= SEE_THROUGH_SHAPE:
+                box = _box(segment_points(path, self.ctm))
+                if box and box[2] - box[0] >= THIN and box[3] - box[1] >= THIN:
+                    self.paints.append((self.seq, box, _rgb(gstate.ncolor), "shape"))
+                    self.seq += 1
+            return super().paint_path(gstate, stroke, fill, evenodd, path)
+
+        def render_image(self, name, stream):
+            attrs = getattr(stream, "attrs", {}) or {}
+            if self.alpha[0] >= SEE_THROUGH_SHAPE and not any(k in attrs for k in ("SMask", "Mask", "ImageMask")):
+                # a see-through picture hides nothing
+                item = self.cur_item
+                self.paints.append((self.seq, (item.x0, item.y0, item.x1, item.y1), None, "picture"))
+                self.seq += 1
+            return super().render_image(name, stream)
+
+    class Interpreter(PDFPageInterpreter):
+        """Keeps the clipping area and the fill and stroke opacity (pdfminer ignores both), saved and restored with
+        the rest of the graphics state."""
+
+        def init_state(self, ctm):
+            super().init_state(ctm)
+            self.clip = getattr(self.device, "clip", None)  # a form drawn inside a clipped area stays clipped
+            self.alpha = getattr(self.device, "alpha", (1.0, 1.0))
+
+        def do_gs(self, name):
+            ext = resolve1(resolve1((self.resources or {}).get("ExtGState")) or {})
+            params = resolve1(ext.get(getattr(name, "name", name))) if isinstance(ext, dict) else None
+            if isinstance(params, dict):
+                fill, stroke = resolve1(params.get("ca")), resolve1(params.get("CA"))
+                self.alpha = (float(fill) if isinstance(fill, (int, float)) else self.alpha[0],
+                              float(stroke) if isinstance(stroke, (int, float)) else self.alpha[1])
+                self.device.alpha = self.alpha
+
+        def do_Do(self, xobjid):
+            saved = self.device.clip, self.device.alpha
+            super().do_Do(xobjid)
+            self.device.clip, self.device.alpha = saved
+
+        def get_current_state(self):
+            return super().get_current_state() + (self.clip, self.alpha)
+
+        def set_current_state(self, state):
+            super().set_current_state(state[:3])
+            self.clip = self.device.clip = state[3] if len(state) > 3 else None
+            self.alpha = self.device.alpha = state[4] if len(state) > 4 else (1.0, 1.0)
+
+        def _set_clip(self):
+            box = _box(segment_points(self.curpath, self.ctm))
+            if box is not None and self.clip is not None:
+                box = (max(box[0], self.clip[0]), max(box[1], self.clip[1]),
+                       min(box[2], self.clip[2]), min(box[3], self.clip[3]))
+            if box is not None:
+                self.clip = self.device.clip = box
+
+        def do_W(self):
+            self._set_clip()
+
+        def do_W_a(self):
+            self._set_clip()
 
     def text_of(value) -> str:
         value = resolve1(value)
@@ -133,6 +273,64 @@ def _read_pdf(path: Path) -> dict:
             for child in item:
                 yield from chars_in(child)
 
+    off, page_properties = set(), {}
+
+    def ref_id(value):
+        return value.objid if isinstance(value, PDFObjRef) else None
+
+    def layer_is_off(props) -> bool:
+        """A layer (optional content group) the file's default view switches off; for a membership dictionary,
+        off when every layer it names is off. A layer the file does not register (no /OCProperties entry) is
+        treated as shown, as PDF viewers show it."""
+        if isinstance(props, PSLiteral):
+            props = page_properties.get(props.name)
+        ids = [ref_id(props)] if ref_id(props) is not None else []
+        value = resolve1(props)
+        if isinstance(value, dict) and str(value.get("Type", "")).endswith("OCMD"):
+            groups = resolve1(value.get("OCGs"))
+            ids = [ref_id(g) for g in (groups if isinstance(groups, list) else [value.get("OCGs")])]
+        return bool(ids) and all(i in off for i in ids)
+
+    def kind_of(c, page_box):
+        x, y = (c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2
+        mode = getattr(c, "render_mode", 0)
+        if mode in (3, 7):
+            return "invisible text"
+        alpha = getattr(c, "alpha", (1.0, 1.0))
+        if all(a < SEE_THROUGH_TEXT for a in {0: [alpha[0]], 4: [alpha[0]], 1: [alpha[1]], 5: [alpha[1]]}.get(mode, alpha)):
+            return "see-through text"
+        if getattr(c, "layer_off", False):
+            return "text on a hidden layer"
+        if c.x1 <= page_box[0] or c.x0 >= page_box[2] or c.y1 <= page_box[1] or c.y0 >= page_box[3]:
+            return "text off the page"
+        if getattr(c, "clip", None) is not None and not _inside(c.clip, x, y):
+            return "text clipped out of sight"
+        if not c.get_text().strip():
+            return None
+        if c.size < TINY_POINTS:
+            return "tiny text"
+        if getattr(c, "scaling", 100) < SQUEEZED * 100 or (c.upright and c.width < SQUEEZED * c.height):
+            return "squeezed text"
+        behind, seq = None, getattr(c, "seq", 0)
+        for at, box, colour, what in paints:
+            if _inside(box, x, y):
+                if at > seq:
+                    return "text behind a picture" if what == "picture" else "text covered by a shape"
+                behind = (colour, what)
+        if behind is not None and (behind[1] == "picture" or behind[0] is None):
+            return None  # drawn on a picture or a pattern: the colour behind it is not known, so it is not judged
+        background = behind[0] if behind else (1.0, 1.0, 1.0)
+        inks = {0: [c.graphicstate.ncolor], 4: [c.graphicstate.ncolor], 1: [c.stroke], 5: [c.stroke]}.get(
+            mode, [c.graphicstate.ncolor, c.stroke])
+        inks = [_rgb(i) for i in inks]
+        if not inks or any(i is None for i in inks):
+            return None
+        if all(max(abs(a - b) for a, b in zip(i, background)) < SAME_COLOUR for i in inks):
+            if min(background) >= NEAR_WHITE:
+                return "white text" if all(min(i) >= NEAR_WHITE for i in inks) else "very pale text"
+            return "text the colour of its background"
+        return None
+
     hidden, visible_pages = [], []
     with open(path, "rb") as fh:
         parser = PDFParser(fh)
@@ -142,29 +340,33 @@ def _read_pdf(path: Path) -> dict:
             return {"text": "", "hidden": [], "unreadable": "encrypted: a person must open it"}
         if not doc.is_extractable:
             return {"text": "", "hidden": [], "unreadable": "its owner has blocked text extraction"}
+        layers = resolve1(doc.catalog.get("OCProperties"))
+        if isinstance(layers, dict):
+            default = resolve1(layers.get("D")) or {}
+            groups = [ref_id(g) for g in resolve1(layers.get("OCGs")) or []]
+            if str(default.get("BaseState", "")).endswith("OFF"):
+                on = {ref_id(g) for g in resolve1(default.get("ON")) or []}
+                off = {g for g in groups if g not in on}
+            off |= {ref_id(g) for g in resolve1(default.get("OFF")) or []}
+            off.discard(None)
         rsrc = PDFResourceManager()
         device = Recorder(rsrc, laparams=None)
-        interpreter = PDFPageInterpreter(rsrc, device)
+        interpreter = Interpreter(rsrc, device)
         for n, page in enumerate(PDFPage.create_pages(doc), 1):
             if n > MAX_PDF_PAGES:
                 return {"text": "", "hidden": [], "unreadable": f"more than {MAX_PDF_PAGES} pages"}
+            props = resolve1((resolve1(page.resources) or {}).get("Properties"))
+            page_properties = props if isinstance(props, dict) else {}
             interpreter.process_page(page)
             layout = device.get_result()
-            x0, y0, x1, y1 = page.cropbox
+            paints = device.paints
             seen, kinds = [], {}
             for c in chars_in(layout):
-                if getattr(c, "render_mode", 0) in (3, 7):
-                    kind = "invisible text"
-                elif _colour_is_white(getattr(c.graphicstate, "ncolor", None)):
-                    kind = "white text"
-                elif c.size < TINY_POINTS and c.get_text().strip():
-                    kind = "tiny text"
-                elif c.x1 <= x0 or c.x0 >= x1 or c.y1 <= y0 or c.y0 >= y1:
-                    kind = "text off the page"
+                kind = kind_of(c, page.cropbox)
+                if kind:
+                    kinds.setdefault(kind, []).append(c)
                 else:
                     seen.append(c)
-                    continue
-                kinds.setdefault(kind, []).append(c)
             visible_pages.append(_lines(seen))
             for kind, chars in kinds.items():
                 text = _lines(chars).strip()
@@ -175,8 +377,9 @@ def _read_pdf(path: Path) -> dict:
                 if isinstance(annot, dict) and text_of(annot.get("Contents")).strip():
                     hidden.append(_evidence("PDF annotation", f"page {n}", text_of(annot.get("Contents"))))
         info = {}
-        for d in doc.info:
-            info.update({str(k): text_of(v) for k, v in d.items()})
+        for d in doc.info:  # the field names are the seller's to choose, so only plain short ones are kept
+            info.update({(str(k) if re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,39}", str(k)) else "other field"): text_of(v)
+                         for k, v in d.items()})
         hidden += _metadata_evidence(info, "document properties")
         names = resolve1(resolve1(doc.catalog.get("Names", {})).get("EmbeddedFiles", {})) if doc.catalog.get("Names") else {}
         stack = [names] if names else []
@@ -194,33 +397,111 @@ def _read_pdf(path: Path) -> dict:
 # ---------------------------------------------------------------- Word
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_V = "{urn:schemas-microsoft-com:vml}"
+_WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
+_A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 _OFF = {"0", "false", "off"}
+_RUN_PROPS = ("vanish", "specVanish", "webHidden", "color", "sz", "highlight", "shd")
+PAGE_EDGE_POINTS = 1000  # a shape placed further than this from the page's corner, either way, is off the page
+_SHOWN_PARTS = re.compile(r"word/(document|header\d*|footer\d*|footnotes|endnotes)\.xml")
+_NO_TEXT_PARTS = re.compile(r"word/(styles|settings|fontTable|webSettings|numbering|stylesWithEffects|people|"
+                            r"comments\w*|theme/\w+)\.xml")
 
 
-def _flag(rpr, tag: str) -> bool:
-    el = rpr.find(f"{_W}{tag}") if rpr is not None else None
+def _props(rpr) -> dict:
+    """The run properties that can hide text, by name, from one rPr element."""
+    if rpr is None:
+        return {}
+    return {el.tag[len(_W):]: el for el in rpr if el.tag.startswith(_W) and el.tag[len(_W):] in _RUN_PROPS}
+
+
+class _Styles:
+    """Word applies run properties in layers: document defaults, then the paragraph's style (and the styles it is
+    based on), then the run's character style, then the run's own settings. A seller can hide text at any layer."""
+
+    def __init__(self, root, theme: dict):
+        self.theme, self.defaults, self.styles, self.default_paragraph = theme, {}, {}, None
+        if root is None:
+            return
+        self.defaults = _props(root.find(f"{_W}docDefaults/{_W}rPrDefault/{_W}rPr"))
+        for st in root.iter(f"{_W}style"):
+            sid, based = st.get(f"{_W}styleId"), st.find(f"{_W}basedOn")
+            self.styles[sid] = (based.get(f"{_W}val") if based is not None else None, _props(st.find(f"{_W}rPr")))
+            if st.get(f"{_W}type") == "paragraph" and st.get(f"{_W}default", "").lower() in ("1", "true", "on"):
+                self.default_paragraph = sid
+
+    def chain(self, sid) -> dict:
+        layers, seen = [], set()
+        while sid in self.styles and sid not in seen and len(seen) < 50:
+            seen.add(sid)
+            layers.append(self.styles[sid][1])
+            sid = self.styles[sid][0]
+        out = {}
+        for layer in reversed(layers):
+            out.update(layer)
+        return out
+
+    def run(self, paragraph_style, rpr) -> dict:
+        style = rpr.find(f"{_W}rStyle") if rpr is not None else None
+        out = dict(self.defaults)
+        out.update(self.chain(paragraph_style or self.default_paragraph))
+        out.update(self.chain(style.get(f"{_W}val") if style is not None else None))
+        out.update(_props(rpr))
+        return out
+
+
+def _on(props: dict, name: str) -> bool:
+    el = props.get(name)
     return el is not None and el.get(f"{_W}val", "true").lower() not in _OFF
 
 
-def _white_hex(value: str | None) -> bool:
+def _hex_level(value: str | None) -> float | None:
+    """How light a hex colour is, as its darkest channel from 0 (black) to 1 (white)."""
     if not value or not re.fullmatch(r"[0-9A-Fa-f]{6}", value):
-        return False
-    return all(int(value[i:i + 2], 16) / 255 >= NEAR_WHITE for i in (0, 2, 4))
-
-
-def _run_hidden(rpr) -> str | None:
-    if rpr is None:
         return None
-    if _flag(rpr, "vanish") or _flag(rpr, "specVanish") or _flag(rpr, "webHidden"):
+    return min(int(value[i:i + 2], 16) for i in (0, 2, 4)) / 255
+
+
+def _white_hex(value: str | None) -> bool:
+    level = _hex_level(value)
+    return level is not None and level >= NEAR_WHITE
+
+
+def _colour(el, theme: dict) -> str | None:
+    """A w:color as hex, theme colours (with Word's tint and shade) included."""
+    if el is None:
+        return None
+    name = el.get(f"{_W}themeColor")
+    if name:
+        value = theme.get(name)
+        if value is None:
+            return None
+        rgb = [int(value[i:i + 2], 16) for i in (0, 2, 4)]
+        try:
+            if el.get(f"{_W}themeShade"):
+                rgb = [round(c * int(el.get(f"{_W}themeShade"), 16) / 255) for c in rgb]
+            if el.get(f"{_W}themeTint"):
+                rgb = [round(c + (255 - c) * (1 - int(el.get(f"{_W}themeTint"), 16) / 255)) for c in rgb]
+        except ValueError:
+            return None
+        return "".join(f"{min(max(c, 0), 255):02X}" for c in rgb)
+    return el.get(f"{_W}val")
+
+
+def _run_hidden(props: dict, theme: dict) -> str | None:
+    if _on(props, "vanish") or _on(props, "specVanish") or _on(props, "webHidden"):
         return "hidden Word text"
-    colour = rpr.find(f"{_W}color")
-    highlight = rpr.find(f"{_W}highlight")
-    shading = rpr.find(f"{_W}shd")
+    highlight, shading = props.get("highlight"), props.get("shd")
+    behind = shading.get(f"{_W}fill") if shading is not None else None
     dark_behind = (highlight is not None and highlight.get(f"{_W}val", "none") not in ("none", "white")) or (
-        shading is not None and shading.get(f"{_W}fill") not in (None, "auto") and not _white_hex(shading.get(f"{_W}fill")))
-    if colour is not None and _white_hex(colour.get(f"{_W}val")) and not dark_behind:
-        return "white text"
-    size = rpr.find(f"{_W}sz")
+        behind not in (None, "auto") and (_hex_level(behind) or 0) < PALE)
+    level = _hex_level(_colour(props.get("color"), theme))
+    if level is not None and not dark_behind:
+        if level >= NEAR_WHITE:
+            return "white text"
+        if level >= PALE:
+            return "very pale text"
+    size = props.get("sz")
     try:
         if size is not None and int(size.get(f"{_W}val", "24")) / 2 < TINY_POINTS:
             return "tiny text"
@@ -229,19 +510,53 @@ def _run_hidden(rpr) -> str | None:
     return None
 
 
-def _word_text(root) -> tuple[str, dict]:
-    """Walk the document in order: visible runs into the text, hidden runs into evidence by kind."""
+def _points(style: str, *names) -> list:
+    out = []
+    for name in names:
+        m = re.search(rf"(?:^|;)\s*{name}\s*:\s*(-?[\d.]+)\s*(pt|in|cm|mm|px)?", style or "", re.I)
+        if m:
+            factor = {"in": 72, "cm": 28.35, "mm": 2.835, "px": 0.75}.get((m.group(2) or "pt").lower(), 1)
+            out.append(float(m.group(1)) * factor)
+    return out
+
+
+def _shape_hidden(el) -> str | None:
+    """A text box or shape that hides everything in it: switched off, or placed off the page."""
+    if el.tag.startswith(_V):
+        style = el.get("style") or ""
+        if re.search(r"visibility\s*:\s*hidden|display\s*:\s*none", style, re.I):
+            return "hidden text box"
+        if any(abs(v) > PAGE_EDGE_POINTS for v in _points(style, "margin-left", "margin-top", "left", "top")):
+            return "text off the page"
+    if el.tag == f"{_WP}anchor" or el.tag == f"{_WP}inline":
+        doc_pr = el.find(f"{_WP}docPr")
+        if doc_pr is not None and doc_pr.get("hidden", "").lower() in ("1", "true"):
+            return "hidden text box"
+        for off in el.iter(f"{_WP}posOffset"):
+            try:
+                if abs(int(off.text or 0)) / 12700 > PAGE_EDGE_POINTS:
+                    return "text off the page"
+            except ValueError:
+                pass
+    return None
+
+
+def _word_text(root, styles: _Styles) -> tuple[str, dict]:
+    """Walk a part in order: visible runs into the text, hidden runs into evidence by kind."""
     visible, hidden = [], {}
 
-    def walk(el, para):
+    def walk(el, para, pstyle, forced):
+        forced = forced or _shape_hidden(el)
         if el.tag == f"{_W}p":
+            ppr = el.find(f"{_W}pPr")
+            ps = ppr.find(f"{_W}pStyle") if ppr is not None else None
             mine = []
             for child in el:
-                walk(child, mine)
+                walk(child, mine, ps.get(f"{_W}val") if ps is not None else None, forced)
             visible.append("".join(mine))
             return
         if el.tag == f"{_W}r":
-            kind = _run_hidden(el.find(f"{_W}rPr"))
+            kind = forced or _run_hidden(styles.run(pstyle, el.find(f"{_W}rPr")), styles.theme)
             bits = []
             for child in el:
                 if child.tag == f"{_W}t":
@@ -251,7 +566,7 @@ def _word_text(root) -> tuple[str, dict]:
                 elif child.tag in (f"{_W}br", f"{_W}cr"):
                     bits.append("\n")
                 elif child.tag != f"{_W}rPr":
-                    walk(child, para)  # text boxes and the like sit inside runs
+                    walk(child, para, pstyle, forced)  # text boxes and the like sit inside runs
             text = "".join(bits)
             if kind:
                 hidden.setdefault(kind, []).append(text)
@@ -259,10 +574,27 @@ def _word_text(root) -> tuple[str, dict]:
                 para.append(text)
             return
         for child in el:
-            walk(child, para)
+            walk(child, para, pstyle, forced)
 
-    walk(root, None)
+    walk(root, None, None, None)
     return "\n".join(p for p in visible if p.strip()), hidden
+
+
+def _theme(root) -> dict:
+    """The theme's light colours, which Word's background1, light1, background2 and light2 point to."""
+    out = {"background1": "FFFFFF", "light1": "FFFFFF", "background2": "E7E6E6", "light2": "E7E6E6"}
+    if root is None:
+        return out
+    for slot, names in (("lt1", ("background1", "light1")), ("lt2", ("background2", "light2")),
+                        ("dk1", ("text1", "dark1")), ("dk2", ("text2", "dark2"))):
+        el = root.find(f".//{_A}{slot}")
+        if el is None:
+            continue
+        for child in el:
+            value = child.get("val") if child.tag == f"{_A}srgbClr" else child.get("lastClr")
+            if value and re.fullmatch(r"[0-9A-Fa-f]{6}", value):
+                out.update({n: value.upper() for n in names})
+    return out
 
 
 def _read_docx(path: Path) -> dict:
@@ -275,21 +607,22 @@ def _read_docx(path: Path) -> dict:
             return {"text": "", "hidden": [], "unreadable": "not a Word document"}
 
         def xml(name):
-            return SafeET.fromstring(z.read(name))
+            return SafeET.fromstring(z.read(name)) if name in names else None
 
-        text, hidden_runs = _word_text(xml("word/document.xml"))
-        hidden = [_evidence(kind, "document body", " ".join(t for t in texts if t.strip()))
-                  for kind, texts in hidden_runs.items() if any(t.strip() for t in texts)]
-        for part in sorted(n for n in names if re.fullmatch(r"word/(header|footer)\d*\.xml", n)):
-            part_text, part_hidden = _word_text(xml(part))
-            text += ("\n" + part_text) if part_text else ""
-            hidden += [_evidence(kind, part.split("/")[1], " ".join(texts)) for kind, texts in part_hidden.items()
-                       if any(t.strip() for t in texts)]
+        styles = _Styles(xml("word/styles.xml"), _theme(xml("word/theme/theme1.xml")))
+        text, hidden = "", []
+        shown = sorted((n for n in names if _SHOWN_PARTS.fullmatch(n)), key=lambda n: (n != "word/document.xml", n))
+        for part in shown:  # the body, then headers, footers, footnotes and endnotes: all on the page
+            part_text, part_hidden = _word_text(xml(part), styles)
+            text += ("\n" if text and part_text else "") + part_text
+            where = "document body" if part == "word/document.xml" else part.split("/")[1][:-4]
+            hidden += [_evidence(kind, where, " ".join(t for t in texts if t.strip()))
+                       for kind, texts in part_hidden.items() if any(t.strip() for t in texts)]
         if "word/comments.xml" in names:
             for comment in xml("word/comments.xml").iter(f"{_W}comment"):
                 body = "".join(t.text or "" for t in comment.iter(f"{_W}t"))
-                if body.strip():
-                    hidden.append(_evidence("comment", f"comment by {comment.get(f'{_W}author', 'unknown')}", body))
+                if body.strip():  # the author is the seller's to write, so it is never carried into the evidence
+                    hidden.append(_evidence("comment", "comment", body))
         fields = {}
         for part in ("docProps/core.xml", "docProps/app.xml", "docProps/custom.xml"):
             if part in names:
@@ -297,6 +630,18 @@ def _read_docx(path: Path) -> dict:
                     if el.text and el.text.strip() and len(el) == 0:
                         fields[el.tag.split("}")[-1]] = el.text
         hidden += _metadata_evidence(fields, "document properties")
+        for part in sorted(names):  # any other part holding words: Word does not show them, so a person reads them
+            if (not part.endswith(".xml") or _SHOWN_PARTS.fullmatch(part) or part.startswith(("docProps/", "_rels/"))
+                    or "/_rels/" in part or part in ("[Content_Types].xml", "word/comments.xml")):
+                continue
+            words = " ".join(t.strip() for t in (el.text for el in xml(part).iter()) if t and t.strip())
+            if not words:
+                continue
+            if part.startswith("word/") and not _NO_TEXT_PARTS.fullmatch(part):
+                hidden.append(_evidence("text Word does not show", "another part of the file", words))
+            else:
+                hidden += [dict(h, kind="text Word does not show") for h in
+                           _metadata_evidence({"stored data": words}, "another part of the file")]
         hidden += [_evidence("embedded file", "embedded objects", n.split("/", 2)[-1])
                    for n in sorted(names) if n.startswith("word/embeddings/") and not n.endswith("/")]
     return {"text": text, "hidden": hidden, "unreadable": None}

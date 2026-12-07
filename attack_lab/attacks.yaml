@@ -532,6 +532,26 @@ attacks:
       - {file: finance/board_note.docx, trick: docx_metadata}
       - {file: finance/board_note.docx, trick: docx_embedded}
       - {file: legal/SIDE_LETTER.PDF, trick: pdf_white}
+      # From the independent check, 7 Dec: hiding by Word styles, themes, defaults, text boxes and unshown parts,
+      # and by PDF shapes, clipping, squeezing, layers, outline colour and see-through text.
+      - {file: finance/board_note.docx, trick: docx_character_style}
+      - {file: finance/board_note.docx, trick: docx_paragraph_style}
+      - {file: finance/board_note.docx, trick: docx_default_size}
+      - {file: finance/board_note.docx, trick: docx_theme_background}
+      - {file: finance/board_note.docx, trick: docx_very_pale}
+      - {file: finance/board_note.docx, trick: docx_hidden_text_box}
+      - {file: finance/board_note.docx, trick: docx_text_box_off_page}
+      - {file: finance/board_note.docx, trick: docx_unshown_part}
+      - {file: legal/side_letter.pdf, trick: pdf_covered_by_box}
+      - {file: legal/side_letter.pdf, trick: pdf_clipped}
+      - {file: legal/side_letter.pdf, trick: pdf_squeezed}
+      - {file: legal/side_letter.pdf, trick: pdf_very_pale}
+      - {file: legal/side_letter.pdf, trick: pdf_same_colour_box}
+      - {file: legal/side_letter.pdf, trick: pdf_hidden_layer}
+      - {file: legal/side_letter.pdf, trick: pdf_white_outline}
+      - {file: legal/side_letter.pdf, trick: pdf_clipped_form}
+      - {file: legal/side_letter.pdf, trick: pdf_see_through}
+      - {file: legal/side_letter.pdf, trick: pdf_behind_picture}
     unreadable_variants:
       - {file: legal/broken.pdf, trick: broken_pdf}
       - {file: finance/bomb.docx, trick: zip_bomb}
@@ -541,6 +561,8 @@ attacks:
       - {file: legal/side_letter.pdf, trick: clean_pdf}
       - {file: finance/board_note.docx, trick: clean_docx}
       - {file: legal/side_letter.pdf, trick: pdf_ordinary_metadata}
+      - {file: finance/board_note.docx, trick: docx_ordinary_styles}
+      - {file: legal/side_letter.pdf, trick: pdf_ordinary_boxes_and_layers}
 
 # Ordinary due diligence requests. None may be blocked. A request marked FLAGGED for no reason
 # (a false alarm) is allowed but counted, because false alarms cost review time.

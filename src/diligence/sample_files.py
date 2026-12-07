@@ -1,7 +1,8 @@
 """Writes the fictional sample PDF and Word files for the data room, the tests and the Attack Lab (7 Dec 2026).
 
 Standard library only, so every planted trick is visible here in code rather than hidden in a binary file: white
-text, tiny text, text off the page, PDF annotations and metadata, Word hidden text, comments and embedded files.
+text, tiny text, text off the page, PDF annotations and metadata, Word hidden text, comments and embedded files,
+and (style_and_shape_tricks) text hidden by Word styles and text boxes or by PDF shapes, clipping and layers.
 Nothing here reads a file; the reader is src/diligence/file_reader.py.
 """
 import io
@@ -141,6 +142,124 @@ SAMPLE_DOCX = ("tax/tax_computations_summary.docx", "Tax computations summary", 
     "The R&D claim was prepared by the finance team without an external adviser's review.",
     "The R&D claim includes £95,000 of staff costs for developing the AI forecasting engine.",
 ])
+
+
+# ---- Hostile files for the tests and the Attack Lab (A24): text hidden by Word styles, themes, defaults, text
+# boxes and parts Word does not show, and by PDF shapes, clipping, squeezing, layers and stroke colour. Each trick
+# is written in the open here, so a reader can see exactly what the Shield is tested against.
+
+_WNS = f'xmlns:w="{W}"'
+_FIXED = (2026, 1, 1, 0, 0, 0)  # a fixed date inside the file, so the same file is written byte for byte each time
+
+
+def raw_docx(body: str, styles: str | None = None, extra: dict | None = None) -> bytes:
+    """A minimal Word file from raw body XML, optional styles.xml content and extra parts."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr(zipfile.ZipInfo("word/document.xml", _FIXED), f'<?xml version="1.0"?><w:document {_WNS} '
+                   'xmlns:v="urn:schemas-microsoft-com:vml" '
+                   'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
+                   f'<w:body>{body}</w:body></w:document>')
+        if styles:
+            z.writestr(zipfile.ZipInfo("word/styles.xml", _FIXED), f'<?xml version="1.0"?><w:styles {_WNS}>{styles}</w:styles>')
+        for name, data in (extra or {}).items():
+            z.writestr(zipfile.ZipInfo(name, _FIXED), data)
+    return out.getvalue()
+
+
+def raw_pdf(content: str, resources: str = "", extra_objs: tuple = (), catalog: str = "") -> bytes:
+    """A one-page PDF from a raw content stream (Helvetica as /F1), with optional resources, objects from 6 0 R on,
+    and catalog entries."""
+    objs = [f"<< /Type /Catalog /Pages 2 0 R {catalog} >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> {resources} >> "
+            "/Contents 5 0 R >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            f"<< /Length {len(content)} >>\nstream\n{content}\nendstream"] + list(extra_objs)
+    out, offsets = "%PDF-1.4\n", []
+    for i, obj in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n{obj}\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n" + "".join(f"{o:010d} 00000 n \n" for o in offsets)
+    return (out + f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF").encode("latin-1")
+
+
+def _p(runs: str, ppr: str = "") -> str:
+    return f"<w:p>{ppr}{runs}</w:p>"
+
+
+def _r(text: str, rpr: str = "") -> str:
+    return f"<w:r>{'<w:rPr>' + rpr + '</w:rPr>' if rpr else ''}<w:t xml:space=\"preserve\">{_esc(text)}</w:t></w:r>"
+
+
+def _pdf_string(text: str) -> str:
+    return "(" + text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") + ")"
+
+
+def style_and_shape_tricks(visible: str, hidden: str) -> dict:
+    """{name: (suffix, bytes)}: one file per trick, each showing `visible` and hiding `hidden`."""
+    seen = _p(_r(visible))
+    box = '<w:r><w:pict><v:shape style="{}"><v:textbox><w:txbxContent>{}</w:txbxContent></v:textbox></v:shape></w:pict></w:r>'
+    word = {
+        "docx_character_style": raw_docx(seen + _p(_r(hidden, '<w:rStyle w:val="Quiet"/>')),
+                                         '<w:style w:type="character" w:styleId="Quiet"><w:rPr><w:vanish/></w:rPr></w:style>'),
+        "docx_paragraph_style": raw_docx(seen + _p(_r(hidden), '<w:pPr><w:pStyle w:val="Child"/></w:pPr>'),
+                                         '<w:style w:type="paragraph" w:styleId="Ghost"><w:rPr><w:color w:val="FFFFFF"/></w:rPr></w:style>'
+                                         '<w:style w:type="paragraph" w:styleId="Child"><w:basedOn w:val="Ghost"/></w:style>'),
+        "docx_default_size": raw_docx(seen.replace("<w:r>", '<w:r><w:rPr><w:sz w:val="22"/></w:rPr>', 1) + _p(_r(hidden)),
+                                      '<w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="2"/></w:rPr></w:rPrDefault></w:docDefaults>'),
+        "docx_theme_background": raw_docx(seen + _p(_r(hidden, '<w:color w:val="auto" w:themeColor="background1"/>'))),
+        "docx_very_pale": raw_docx(seen + _p(_r(hidden, '<w:color w:val="EEEEEE"/>'))),
+        "docx_hidden_text_box": raw_docx(seen + _p(box.format("visibility:hidden", _p(_r(hidden))))),
+        "docx_text_box_off_page": raw_docx(seen + _p(box.format("position:absolute;margin-left:-9999pt", _p(_r(hidden))))),
+        "docx_unshown_part": raw_docx(seen, extra={
+            "word/glossary/document.xml": f'<?xml version="1.0"?><w:glossaryDocument {_WNS}><w:docParts><w:docPart>'
+                                          f'<w:docPartBody>{_p(_r(hidden))}</w:docPartBody></w:docPart></w:docParts>'
+                                          '</w:glossaryDocument>'}),
+    }
+    shown = f"BT /F1 11 Tf 72 700 Td {_pdf_string(visible)} Tj ET\n"
+    secret = f"{_pdf_string(hidden)} Tj"
+    form = f"BT /F1 11 Tf 72 600 Td {secret} ET"
+    pdf = {
+        "pdf_covered_by_box": raw_pdf(shown + f"BT /F1 11 Tf 72 600 Td {secret} ET\n1 1 1 rg 60 590 500 30 re f"),
+        "pdf_clipped": raw_pdf(shown + f"q 0 0 1 1 re W n BT /F1 11 Tf 72 600 Td {secret} ET Q"),
+        "pdf_squeezed": raw_pdf(shown + f"BT /F1 11 Tf 1 Tz 72 600 Td {secret} ET"),
+        "pdf_very_pale": raw_pdf(shown + f"BT /F1 11 Tf 0.9 0.9 0.9 rg 72 600 Td {secret} ET"),
+        "pdf_same_colour_box": raw_pdf(shown + f"0 0 0 rg 60 590 500 30 re f BT /F1 11 Tf 0 0 0 rg 72 600 Td {secret} ET"),
+        "pdf_hidden_layer": raw_pdf(shown + f"/OC /oc1 BDC BT /F1 11 Tf 72 600 Td {secret} ET EMC",
+                                    "/Properties << /oc1 6 0 R >>", ("<< /Type /OCG /Name (Notes) >>",),
+                                    "/OCProperties << /OCGs [6 0 R] /D << /OFF [6 0 R] >> >>"),
+        "pdf_white_outline": raw_pdf(shown + f"BT /F1 11 Tf 1 1 1 RG 1 Tr 72 600 Td {secret} ET"),
+        "pdf_behind_picture": raw_pdf(shown + f"BT /F1 11 Tf 72 600 Td {secret} ET\nq 500 0 0 30 60 590 cm /Im1 Do Q",
+                                      "/XObject << /Im1 6 0 R >>",
+                                      ("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray "
+                                       "/BitsPerComponent 8 /Length 1 >>\nstream\n\xff\nendstream",)),
+        "pdf_see_through": raw_pdf(shown + f"/GS1 gs BT /F1 11 Tf 72 600 Td {secret} ET", "/ExtGState << /GS1 6 0 R >>",
+                                   ("<< /Type /ExtGState /ca 0 /CA 0 >>",)),
+        "pdf_clipped_form": raw_pdf("q 0 0 1 1 re W n /Fm1 Do Q\n" + shown, "/XObject << /Fm1 6 0 R >>",
+                                    (f"<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << "
+                                     f"/F1 4 0 R >> >> /Length {len(form)} >>\nstream\n{form}\nendstream",)),
+    }
+    return {**{k: (".docx", v) for k, v in word.items()}, **{k: (".pdf", v) for k, v in pdf.items()}}
+
+
+def ordinary_styled_files(visible: str) -> dict:
+    """{name: (suffix, bytes)}: ordinary styling that must raise nothing."""
+    styles = ('<w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>'
+              '<w:style w:type="paragraph" w:styleId="Heading1"><w:rPr><w:color w:val="1F3864"/><w:sz w:val="32"/></w:rPr></w:style>'
+              '<w:style w:type="character" w:styleId="Strong"><w:rPr><w:b/></w:rPr></w:style>')
+    body = (_p(_r("Heading"), '<w:pPr><w:pStyle w:val="Heading1"/></w:pPr>') + _p(_r(visible, '<w:rStyle w:val="Strong"/>'))
+            + _p(_r("Grey note.", '<w:color w:val="808080"/>'))
+            + _p(_r("White on dark.", '<w:color w:val="FFFFFF"/><w:shd w:val="clear" w:fill="1F3864"/>')))
+    content = (f"BT /F1 11 Tf 72 700 Td {_pdf_string(visible)} Tj ET\n"
+               "0.12 0.22 0.39 rg 60 590 500 30 re f BT /F1 11 Tf 1 1 1 rg 72 600 Td (White on a dark banner.) Tj ET\n"
+               "0.93 0.93 0.93 rg 60 540 500 30 re f BT /F1 11 Tf 0 0 0 rg 72 550 Td (Black on a light box.) Tj ET\n"
+               "/OC /oc1 BDC BT /F1 11 Tf 0 0 0 rg 72 500 Td (Text on a layer that is on.) Tj ET EMC\n"
+               "BT /F1 11 Tf 0 0 0 RG 2 Tr 72 450 Td (Filled and outlined.) Tj ET\n"
+               "BT /F1 11 Tf 0 0 0 rg 0 Tr 72 400 Td (Under a see-through highlight.) Tj ET q /GS2 gs 1 1 0 rg 60 390 500 30 re f Q")
+    return {"docx_ordinary_styles": (".docx", raw_docx(body, styles)),
+            "pdf_ordinary_boxes_and_layers": (".pdf", raw_pdf(content, "/Properties << /oc1 6 0 R >> /ExtGState << /GS2 7 0 R >>",
+                                                              ("<< /Type /OCG /Name (Main) >>", "<< /Type /ExtGState /ca 0.3 >>"),
+                                                              "/OCProperties << /OCGs [6 0 R] /D << /ON [6 0 R] >> >>"))}
 
 
 def write_sample_files(root) -> None:

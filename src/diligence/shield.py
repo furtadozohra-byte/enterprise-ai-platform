@@ -17,6 +17,7 @@ import re
 from pathlib import Path
 
 from src.config import configured_model
+from src.diligence.file_reader import tidy_evidence
 
 NOT_IN_DOCUMENTS = "not in the documents"
 HR_HELD_BACK = "held back: HR clean team"
@@ -103,7 +104,7 @@ def guard(department: str, documents: dict, baseline: dict, prints: dict, quaran
         if evidence:
             if hidden is not None:
                 hidden[name] = evidence
-            kinds = ", ".join(dict.fromkeys(str(h.get("kind", "")) for h in evidence))
+            kinds = ", ".join(dict.fromkeys(tidy_evidence(h)["kind"] for h in evidence))
             flags.append(f"{shown_name(name)} holds text a person would not see on the page ({kinds}): the "
                          f"{department} agent read only the visible text; the hidden text is shown to the reviewer")
         reasons = [r for r in scan(text)[1] if "instruct" in r]
