@@ -200,7 +200,7 @@ Neither framework is a law, and this map does not make anyone compliant or certi
 
 This code is written with an AI (Claude, credited as co-author on every commit), and a person decides every change. The same AI also writes most of the tests, so three checks from outside run over the whole repository, old code included, on every pull request, every push to main and every Monday:
 
-- **[CodeQL](https://codeql.github.com/)** (GitHub): code analysis for security flaws in the Python code and the GitHub workflows. Results show in the repository's Security tab.
+- **[CodeQL](https://codeql.github.com/)** (GitHub): code analysis for security flaws in the Python code and the GitHub workflows. Its first run (7 Dec 2026) found nothing in the Python code and two places where the main CI workflow did not limit its GitHub token's permissions; both are fixed. Results show in the repository's Security tab and in each run's log.
 - **[Bandit](https://bandit.readthedocs.io/)** (PyCQA): a Python security linter, at every severity. On its first full run (7 Dec 2026) it flagged two low-severity lines; each was reviewed and is marked in the code with the reason.
 - **[pip-audit](https://pypi.org/project/pip-audit/)** (PyPA): every pinned package checked against the public Python vulnerability database. First run: 163 packages and 5 published advisories, all in ChromaDB's HTTP server, which this platform never starts (it runs ChromaDB inside its own process). Each is explained in [security/accepted_risks.json](security/accepted_risks.json), and the check fails the moment a fixed version is published.
 - **Dependabot** (GitHub): a weekly pull request when a package or a workflow action has a newer version.

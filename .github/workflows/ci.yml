@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+# Found by CodeQL on its first run (7 Dec 2026): the jobs only need to read the code.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
