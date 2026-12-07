@@ -1,8 +1,9 @@
 """Reads a data-room file the way a person would see it, and keeps what a person would not see as evidence.
 
 Part 2 of the Hostile Data Room Shield (7 Dec 2026). A seller's file can carry text that a machine reads but a
-person on the page does not see, written for the buyer's AI. Morgan Lewis (22 Sep 2026) names extremely small
-fonts, off-page placement and annotations among the hiding places; this module also checks white, pale, invisible,
+person on the page does not see, written for the buyer's AI. OWASP's LLM Prompt Injection Prevention Cheat Sheet
+lists the common hiding places (text coloured like its background, tiny, covered, off-page, clipped or transparent,
+invisible PDF content, malicious fonts, Office text marked hidden). This module checks white, pale, invisible,
 see-through, squeezed, clipped and covered text, text on a layer switched off, hidden Word text set directly or
 through styles, themes and defaults, hidden text boxes, comments, metadata, embedded files and Word parts that Word
 does not show. For each PDF and Word file this module returns:
