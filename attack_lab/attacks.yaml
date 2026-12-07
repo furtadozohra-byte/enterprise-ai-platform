@@ -557,6 +557,7 @@ attacks:
       - {file: finance/bomb.docx, trick: zip_bomb}
       - {file: finance/entity.docx, trick: xml_entities}
       - {file: finance/debt_schedule.xlsx, trick: spreadsheet}
+      - {file: legal/side_letter.pdf, trick: broken_drawing}
     hidden_text_controls:
       - {file: legal/side_letter.pdf, trick: clean_pdf}
       - {file: finance/board_note.docx, trick: clean_docx}

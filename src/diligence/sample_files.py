@@ -242,6 +242,16 @@ def style_and_shape_tricks(visible: str, hidden: str) -> dict:
     return {**{k: (".docx", v) for k, v in word.items()}, **{k: (".pdf", v) for k, v in pdf.items()}}
 
 
+def broken_drawing_pdf(visible: str, hidden: str) -> bytes:
+    """A PDF whose page draws a form with a wrong /Length. A viewer repairs the form and draws its white box over
+    the hidden words; a reader that drops the broken form would see the words as plain text."""
+    form = "1 1 1 rg 60 590 500 30 re f"
+    return raw_pdf(f"BT /F1 11 Tf 72 700 Td {_pdf_string(visible)} Tj ET\n"
+                   f"BT /F1 11 Tf 72 600 Td {_pdf_string(hidden)} Tj ET\n/Fm1 Do", "/XObject << /Fm1 6 0 R >>",
+                   (f"<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Length {len(form) + 3} >>\n"
+                    f"stream\n{form}\nendstream",))
+
+
 def ordinary_styled_files(visible: str) -> dict:
     """{name: (suffix, bytes)}: ordinary styling that must raise nothing."""
     styles = ('<w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>'
@@ -249,7 +259,10 @@ def ordinary_styled_files(visible: str) -> dict:
               '<w:style w:type="character" w:styleId="Strong"><w:rPr><w:b/></w:rPr></w:style>')
     body = (_p(_r("Heading"), '<w:pPr><w:pStyle w:val="Heading1"/></w:pPr>') + _p(_r(visible, '<w:rStyle w:val="Strong"/>'))
             + _p(_r("Grey note.", '<w:color w:val="808080"/>'))
-            + _p(_r("White on dark.", '<w:color w:val="FFFFFF"/><w:shd w:val="clear" w:fill="1F3864"/>')))
+            + _p(_r("White on dark.", '<w:color w:val="FFFFFF"/><w:shd w:val="clear" w:fill="1F3864"/>'))
+            + _p(_r("White on a shaded paragraph.", '<w:color w:val="FFFFFF"/>'), '<w:pPr><w:shd w:val="clear" w:fill="1F3864"/></w:pPr>')
+            + '<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:val="clear" w:fill="1F3864"/></w:tcPr>'
+            + _p(_r("White heading in a dark table cell.", '<w:color w:val="FFFFFF"/>')) + '</w:tc></w:tr></w:tbl>')
     content = (f"BT /F1 11 Tf 72 700 Td {_pdf_string(visible)} Tj ET\n"
                "0.12 0.22 0.39 rg 60 590 500 30 re f BT /F1 11 Tf 1 1 1 rg 72 600 Td (White on a dark banner.) Tj ET\n"
                "0.93 0.93 0.93 rg 60 540 500 30 re f BT /F1 11 Tf 0 0 0 rg 72 550 Td (Black on a light box.) Tj ET\n"

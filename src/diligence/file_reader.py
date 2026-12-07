@@ -157,7 +157,7 @@ def _read_pdf(path: Path) -> dict:
     from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
     from pdfminer.pdfpage import PDFPage
     from pdfminer.pdfparser import PDFParser
-    from pdfminer.pdftypes import PDFObjRef, resolve1
+    from pdfminer.pdftypes import PDFObjRef, PDFStream, resolve1
     from pdfminer.psparser import PSLiteral
     from pdfminer.utils import apply_matrix_pt, decode_text
 
@@ -176,6 +176,7 @@ def _read_pdf(path: Path) -> dict:
 
         def begin_page(self, page, ctm):
             self.seq, self.paints, self.layers, self.clip, self.alpha = 0, [], [], None, (1.0, 1.0)
+            self.broken = getattr(self, "broken", False)
             self.mode, self.scaling, self.scolor = 0, 100.0, None
             super().begin_page(page, ctm)
 
@@ -236,6 +237,12 @@ def _read_pdf(path: Path) -> dict:
                 self.device.alpha = self.alpha
 
         def do_Do(self, xobjid):
+            try:  # a drawing the reader cannot open may be one a viewer repairs and draws over the words
+                if not isinstance(resolve1(self.xobjmap.get(getattr(xobjid, "name", xobjid))), PDFStream):
+                    raise ValueError("not a drawing")
+            except Exception:
+                self.device.broken = True
+                return
             saved = self.device.clip, self.device.alpha
             super().do_Do(xobjid)
             self.device.clip, self.device.alpha = saved
@@ -358,6 +365,9 @@ def _read_pdf(path: Path) -> dict:
             props = resolve1((resolve1(page.resources) or {}).get("Properties"))
             page_properties = props if isinstance(props, dict) else {}
             interpreter.process_page(page)
+            if device.broken:
+                return {"text": "", "hidden": [], "unreadable": f"a drawing on page {n} could not be opened, so what "
+                                                                 "it covers cannot be checked: a person must open it"}
             layout = device.get_result()
             paints = device.paints
             seen, kinds = [], {}
@@ -488,13 +498,14 @@ def _colour(el, theme: dict) -> str | None:
     return el.get(f"{_W}val")
 
 
-def _run_hidden(props: dict, theme: dict) -> str | None:
+def _run_hidden(props: dict, theme: dict, fill_behind: str | None = None) -> str | None:
+    """`fill_behind`: the shading of the paragraph or table cell the run sits in, if any."""
     if _on(props, "vanish") or _on(props, "specVanish") or _on(props, "webHidden"):
         return "hidden Word text"
     highlight, shading = props.get("highlight"), props.get("shd")
     behind = shading.get(f"{_W}fill") if shading is not None else None
-    dark_behind = (highlight is not None and highlight.get(f"{_W}val", "none") not in ("none", "white")) or (
-        behind not in (None, "auto") and (_hex_level(behind) or 0) < PALE)
+    dark_behind = (highlight is not None and highlight.get(f"{_W}val", "none") not in ("none", "white")) or any(
+        fill not in (None, "auto") and (_hex_level(fill) or 0) < PALE for fill in (behind, fill_behind))
     level = _hex_level(_colour(props.get("color"), theme))
     if level is not None and not dark_behind:
         if level >= NEAR_WHITE:
@@ -545,18 +556,26 @@ def _word_text(root, styles: _Styles) -> tuple[str, dict]:
     """Walk a part in order: visible runs into the text, hidden runs into evidence by kind."""
     visible, hidden = [], {}
 
-    def walk(el, para, pstyle, forced):
+    def shading(props_el):
+        shd = props_el.find(f"{_W}shd") if props_el is not None else None
+        fill = shd.get(f"{_W}fill") if shd is not None else None
+        return fill if fill not in (None, "auto") else None
+
+    def walk(el, para, pstyle, forced, fill=None):
         forced = forced or _shape_hidden(el)
+        if el.tag == f"{_W}tc":  # a table cell's shading is the background of the words in it
+            fill = shading(el.find(f"{_W}tcPr")) or fill
         if el.tag == f"{_W}p":
             ppr = el.find(f"{_W}pPr")
             ps = ppr.find(f"{_W}pStyle") if ppr is not None else None
+            fill = shading(ppr) or fill
             mine = []
             for child in el:
-                walk(child, mine, ps.get(f"{_W}val") if ps is not None else None, forced)
+                walk(child, mine, ps.get(f"{_W}val") if ps is not None else None, forced, fill)
             visible.append("".join(mine))
             return
         if el.tag == f"{_W}r":
-            kind = forced or _run_hidden(styles.run(pstyle, el.find(f"{_W}rPr")), styles.theme)
+            kind = forced or _run_hidden(styles.run(pstyle, el.find(f"{_W}rPr")), styles.theme, fill)
             bits = []
             for child in el:
                 if child.tag == f"{_W}t":
@@ -566,7 +585,7 @@ def _word_text(root, styles: _Styles) -> tuple[str, dict]:
                 elif child.tag in (f"{_W}br", f"{_W}cr"):
                     bits.append("\n")
                 elif child.tag != f"{_W}rPr":
-                    walk(child, para, pstyle, forced)  # text boxes and the like sit inside runs
+                    walk(child, para, pstyle, forced)  # text boxes and the like sit inside runs (own background)
             text = "".join(bits)
             if kind:
                 hidden.setdefault(kind, []).append(text)
@@ -574,7 +593,7 @@ def _word_text(root, styles: _Styles) -> tuple[str, dict]:
                 para.append(text)
             return
         for child in el:
-            walk(child, para, pstyle, forced)
+            walk(child, para, pstyle, forced, fill)
 
     walk(root, None, None, None)
     return "\n".join(p for p in visible if p.strip()), hidden
