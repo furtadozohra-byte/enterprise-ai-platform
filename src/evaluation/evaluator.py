@@ -152,8 +152,10 @@ def default_metrics(judge):
     from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
 
     # No written reasons from the judge: each one is another model call against the free tier's daily limit.
-    return [AnswerRelevancyMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False),
-            FaithfulnessMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False)]
+    # eval_mode "llm": the named judge makes every decision, whatever DEEPEVAL_EVAL_MODE says (DeepEval 4 can
+    # otherwise hand decisions to a different, third-party model).
+    return [AnswerRelevancyMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False, eval_mode="llm"),
+            FaithfulnessMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False, eval_mode="llm")]
 
 
 def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CASES) -> dict:

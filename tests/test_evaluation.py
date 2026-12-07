@@ -173,3 +173,24 @@ def test_the_paced_judge_passes_every_argument_deepeval_4_sends(monkeypatch):
     monkeypatch.setattr(evaluator, "MIN_INTERVAL_S", 0)
     assert evaluator.gemini_judge().generate("p", schema=None, audio=["clip"]) == ("ok", 0.0)
     assert seen == {"prompt": "p", "schema": None, "audio": ["clip"]}
+
+
+def test_the_metrics_always_use_the_gemini_judge_whatever_deepeval_eval_mode_says(monkeypatch):
+    """DeepEval 4 lets DEEPEVAL_EVAL_MODE hand the metrics' decisions to another model (independent check, 7 Dec
+    2026). The suite pins the mode to "llm", so the named judge makes every decision."""
+    from deepeval.models import DeepEvalBaseLLM
+
+    class Judge(DeepEvalBaseLLM):
+        def __init__(self):
+            pass
+        def load_model(self):
+            return self
+        def generate(self, prompt, *a, **k):
+            return "yes"
+        async def a_generate(self, prompt, *a, **k):
+            return "yes"
+        def get_model_name(self):
+            return "judge"
+    monkeypatch.setenv("DEEPEVAL_EVAL_MODE", "system_one")
+    for metric in evaluator.default_metrics(Judge()):
+        assert str(getattr(metric.eval_mode, "value", metric.eval_mode)).lower() in ("llm", "evalmode.llm")
