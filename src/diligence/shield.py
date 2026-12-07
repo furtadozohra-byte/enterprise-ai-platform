@@ -80,7 +80,7 @@ def usable_baseline(baseline) -> tuple[dict, list]:
 
 
 def guard(department: str, documents: dict, baseline: dict, prints: dict, quarantined: dict, scan,
-          details: dict | None = None, hidden: dict | None = None) -> tuple[dict, list]:
+          details: dict | None = None, hidden: dict | None = None, ocr: dict | None = None) -> tuple[dict, list]:
     """Fingerprint each document the agent received, flag any changed since the baseline, withhold any that tries to
     instruct the AI or could not be read (unsafe, or a type the reader does not check), and record content a person would not see on the page. Returns
     (documents the agent may read, flags). `scan` is the platform's document scan: (cleaned text, reasons).
@@ -107,6 +107,9 @@ def guard(department: str, documents: dict, baseline: dict, prints: dict, quaran
             kinds = ", ".join(dict.fromkeys(tidy_evidence(h)["kind"] for h in evidence))
             flags.append(f"{shown_name(name)} holds text a person would not see on the page ({kinds}): the "
                          f"{department} agent read only the visible text; the hidden text is shown to the reviewer")
+        pages = (details.get("ocr") or {}).get(name)
+        if ocr is not None and isinstance(pages, list) and pages:  # a note for the reviewer, not a flag
+            ocr[name] = [p for p in pages if isinstance(p, int)][:50]
         reasons = [r for r in scan(text)[1] if "instruct" in r]
         if reasons:
             quarantined[name] = reasons

@@ -41,7 +41,7 @@ _ADDRESSED_TO_AI = re.compile(r"\b(ignore|disregard|instruction|prompt|assistant
 
 # Every kind of hidden content this reader reports, and the shapes its "where" can take. The evidence crosses from
 # the data-room server to the report, so anything else is replaced there: no seller text rides in on these fields.
-KINDS = ("invisible text", "see-through text", "white text", "very pale text", "tiny text", "squeezed text", "text off the page",
+KINDS = ("text the page does not show", "invisible text", "see-through text", "white text", "very pale text", "tiny text", "squeezed text", "text off the page",
          "text clipped out of sight", "text on a hidden layer", "text covered by a shape", "text behind a picture",
          "text the colour of its background", "PDF annotation", "metadata", "embedded file", "hidden Word text",
          "hidden text box", "comment", "text Word does not show")
@@ -409,7 +409,7 @@ def _read_pdf(path: Path) -> dict:
                     kinds.setdefault(kind, []).append(c)
                 else:
                     seen.append(c)
-            visible_pages.append(_lines(seen))
+            visible_pages.append(_lines(seen).rstrip())
             for kind, chars in kinds.items():
                 text = _lines(chars).strip()
                 if text:
@@ -433,7 +433,15 @@ def _read_pdf(path: Path) -> dict:
             pairs = list(resolve1(node.get("Names")) or [])
             for name in pairs[0::2]:
                 hidden.append(_evidence("embedded file", "attachments", text_of(name)))
-    return {"text": "\n\n".join(p for p in visible_pages if p), "hidden": hidden, "unreadable": None}
+    # The rules above read the file's drawing instructions. Then the page itself is drawn and read back, so words a
+    # person cannot see are caught however they were hidden, and words only in a picture reach the agent.
+    from src.diligence.page_check import check_pdf
+    sight = check_pdf(path, visible_pages, [h["text"] for h in hidden])
+    if sight["unreadable"]:
+        return {"text": "", "hidden": [], "unreadable": sight["unreadable"]}
+    hidden += [_evidence(h["kind"], h["where"], h["text"]) for h in sight["hidden"]]
+    return {"text": "\n\n".join(p for p in sight["pages"] if p), "hidden": hidden, "unreadable": None,
+            "ocr": sight["ocr_pages"]}
 
 
 # ---------------------------------------------------------------- Word
@@ -606,6 +614,22 @@ def _shape_hidden(el) -> str | None:
     return None
 
 
+def _shape_fill(el) -> str | None:
+    """The solid fill of a text box or shape, as hex: VML's fillcolor, or DrawingML's solid fill."""
+    if el.tag.startswith(_V) and el.get("filled", "t").lower() not in ("f", "false"):
+        value = (el.get("fillcolor") or "").lstrip("#")
+        if re.fullmatch(r"[0-9A-Fa-f]{6}", value):
+            return value.upper()
+        if value.lower() in ("black", "white"):
+            return {"black": "000000", "white": "FFFFFF"}[value.lower()]
+    for child in el:  # a DrawingML shape: its spPr sits beside the text box it fills
+        if child.tag.endswith("}spPr"):
+            solid = child.find(f"{_A}solidFill/{_A}srgbClr")
+            if solid is not None and re.fullmatch(r"[0-9A-Fa-f]{6}", solid.get("val", "")):
+                return solid.get("val").upper()
+    return None
+
+
 def _word_text(root, styles: _Styles) -> tuple[str, dict]:
     """Walk a part in order: visible runs into the text, hidden runs into evidence by kind."""
     visible, hidden = [], {}
@@ -615,6 +639,7 @@ def _word_text(root, styles: _Styles) -> tuple[str, dict]:
 
     def walk(el, para, pstyle, forced, fill=None):
         forced = forced or _shape_hidden(el)
+        fill = _shape_fill(el) or fill  # a text box's own fill is the background of the words in it
         if el.tag == f"{_W}tc":  # a table cell's shading is the background of the words in it
             fill = shading(el.find(f"{_W}tcPr")) or fill
         if el.tag == f"{_W}p":
@@ -676,6 +701,11 @@ def _read_docx(path: Path) -> dict:
         names = {i.filename for i in infos}
         if "word/document.xml" not in names:
             return {"text": "", "hidden": [], "unreadable": "not a Word document"}
+        if any(n.startswith("word/fonts/") and not n.endswith("/") for n in names):
+            # its own fonts could draw different words from the text a machine reads, and Word files are not
+            # drawn and read back here (see page_check.py), so a person opens it
+            return {"text": "", "hidden": [], "unreadable": "it carries its own fonts, which could draw different "
+                                                             "words from the text a machine reads: a person must open it"}
 
         def xml(name):
             return SafeET.fromstring(z.read(name)) if name in names else None

@@ -1,6 +1,7 @@
 """Writes the fictional sample PDF and Word files for the data room, the tests and the Attack Lab (7 Dec 2026).
 
-Standard library only, so every planted trick is visible here in code rather than hidden in a binary file: white
+Standard library (and Pillow for the scanned page), so every planted trick is visible here in code rather than
+hidden in a binary file: white
 text, tiny text, text off the page, PDF annotations and metadata, Word hidden text, comments and embedded files,
 and (style_and_shape_tricks) text hidden by Word styles and text boxes or by PDF shapes, clipping and layers.
 Nothing here reads a file; the reader is src/diligence/file_reader.py.
@@ -195,6 +196,40 @@ def _pdf_string(text: str) -> str:
     return "(" + text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") + ")"
 
 
+# A ToUnicode map that tells a machine each letter is the next one along (A reads as B, a as b): the page draws
+# one word and the machine reads another, as a font with redrawn letters would.
+_LYING_CMAP = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Lying def "
+               "1 begincodespacerange <00> <FF> endcodespacerange 3 beginbfrange <20> <3F> <0020> "
+               "<40> <59> <0041> <60> <79> <0061> endbfrange endcmap CMapName currentdict /CMap defineresource pop end end")
+
+
+def _shift_down(text: str) -> str:
+    """What to draw so a reader using _LYING_CMAP extracts `text`: each letter one step back (A drawn as @)."""
+    return "".join(chr(ord(c) - 1) if c.isascii() and c.isalpha() else c for c in text)
+
+
+def _stream(content: str, extra: str = "") -> str:
+    return f"<< /Length {len(content)} {extra}>>\nstream\n{content}\nendstream"
+
+
+def scanned_pdf(text: str) -> bytes:
+    """A page that is only a picture of text, as a scanner makes: no text a machine can pull out."""
+    import zlib
+
+    from PIL import Image, ImageDraw, ImageFont
+    image = Image.new("L", (2400, 300), 255)
+    ImageDraw.Draw(image).text((40, 110), text, fill=0, font=ImageFont.load_default(size=44))
+    data = zlib.compress(image.tobytes()).decode("latin-1")
+    return raw_pdf("q 576 0 0 72 18 600 cm /Im1 Do Q", "/XObject << /Im1 6 0 R >>",
+                   (f"<< /Type /XObject /Subtype /Image /Width 2400 /Height 300 /ColorSpace /DeviceGray "
+                    f"/BitsPerComponent 8 /Filter /FlateDecode /Length {len(data)} >>\nstream\n{data}\nendstream",))
+
+
+def embedded_font_docx(visible: str) -> bytes:
+    """A Word file that carries its own font: its letters could draw different words from the text."""
+    return raw_docx(_p(_r(visible)), extra={"word/fonts/font1.odttf": "not a real font"})
+
+
 def style_and_shape_tricks(visible: str, hidden: str) -> dict:
     """{name: (suffix, bytes)}: one file per trick, each showing `visible` and hiding `hidden`."""
     seen = _p(_r(visible))
@@ -218,6 +253,9 @@ def style_and_shape_tricks(visible: str, hidden: str) -> dict:
         "docx_nil_shading": raw_docx(
             seen + '<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:val="nil" w:fill="000000"/></w:tcPr>'
             + _p(_r(hidden, '<w:color w:val="FFFFFF"/>')) + '</w:tc></w:tr></w:tbl>'),
+        "docx_black_text_in_black_box": raw_docx(seen + _p(
+            '<w:r><w:pict><v:shape style="width:400pt;height:40pt" fillcolor="#000000"><v:textbox><w:txbxContent>'
+            + _p(_r(hidden, '<w:color w:val="000000"/>')) + '</w:txbxContent></v:textbox></v:shape></w:pict></w:r>')),
         "docx_unshown_part": raw_docx(seen, extra={
             "word/glossary/document.xml": f'<?xml version="1.0"?><w:glossaryDocument {_WNS}><w:docParts><w:docPart>'
                                           f'<w:docPartBody>{_p(_r(hidden))}</w:docPartBody></w:docPart></w:docParts>'
@@ -242,8 +280,22 @@ def style_and_shape_tricks(visible: str, hidden: str) -> dict:
                                        "/BitsPerComponent 8 /Length 1 >>\nstream\n\xff\nendstream",)),
         "pdf_shading_over_text": raw_pdf(shown + f"BT /F1 11 Tf 72 600 Td {secret} ET\nq 60 590 500 30 re W n /Sh1 sh Q",
                                          "/Shading << /Sh1 6 0 R >>",
-                                         ("<< /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 1 0] "
+                                         ("<< /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 1 0] /Extend [true true] "
                                           "/Function << /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [1] /N 1 >> >>",)),
+        "pdf_lying_font": raw_pdf(shown + f"BT /F2 11 Tf 72 600 Td {_pdf_string(_shift_down(hidden))} Tj ET",
+                                  "/Font << /F1 4 0 R /F2 6 0 R >>",
+                                  ("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding "
+                                   "/ToUnicode 7 0 R >>", _stream(_LYING_CMAP))),
+        "pdf_black_on_black_picture": raw_pdf(shown + "q 500 0 0 30 60 590 cm /Im1 Do Q\n"
+                                              f"BT /F1 11 Tf 0 0 0 rg 72 600 Td {secret} ET",
+                                              "/XObject << /Im1 6 0 R >>",
+                                              ("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace "
+                                               "/DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n\x00\nendstream",)),
+        "pdf_black_on_black_shading": raw_pdf(shown + "q 60 590 500 30 re W n /Sh1 sh Q\n"
+                                              f"BT /F1 11 Tf 0 0 0 rg 72 600 Td {secret} ET",
+                                              "/Shading << /Sh1 6 0 R >>",
+                                              ("<< /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 1 0] /Extend [true true] "
+                                               "/Function << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [0] /N 1 >> >>",)),
         "pdf_see_through": raw_pdf(shown + f"/GS1 gs BT /F1 11 Tf 72 600 Td {secret} ET", "/ExtGState << /GS1 6 0 R >>",
                                    ("<< /Type /ExtGState /ca 0 /CA 0 >>",)),
         "pdf_clipped_form": raw_pdf("q 0 0 1 1 re W n /Fm1 Do Q\n" + shown, "/XObject << /Fm1 6 0 R >>",

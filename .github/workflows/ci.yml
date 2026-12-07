@@ -24,6 +24,8 @@ jobs:
     - name: Install dependencies
       run: |
         pip install --require-hashes -r requirements.lock
+        # OCR language data for the page check (src/diligence/page_check.py), from Ubuntu's signed archive
+        sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr-eng
     
     - name: Run config tests
       env:
