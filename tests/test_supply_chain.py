@@ -49,3 +49,24 @@ def test_an_install_without_hash_checking_fails():
 
 def test_an_action_pinned_by_tag_not_commit_fails():
     assert _failed(dict(GOOD, **{".github/workflows/ci.yml": "    - uses: actions/checkout@v4\n"}))
+
+
+def test_every_way_of_installing_without_hashes_is_caught():
+    """Independent check, 7 Dec 2026: the check matched only the words "pip install"."""
+    for line in ("      - run: pip3 install bandit", "      - run: pip  install bandit", "      - run: $PIP install bandit",
+                 "      - run: pipx install bandit", "      - run: uv sync", "      - run: uv add bandit",
+                 "      - run: |\n          pip \\\n            install bandit"):
+        assert _failed(dict(GOOD, **{".github/workflows/ci.yml": line + "\n"})), line
+
+
+def test_a_lock_entry_with_extras_or_a_url_and_no_hash_is_caught():
+    for entry in ("evil[x]==1.0\n", "evil @ https://example.com/evil-1.0.tar.gz\n"):
+        assert _failed(dict(GOOD, **{"requirements.lock": LOCK + entry})), entry
+
+
+def test_the_security_tools_lock_must_match_its_pins_and_yaml_workflows_are_read():
+    tools_lock = "bandit==1.9.4 \\\n    --hash=sha256:" + "c" * 64 + "\n"
+    assert _failed(dict(GOOD, **{"security/tools.txt": "bandit==1.9.5\n", "security/tools.lock": tools_lock}))
+    assert not _failed(dict(GOOD, **{"security/tools.txt": "bandit==1.9.4\n", "security/tools.lock": tools_lock}))
+    assert _failed(dict(GOOD, **{".github/workflows/other.yaml": "    - uses: actions/checkout@v4\n"}))
+    assert not _failed(dict(GOOD, **{".github/workflows/q.yml": '    - uses: "actions/checkout@' + "1" * 40 + '"\n'}))

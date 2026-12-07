@@ -1,5 +1,6 @@
 # Dependabot (GitHub): a weekly pull request when a pinned package or a workflow action has a newer version.
-# A package update to requirements.txt fails CI until requirements.lock is regenerated with hashes (see requirements.txt).
+# A package update that changes only requirements.txt is expected to fail CI until requirements.lock is regenerated
+# with hashes (see requirements.txt).
 version: 2
 updates:
   - package-ecosystem: pip
