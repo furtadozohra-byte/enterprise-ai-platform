@@ -33,3 +33,18 @@ jobs:
       - uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"
+          output: sarif-results
+      # Print every finding in the log as well, so anyone can read them without opening the Security tab.
+      - name: List findings
+        run: |
+          python3 - <<'PY'
+          import json, glob
+          n = 0
+          for f in glob.glob("sarif-results/*.sarif"):
+              for run in json.load(open(f))["runs"]:
+                  for r in run.get("results", []):
+                      loc = r["locations"][0]["physicalLocation"]
+                      print(f'{r.get("level", "")} | {r["ruleId"]} | {loc["artifactLocation"]["uri"]}:{loc.get("region", {}).get("startLine", "")} | {r["message"]["text"][:160]}')
+                      n += 1
+          print(f"CodeQL findings: {n}")
+          PY
