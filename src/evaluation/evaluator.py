@@ -14,8 +14,7 @@ Run: python3 src/evaluation/evaluator.py   (needs GEMINI_API_KEY; JUDGE_MODEL pi
 """
 import os
 
-# DeepEval telemetry off: it sends usage data, and its error-reporting setup crashed
-# on a fresh install (sentry-sdk 3 removed an option it passes).
+# DeepEval telemetry off: it sends usage data to DeepEval's makers. DeepEval 4 still honours this setting.
 os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
 
 from deepeval.test_case import LLMTestCase  # noqa: E402
@@ -131,11 +130,12 @@ def gemini_judge():
     from deepeval.models import GeminiModel
 
     class PacedGeminiModel(GeminiModel):
-        def generate(self, prompt, schema=None):
-            return paced(super().generate, prompt, schema)
+        # Every argument passes straight through: DeepEval 4 added one (audio) and may add more.
+        def generate(self, prompt, *args, **kwargs):
+            return paced(super().generate, prompt, *args, **kwargs)
 
-        async def a_generate(self, prompt, schema=None):
-            return self.generate(prompt, schema)
+        async def a_generate(self, prompt, *args, **kwargs):
+            return self.generate(prompt, *args, **kwargs)
 
     key = os.getenv("GEMINI_API_KEY")
     if not key:
@@ -145,15 +145,17 @@ def gemini_judge():
     if judge.split("/")[-1].strip().lower() == answering and os.getenv("EVAL_ALLOW_SAME_JUDGE") != "1":
         raise RuntimeError(f"JUDGE_MODEL and LLM_MODEL are both {judge}: a model marking its own answers is not an "
                            "independent judge. Pick another judge, or set EVAL_ALLOW_SAME_JUDGE=1 to run it anyway.")
-    return PacedGeminiModel(model_name=judge, api_key=key)
+    return PacedGeminiModel(model=judge, api_key=key)  # DeepEval 4 renamed model_name to model
 
 
 def default_metrics(judge):
     from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
 
     # No written reasons from the judge: each one is another model call against the free tier's daily limit.
-    return [AnswerRelevancyMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False),
-            FaithfulnessMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False)]
+    # eval_mode "llm": the named judge makes every decision, whatever DEEPEVAL_EVAL_MODE says (DeepEval 4 can
+    # otherwise hand decisions to a different, third-party model).
+    return [AnswerRelevancyMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False, eval_mode="llm"),
+            FaithfulnessMetric(threshold=THRESHOLD, model=judge, include_reason=False, async_mode=False, eval_mode="llm")]
 
 
 def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CASES) -> dict:

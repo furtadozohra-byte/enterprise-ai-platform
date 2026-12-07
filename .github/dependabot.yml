@@ -7,10 +7,6 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    ignore:
-      # sentry-sdk 3 breaks deepeval's import (see requirements.txt), so only 2.x updates are offered
-      - dependency-name: sentry-sdk
-        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

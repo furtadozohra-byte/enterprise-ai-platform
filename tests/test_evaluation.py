@@ -24,7 +24,7 @@ def test_the_judge_must_not_be_the_answering_model(monkeypatch):
     with pytest.raises(RuntimeError, match="not an independent judge"):
         evaluator.gemini_judge()
     monkeypatch.setenv("JUDGE_MODEL", "gemini-3.1-flash-lite")
-    assert evaluator.gemini_judge().model_name == "gemini-3.1-flash-lite"
+    assert evaluator.gemini_judge().name == "gemini-3.1-flash-lite"  # DeepEval 4 keeps the model name in .name
 
 
 def test_the_default_judge_differs_from_the_default_answer_model(monkeypatch):
@@ -116,3 +116,81 @@ def test_keyword_alternatives_count_once():
     s = evaluator.run_evaluation(answer=lambda p: "Nineteen of the 23 renewed.", retrieve_fn=lambda q: ["ctx"],
                                  metrics_factory=lambda: [], cases=case)
     assert s["cases"][0]["keyword_coverage"] == 1.0
+
+
+def test_the_real_deepeval_metrics_score_an_answer_end_to_end_with_a_scripted_judge():
+    """DeepEval 4 upgrade, 7 Dec 2026: the other tests swap the metrics for stand-ins, so this one runs DeepEval's real
+    AnswerRelevancyMetric and FaithfulnessMetric, with a scripted judge that answers every question "yes", offline."""
+    import typing
+    from deepeval.models import DeepEvalBaseLLM
+    from pydantic import BaseModel
+
+    def build(tp):
+        origin, args = typing.get_origin(tp), typing.get_args(tp)
+        if origin is typing.Union:
+            return build(next(a for a in args if a is not type(None)))
+        if origin in (list, typing.List):
+            return [build(args[0])]
+        if isinstance(tp, type) and issubclass(tp, BaseModel):
+            return tp(**{name: build(f.annotation) for name, f in tp.model_fields.items()})
+        return {str: "yes", int: 1, float: 1.0, bool: True}.get(tp, "yes")
+
+    class ScriptedJudge(DeepEvalBaseLLM):
+        def __init__(self):
+            self.calls = 0
+        def load_model(self):
+            return self
+        def generate(self, prompt, schema=None, *args, **kwargs):
+            self.calls += 1
+            return build(schema) if schema else "yes"
+        async def a_generate(self, prompt, schema=None, *args, **kwargs):
+            return self.generate(prompt, schema)
+        def get_model_name(self):
+            return "scripted judge"
+
+    judge = ScriptedJudge()
+    s = evaluator.run_evaluation(answer=lambda p: "Nineteen of the 23 contracts renewed.", retrieve_fn=lambda q: ["ctx"],
+                                 metrics_factory=lambda: evaluator.default_metrics(judge),
+                                 cases=[{"query": "How many contracts renewed?", "expected_keywords": ["19|nineteen"]}])
+    errors = [m.get("error") for r in s["cases"] for m in r["metrics"].values() if m["score"] is None]
+    assert judge.calls > 0 and s["errors"] == 0, errors
+    assert {name for r in s["cases"] for name in r["metrics"]} == {"Answer Relevancy", "Faithfulness"}
+    assert all(m["score"] == 1.0 for r in s["cases"] for m in r["metrics"].values())
+
+
+def test_the_paced_judge_passes_every_argument_deepeval_4_sends(monkeypatch):
+    """DeepEval 4 calls generate(prompt, schema=..., audio=...); the old wrapper took only (prompt, schema)."""
+    import deepeval.models
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-used")
+    monkeypatch.setenv("LLM_MODEL", "gemini/gemini-3.6-flash")
+    monkeypatch.delenv("JUDGE_MODEL", raising=False)
+    seen = {}
+
+    def fake_generate(self, prompt, schema=None, audio=None):
+        seen.update(prompt=prompt, schema=schema, audio=audio)
+        return "ok", 0.0
+    monkeypatch.setattr(deepeval.models.GeminiModel, "generate", fake_generate)
+    monkeypatch.setattr(evaluator, "MIN_INTERVAL_S", 0)
+    assert evaluator.gemini_judge().generate("p", schema=None, audio=["clip"]) == ("ok", 0.0)
+    assert seen == {"prompt": "p", "schema": None, "audio": ["clip"]}
+
+
+def test_the_metrics_always_use_the_gemini_judge_whatever_deepeval_eval_mode_says(monkeypatch):
+    """DeepEval 4 lets DEEPEVAL_EVAL_MODE hand the metrics' decisions to another model (independent check, 7 Dec
+    2026). The suite pins the mode to "llm", so the named judge makes every decision."""
+    from deepeval.models import DeepEvalBaseLLM
+
+    class Judge(DeepEvalBaseLLM):
+        def __init__(self):
+            pass
+        def load_model(self):
+            return self
+        def generate(self, prompt, *a, **k):
+            return "yes"
+        async def a_generate(self, prompt, *a, **k):
+            return "yes"
+        def get_model_name(self):
+            return "judge"
+    monkeypatch.setenv("DEEPEVAL_EVAL_MODE", "system_one")
+    for metric in evaluator.default_metrics(Judge()):
+        assert str(getattr(metric.eval_mode, "value", metric.eval_mode)).lower() in ("llm", "evalmode.llm")
