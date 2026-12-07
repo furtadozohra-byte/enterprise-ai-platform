@@ -673,3 +673,21 @@ def test_only_the_euro_sign_is_excused_from_measuring(tmp_path):
                    "/Font << /F1 4 0 R /F2 6 0 R >>", (font,))
     out = read_file(_write(tmp_path, "cyr.pdf", data))
     assert "ёйcapped" not in out["text"], out["text"]
+
+
+def test_euro_amounts_and_symbol_text_in_standard_fonts_raise_nothing(tmp_path):
+    """Found by the independent check: the reader measured the euro sign, and Symbol shapes with a map, as 0 wide, so
+    later letters were placed short of where they are drawn and a word was dropped, or the Greek was called squeezed."""
+    from src.diligence.sample_files import _stream
+    for n, line in enumerate(["Price \x802.5m rising to \x803.1m", "The price is \x802.5m and the cap is \x803.1m in total for the deal"]):
+        out = read_file(_write(tmp_path, f"eur{n}.pdf", raw_pdf(f"BT /F1 11 Tf 72 600 Td ({line}) Tj ET")))
+        assert out["hidden"] == [], (n, out["hidden"])
+        assert line.replace("\x80", "€") in out["text"], (n, out["text"])
+    cmap = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Sym def 1 begincodespacerange <00> "
+            "<FF> endcodespacerange 5 beginbfchar <61> <03B1> <62> <03B2> <67> <03B3> <64> <03B4> <53> <03A3> endbfchar "
+            "endcmap CMapName currentdict /CMap defineresource pop end end")
+    font = "<< /Type /Font /Subtype /Type1 /BaseFont /Symbol /ToUnicode 7 0 R >>"
+    data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\nBT /F2 11 Tf 72 600 Td (abgdS) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (font, _stream(cmap)))
+    out = read_file(_write(tmp_path, "sym.pdf", data))
+    assert out["hidden"] == [], out["hidden"]

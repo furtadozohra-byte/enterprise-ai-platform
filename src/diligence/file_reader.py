@@ -194,15 +194,29 @@ def _a85(body: bytes) -> bytes:
 _STANDARD = re.compile(r"(Helvetica|Times|Courier)(-[A-Za-z]+)?|Times-Roman|Arial(,[A-Za-z]+)?|TimesNewRoman(,[A-Za-z]+)?")
 
 
-def _standard_font(spec) -> bool:
+_EURO = {"Helvetica": 0.667, "Helvetica-Oblique": 0.667, "Helvetica-Bold": 0.722, "Helvetica-BoldOblique": 0.722,
+         "Times-Roman": 0.722, "Times-Italic": 0.5, "Times-Bold": 0.722, "Times-BoldItalic": 0.667, "Courier": 0.6,
+         "Courier-Bold": 0.6, "Courier-Oblique": 0.6, "Courier-BoldOblique": 0.6}  # as PDFium, the drawing engine, sets it
+_TYPICAL = {"Helvetica": 0.556, "Arial": 0.556, "Times": 0.5, "TimesNewRoman": 0.5, "Courier": 0.6, "Symbol": 0.6,
+            "ZapfDingbats": 0.8}  # a typical letter's width, as a share of the type size
+
+
+def _family(spec) -> str:
+    from pdfminer.psparser import literal_name
+    return re.split(r"[-,]", literal_name(spec.get("BaseFont", "")) or "")[0].replace("Times-Roman", "Times")
+
+
+def _standard_font(spec, symbols: bool = False) -> bool:
     """A standard font the file does not carry (Helvetica, Times, Courier): its shapes are named by the standard
-    encoding even when the file gives no /Encoding. Symbol and ZapfDingbats have their own, so they are left out."""
+    encoding even when the file gives no /Encoding. Symbol and ZapfDingbats have their own, so they are left out
+    unless `symbols` (for measuring only)."""
     from pdfminer.psparser import literal_name
     from pdfminer.pdftypes import resolve1
     descriptor = resolve1(spec.get("FontDescriptor")) or {}
     carried = any(k in descriptor for k in ("FontFile", "FontFile2", "FontFile3"))
     return (literal_name(spec.get("Subtype")) == "Type1" and not carried
-            and bool(_STANDARD.fullmatch(literal_name(spec.get("BaseFont", "")) or "")))
+            and bool(_STANDARD.fullmatch(literal_name(spec.get("BaseFont", "")) or "")
+                     or symbols and literal_name(spec.get("BaseFont", "")) in ("Symbol", "ZapfDingbats")))
 
 
 def _font_lies(font, cid) -> bool:
@@ -295,7 +309,18 @@ def _read_pdf(path: Path) -> dict:
             # only a font whose own file names an encoding is judged by its shape names; without one, the names are
             # a reader's guess (StandardEncoding), not the font's word
             font.names_its_shapes = isinstance(spec, dict) and ("Encoding" in spec or _standard_font(spec))
-            font.sets_widths = isinstance(spec, dict) and "Widths" in spec
+            if isinstance(spec, dict) and "Widths" not in spec and _standard_font(spec, symbols=True):
+                # the reader's own tables for standard fonts lack some named shapes (the euro sign, Symbol's Greek
+                # through a map): give a named shape its typical width, so later letters are placed where they are
+                # drawn; an empty code (no name) stays 0 wide and is still called squeezed
+                measured, typical = font.char_width, _TYPICAL.get(_family(spec), 0.556)
+                from pdfminer.psparser import literal_name
+                euro = _EURO.get(literal_name(spec.get("BaseFont", "")), 0.667)
+
+                def width(cid, m=measured, f=font, t=typical, e=euro):
+                    named = f.cid2unicode.get(cid)
+                    return m(cid) or (e if named == "\u20ac" else t if named else 0)
+                font.char_width = width
             return font
 
     class Recorder(PDFPageAggregator):
@@ -329,8 +354,6 @@ def _read_pdf(path: Path) -> dict:
             c.lie = _font_lies(font, cid)
             # a standard font that gives no widths is measured from the reader's own tables, which lack some shapes
             # (the euro sign): a 0 there is the reader's gap, not a squeezed letter
-            c.width_unknown = (not getattr(font, "sets_widths", True) and not c.adv
-                               and getattr(font, "cid2unicode", {}).get(cid) == "\u20ac")  # the euro sign only
             c.render_mode, c.scaling, c.stroke = self.mode, self.scaling, self.scolor
             c.clip, c.layer_off, c.seq, c.alpha = self.clip, any(self.layers), self.seq, self.alpha
             self.seq += 1
@@ -487,8 +510,7 @@ def _read_pdf(path: Path) -> dict:
         upright = _upright_box(c)
         if upright[3] - upright[1] < TINY_POINTS:
             return "tiny text"
-        if getattr(c, "scaling", 100) < SQUEEZED * 100 or (upright[2] - upright[0] < SQUEEZED * (upright[3] - upright[1])
-                                                           and not getattr(c, "width_unknown", False)):
+        if getattr(c, "scaling", 100) < SQUEEZED * 100 or upright[2] - upright[0] < SQUEEZED * (upright[3] - upright[1]):
             return "squeezed text"
         behind, seq = None, getattr(c, "seq", 0)
         for at, box, colour, what in paints:

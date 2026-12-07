@@ -141,8 +141,8 @@ def _ocr_pages(path: Path, pages: int, letters: list | None = None, flatten: boo
 
                 marks = []
                 for box in (letters[n] if n < len(letters) else []):
-                    if box is None or box == "skip":
-                        marks.append(box == "skip")  # None: covered by other letters, no ink of its own to show
+                    if box is None:
+                        marks.append(False)  # covered by other letters: no ink of its own to show
                         continue
                     corners = [to_pixel(px, py) for px in (box[0], box[2]) for py in (box[1], box[3])]
                     left, right = min(c[0] for c in corners), max(c[0] for c in corners)
@@ -188,13 +188,9 @@ def _own_parts(boxes: list) -> list:
     if less than MIN_OWN is left: blank letters drawn over a visible word must not borrow that word's ink."""
     rows = {}
     for i, b in enumerate(boxes):
-        if b is not None:
-            rows.setdefault(round((b[1] + b[3]) / 2 / 2), []).append(i)  # a rough line key; neighbours checked below
+        rows.setdefault(round((b[1] + b[3]) / 2 / 2), []).append(i)  # a rough line key; neighbours checked below
     out = []
     for i, b in enumerate(boxes):
-        if b is None:  # a letter the reader cannot measure (no width given): not judged here
-            out.append("skip")
-            continue
         key = round((b[1] + b[3]) / 2 / 2)
         cover = []
         for k in (key - 1, key, key + 1):
@@ -334,8 +330,7 @@ def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hi
     if len(pages_words) > MAX_PAGES_CHECKED:
         return dict(empty, unreadable=f"more than {MAX_PAGES_CHECKED} pages to check against the drawn page: a person "
                                       "must open it")
-    letters = [_own_parts([None if getattr(c, "width_unknown", False) else (c.x0, c.y0, c.x1, c.y1)
-                           for w in words for c in w.get("chars", []) if not c.get_text().isspace()])
+    letters = [_own_parts([(c.x0, c.y0, c.x1, c.y1) for w in words for c in w.get("chars", []) if not c.get_text().isspace()])
                for words in pages_words]
     seen, inked = _ocr_pages(Path(path), len(pages_words), letters)
     caught = {_key(w) for text in already_hidden for w in str(text).split()} - {""}
