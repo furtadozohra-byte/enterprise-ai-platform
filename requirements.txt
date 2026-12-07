@@ -6,14 +6,14 @@
 langgraph==1.2.25
 langchain==1.5.2
 langchain-community==0.4.2
-langchain-openai==1.8.5
+langchain-openai==1.8.6
 
 # LLM Gateway (vendor agnostic)
 litellm==1.112.1
 
 # RAG text splitting and messages (imported directly)
 langchain-text-splitters==1.2.0
-langchain-core==1.8.5
+langchain-core==1.9.0
 
 # Vector Database
 chromadb==1.5.9
@@ -24,9 +24,9 @@ mcp==2.3.0
 # Observability
 langfuse==5.3.0
 
-# Evaluation (sentry-sdk 3 breaks deepeval's import, so it stays on 2.x)
-deepeval==2.9.3
-sentry-sdk==2.77.0
+# Evaluation (DeepEval 4 made Google's library optional; its Gemini judge needs it)
+deepeval==4.3.7
+google-genai==1.75.0
 
 # API & Server
 fastapi==0.165.1
