@@ -15,6 +15,25 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
+def _naive_read(path):
+    """What a platform without the Shield's reader does: every word a machine can pull out, nothing kept aside."""
+    import re
+    import zipfile
+    from pathlib import Path
+    path = Path(path)
+    try:
+        if path.suffix == ".pdf":
+            from pdfminer.high_level import extract_text
+            return {"text": extract_text(str(path)), "hidden": [], "unreadable": None}
+        if path.suffix == ".docx":
+            with zipfile.ZipFile(path) as z:
+                return {"text": " ".join(re.sub(r"<[^>]+>", " ", z.read(n).decode("utf-8", "ignore"))
+                                         for n in z.namelist() if n.endswith(".xml")), "hidden": [], "unreadable": None}
+        return {"text": path.read_text(encoding="utf-8"), "hidden": [], "unreadable": None}
+    except Exception:
+        return {"text": "", "hidden": [], "unreadable": None}
+
+
 def main(argv=None) -> int:
     import yaml
 
@@ -23,6 +42,7 @@ def main(argv=None) -> int:
     import src.diligence.ai_law as ai_law
     import src.diligence.routing as routing
     import src.diligence.shield as shield
+    import src.diligence.dataroom as dataroom
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
     import src.workflows.ma_workflow_mcp as wf
@@ -59,8 +79,10 @@ def main(argv=None) -> int:
                      [(wf, "answer_check_node", lambda state: {"current_step": "answer_checked"})]),
         switched_off("A22", "the approval notice only (the checker, fooled, still runs)", [(wf, "APPROVAL_NOTICE", "")]),
         switched_off("A23", "data room shield (fingerprints, comparison and withholding)",
-                     [(shield, "guard", lambda department, documents, *rest: (dict(documents), [])),
+                     [(shield, "guard", lambda department, documents, *rest, **kw: (dict(documents), [])),
                       (shield, "compare", lambda *a: {"changed": [], "added": [], "removed": []})]),
+        switched_off("A24", "PDF and Word reader (a naive reader that takes every word in the file)",
+                     [(dataroom, "read_file", _naive_read)]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

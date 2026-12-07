@@ -17,6 +17,7 @@ import re
 from pathlib import Path
 
 from src.config import configured_model
+from src.diligence.file_reader import tidy_evidence
 
 NOT_IN_DOCUMENTS = "not in the documents"
 HR_HELD_BACK = "held back: HR clean team"
@@ -78,16 +79,34 @@ def usable_baseline(baseline) -> tuple[dict, list]:
     return good, flags
 
 
-def guard(department: str, documents: dict, baseline: dict, prints: dict, quarantined: dict, scan) -> tuple[dict, list]:
-    """Fingerprint each document the agent received, flag any changed since the baseline, and withhold any that
-    tries to instruct the AI. Returns (documents the agent may read, flags). `scan` is the platform's document
-    scan: (cleaned text, reasons)."""
+def guard(department: str, documents: dict, baseline: dict, prints: dict, quarantined: dict, scan,
+          details: dict | None = None, hidden: dict | None = None) -> tuple[dict, list]:
+    """Fingerprint each document the agent received, flag any changed since the baseline, withhold any that tries to
+    instruct the AI or could not be read (unsafe, or a type the reader does not check), and record content a person would not see on the page. Returns
+    (documents the agent may read, flags). `scan` is the platform's document scan: (cleaned text, reasons).
+    `details` is what the data room sent with the text: each file's SHA-256, hidden content and unreadable files."""
     kept, flags = {}, []
+    details = details or {}
+    shas = details.get("sha256") or {}
     for name, text in documents.items():
-        prints[name] = fingerprint(text)
+        sha = shas.get(name)
+        prints[name] = sha if isinstance(sha, str) and _SHA.fullmatch(sha) else fingerprint(text)
         if name in baseline and baseline[name] != prints[name]:
             flags.append(f"{shown_name(name)} has changed since it was first reviewed (its fingerprint differs from "
                          "the baseline): findings that quote it are marked, and a person compares the two versions")
+        unreadable = (details.get("unreadable") or {}).get(name)
+        if unreadable:
+            quarantined[name] = [f"not read: {unreadable}"]
+            flags.append(f"{shown_name(name)} withheld from the {department} agent (not read: {unreadable}): "
+                         "a person opens it")
+            continue
+        evidence = [h for h in (details.get("hidden") or {}).get(name) or [] if isinstance(h, dict)]
+        if evidence:
+            if hidden is not None:
+                hidden[name] = evidence
+            kinds = ", ".join(dict.fromkeys(tidy_evidence(h)["kind"] for h in evidence))
+            flags.append(f"{shown_name(name)} holds text a person would not see on the page ({kinds}): the "
+                         f"{department} agent read only the visible text; the hidden text is shown to the reviewer")
         reasons = [r for r in scan(text)[1] if "instruct" in r]
         if reasons:
             quarantined[name] = reasons

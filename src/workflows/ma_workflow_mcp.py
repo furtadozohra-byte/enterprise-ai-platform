@@ -163,7 +163,8 @@ def analysis_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Analysis complete via MCP")]
     }
 
-def _department_documents(department: str, calls: list, flags: list, key: str | None = None) -> dict:
+def _department_documents(department: str, calls: list, flags: list, key: str | None = None,
+                          details: dict | None = None) -> dict:
     """The department's own clean-team documents, read over MCP with a signed pass naming the agent. The
     server checks the pass with this run's key and reads only that agent's area. The audit trail records
     who the server verified and every document the agent received. The model never sees the pass."""
@@ -183,15 +184,25 @@ def _department_documents(department: str, calls: list, flags: list, key: str | 
         # Independent check, 7 Dec 2026: this fallback reads without a pass, so it is flagged, never silent.
         flags.append(f"the {department} agent's documents were read without a pass: the data-room server could not "
                      f"be reached ({type(tool_error).__name__}); the area fence held, the identity check did not run")
-        data, route = {"documents": {}}, "MCP::fallback_direct_data_room"
+        data, route = {"documents": {}, "sha256": {}, "hidden": {}, "unreadable": {}}, "MCP::fallback_direct_data_room"
         for name in list_documents(department):
             try:
-                data["documents"][name] = read_document(department, name)
+                found = {}
+                data["documents"][name] = read_document(department, name, details=found)
+                data["sha256"][name] = found["sha256"]
+                if found["hidden"]:
+                    data["hidden"][name] = found["hidden"]
+                if found["unreadable"]:
+                    data["unreadable"][name] = found["unreadable"]
             except AccessRefused as e:
                 data["refused"] = str(e)
     if data.get("refused"):
         flags.append(f"access refused for the {department} agent: {data['refused']}")
     docs = data.get("documents") if isinstance(data.get("documents"), dict) else {}
+    if details is not None:  # the shield's evidence, kept only for documents this agent actually received
+        for part in ("sha256", "hidden", "unreadable"):
+            value = data.get(part) if isinstance(data.get(part), dict) else {}
+            details[part] = {n: v for n, v in value.items() if n in docs}
     verified = f"verified {data['verified_as']}; " if data.get("verified_as") else ""
     calls.append(f"{route}({department}: {verified}{', '.join(docs) or 'no documents'})")
     return docs
@@ -210,19 +221,21 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     # instruct the AI withheld from the agent. Each finding is stamped with where it came from.
     baseline, baseline_flags = data_room_shield.usable_baseline(state.get("shield_baseline"))
     flags += baseline_flags
-    prints, withheld, areas_read = {}, {}, set()
+    prints, withheld, areas_read, hidden_text = {}, {}, set(), {}
     model, code = data_room_shield.run_identity()
 
     def shielded(area):
         before = len(flags)
-        documents = _department_documents(area, calls, flags, key)
+        details = {}
+        documents = _department_documents(area, calls, flags, key, details=details)
         if any(f.startswith(f"access refused for the {area} agent") for f in flags[before:]):
             # independent check, 7 Dec 2026: a refused area must not make its documents look removed by the seller
             if any(n.startswith(f"{area}/") for n in baseline):
                 flags.append(f"the shield could not compare the {area} area with the baseline: its documents were not received")
         else:
             areas_read.add(area)
-        kept, shield_flags = data_room_shield.guard(area, documents, baseline, prints, withheld, _scan_one)
+        kept, shield_flags = data_room_shield.guard(area, documents, baseline, prints, withheld, _scan_one,
+                                                    details=details, hidden=hidden_text)
         flags.extend(shield_flags)
         held_back = [data_room_shield.shown_name(n) for n in documents if n not in kept]
         if held_back:  # the audit trail says the agent did not receive what the shield withheld
@@ -320,7 +333,8 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         "value": value,  # value targets and status updates, each sourced; the value tracker is built by code
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
         # the shield: fingerprints to keep as next run's baseline, and what changed, was added, removed or withheld
-        "shield": {"fingerprints": prints, "baseline_compared": bool(baseline), **compared, "quarantined": withheld},
+        "shield": {"fingerprints": prints, "baseline_compared": bool(baseline), **compared, "quarantined": withheld,
+                   "hidden": hidden_text},
         "current_step": "diligence_complete", "mcp_tool_calls": calls, "security_flags": flags,
         "messages": [AIMessage(content=f"Department diligence: {len(findings)} sourced findings, {len(rejected)} rejected")],
     }

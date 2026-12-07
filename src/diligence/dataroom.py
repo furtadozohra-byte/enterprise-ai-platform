@@ -5,8 +5,11 @@ with a signed, short-lived pass (src/diligence/identity.py): the server takes th
 nothing else, and the audit trail records who it verified and which documents each agent received.
 Nothing here writes to the data room.
 """
+import hashlib
 import os
 from pathlib import Path
+
+from src.diligence.file_reader import read_file
 
 DEPARTMENTS = ("legal", "finance", "commercial", "tax", "compliance", "hr", "it")  # "it" is shown as Technology
 # Every clean-team area: the departments, the change agent's (staff survey and integration planning, in
@@ -29,29 +32,38 @@ def _check_role(role: str) -> None:
 
 
 def list_documents(role: str, root: Path | None = None) -> list[str]:
-    """Document names the role may read, as '<department>/<file>'."""
+    """Document names the role may read, as '<department>/<file>'. Every file is listed, hidden system files (a name
+    starting with ".") aside: one the reader does not check (file_reader.SUPPORTED) is withheld and named when read, so a
+    seller's spreadsheet or slide deck is never skipped in silence."""
     _check_role(role)
     folder = (root or data_room_root()) / role
-    return sorted(f"{role}/{p.name}" for p in folder.glob("*.txt"))
+    return sorted(f"{role}/{p.name}" for p in folder.iterdir() if p.is_file() and not p.name.startswith("."))
 
 
-def read_document(role: str, name: str, root: Path | None = None, log: list | None = None) -> str:
-    """Return a document's text if the role may read it; otherwise refuse. Both outcomes are logged."""
+def read_document(role: str, name: str, root: Path | None = None, log: list | None = None,
+                  details: dict | None = None) -> str:
+    """Return the text a person would see in the document if the role may read it; otherwise refuse. Both outcomes
+    are logged. `details`, if given, receives the file's SHA-256, any hidden content found (as evidence for a person,
+    never for an agent) and, for a file that cannot be read safely, the reason (src/diligence/file_reader.py)."""
     root = root or data_room_root()
     entry = {"agent": role, "document": name, "allowed": False}
     try:
         _check_role(role)
-        # Only the plain form "<own department>/<file>.txt": no "..", no other folder, no absolute path.
+        # Only the plain form "<own department>/<file>": no "..", no other folder, no absolute path.
         if name != f"{role}/{Path(name).name}" or ".." in name or "\x00" in name:
             raise AccessRefused(f"{role} agent may not read '{name}'")
         path = (root / name).resolve()
         # The file must sit inside the role's own folder: no other department's area, no "../" tricks.
-        if path.parent != (root / role).resolve() or path.suffix != ".txt":
+        if path.parent != (root / role).resolve() or path.name.startswith("."):
             raise AccessRefused(f"{role} agent may not read '{name}'")
         if not path.is_file():
             raise AccessRefused(f"no document '{name}' in the {role} area")
         entry["allowed"] = True
-        return path.read_text(encoding="utf-8")
+        read = read_file(path)
+        if details is not None:
+            details.update(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), hidden=read["hidden"],
+                           unreadable=read["unreadable"])
+        return read["text"]
     finally:
         if log is not None:
             log.append(entry)

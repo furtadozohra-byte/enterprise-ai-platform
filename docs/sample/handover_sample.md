@@ -94,7 +94,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 ## Tax: GREEN
 
 - **Proposed owner:** Head of Tax
-- **What the agent read:** tax/hmrc\_correspondence.txt; tax/tax\_computations\_summary.txt
+- **What the agent read:** tax/hmrc\_correspondence.txt; tax/tax\_computations\_summary.docx
 - **What the agent was asked to check:** filing record and open enquiries; tax reliefs claimed and how well they are supported; tax that could fall due on or after the sale; AI development costs included in R&D relief claims
 - **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
 
@@ -108,7 +108,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 **Where each finding came from** (set by code, never by the agent)
 
-- TAX-2: tax\_agent; model: no model called \(written sample replies\); code: sample run; document: tax/tax\_computations\_summary.txt (SHA-256 161c3fbcee98)
+- TAX-2: tax\_agent; model: no model called \(written sample replies\); code: sample run; document: tax/tax\_computations\_summary.docx (SHA-256 8688a1bcadbf)
 - TAX-1: tax\_agent; model: no model called \(written sample replies\); code: sample run; document: tax/hmrc\_correspondence.txt (SHA-256 56454937c896)
 
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
@@ -116,7 +116,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 ## Compliance & privacy: AMBER
 
 - **Proposed owner:** Chief Compliance Officer
-- **What the agent read:** compliance/anti\_bribery\_policy.txt; compliance/data\_protection\_register.txt
+- **What the agent read:** compliance/anti\_bribery\_policy.pdf; compliance/data\_protection\_register.txt
 - **What the agent was asked to check:** data protection: transfers, assessments, records; anti-bribery and sanctions; AI systems: the rules that apply to them (such as the EU AI Act), impact assessments, and whether people are told they are dealing with AI
 - **Still to confirm:** the agent read only the documents above. A checklist item with no finding may simply not be covered by them, so a person should confirm each one.
 
@@ -135,7 +135,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 - COMPLIANCE-1: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/data\_protection\_register.txt (SHA-256 88abbb5c346f)
 - COMPLIANCE-2: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/data\_protection\_register.txt (SHA-256 88abbb5c346f)
 - COMPLIANCE-3: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/data\_protection\_register.txt (SHA-256 88abbb5c346f)
-- COMPLIANCE-4: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/anti\_bribery\_policy.txt (SHA-256 48a6640b1f7a)
+- COMPLIANCE-4: compliance\_agent; model: no model called \(written sample replies\); code: sample run; document: compliance/anti\_bribery\_policy.pdf (SHA-256 8a5bb2f1c325)
 
 **For the reviewer:** 0 rejected finding(s) or response(s), 0 flag(s) from this workstream's agent. Each is listed with its reason in the run record.
 
@@ -278,7 +278,8 @@ Approvals: this run has none until a person signs it off. The only other approva
 - **Changed since first reviewed:** none
 - **Removed since first reviewed:** none
 - **Added since first reviewed:** none
-- **Withheld from the agents (text that tries to instruct the AI):** none
+- **Withheld from the agents (text that tries to instruct the AI, or a file not read: unsafe, or a type the reader does not check):** none
+- **Text a person would not see on the page (the agents read only the visible text):** none
 
 ## Value tracking (value agent)
 

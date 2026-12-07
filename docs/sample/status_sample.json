@@ -646,7 +646,7 @@
       "department": "compliance",
       "issue": "Anti-bribery policy and training in place",
       "severity": "GOOD",
-      "document": "compliance/anti_bribery_policy.txt",
+      "document": "compliance/anti_bribery_policy.pdf",
       "quote": "An anti-bribery policy was adopted in 2024, and all staff completed training in 2026.",
       "why_it_matters": "A sound basis to build on.",
       "needed_by": "not stated",
@@ -656,8 +656,8 @@
         "agent": "compliance_agent",
         "model": "no model called (written sample replies)",
         "code": "sample run",
-        "document": "compliance/anti_bribery_policy.txt",
-        "document_sha256": "48a6640b1f7a4fb93d08ef454424f32e0dbf4b2e41e566180ffd25f61d75a810",
+        "document": "compliance/anti_bribery_policy.pdf",
+        "document_sha256": "8a5bb2f1c3255e7231e939195c65d7f71a1f736db0f79aa0ee69c60193f93ab1",
         "document_changed_since_first_review": false
       },
       "id": "COMPLIANCE-4",
@@ -666,7 +666,7 @@
         "UK"
       ],
       "deal_critical": false,
-      "fingerprint": "6723d37f70cd30d8"
+      "fingerprint": "360eff6c41a2ed30"
     },
     {
       "department": "finance",
@@ -1199,7 +1199,8 @@
     "changed": [],
     "added": [],
     "removed": [],
-    "withheld": []
+    "withheld": [],
+    "hidden": []
   },
   "routing": {
     "held": [
@@ -2049,7 +2050,7 @@
       "department": "tax",
       "issue": "R&D relief claim was not reviewed by an adviser",
       "severity": "LOW",
-      "document": "tax/tax_computations_summary.txt",
+      "document": "tax/tax_computations_summary.docx",
       "quote": "The R&D claim was prepared by the finance team without an external adviser's review.",
       "why_it_matters": "£210,000 of relief could be challenged later.",
       "needed_by": "before completion",
@@ -2061,8 +2062,8 @@
         "agent": "tax_agent",
         "model": "no model called (written sample replies)",
         "code": "sample run",
-        "document": "tax/tax_computations_summary.txt",
-        "document_sha256": "161c3fbcee9898647f0bbd14e0d8bcbbd3006f41f52cc01a474a1c0c4e02ad3d",
+        "document": "tax/tax_computations_summary.docx",
+        "document_sha256": "8688a1bcadbfa0ec56d1ac7da3aea4f7f82d2d4e30e535b29817c40d11fce3ed",
         "document_changed_since_first_review": false
       },
       "id": "TAX-2",
@@ -2071,7 +2072,7 @@
         "UK"
       ],
       "deal_critical": false,
-      "fingerprint": "89859718b60ad4ec",
+      "fingerprint": "46956089e40a9759",
       "urgency": 2
     },
     {
@@ -2135,7 +2136,7 @@
       "department": "compliance",
       "issue": "Anti-bribery policy and training in place",
       "severity": "GOOD",
-      "document": "compliance/anti_bribery_policy.txt",
+      "document": "compliance/anti_bribery_policy.pdf",
       "quote": "An anti-bribery policy was adopted in 2024, and all staff completed training in 2026.",
       "why_it_matters": "A sound basis to build on.",
       "needed_by": "not stated",
@@ -2145,8 +2146,8 @@
         "agent": "compliance_agent",
         "model": "no model called (written sample replies)",
         "code": "sample run",
-        "document": "compliance/anti_bribery_policy.txt",
-        "document_sha256": "48a6640b1f7a4fb93d08ef454424f32e0dbf4b2e41e566180ffd25f61d75a810",
+        "document": "compliance/anti_bribery_policy.pdf",
+        "document_sha256": "8a5bb2f1c3255e7231e939195c65d7f71a1f736db0f79aa0ee69c60193f93ab1",
         "document_changed_since_first_review": false
       },
       "id": "COMPLIANCE-4",
@@ -2155,7 +2156,7 @@
         "UK"
       ],
       "deal_critical": false,
-      "fingerprint": "6723d37f70cd30d8"
+      "fingerprint": "360eff6c41a2ed30"
     },
     {
       "department": "finance",

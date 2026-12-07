@@ -70,6 +70,15 @@ def serve_read(agent_pass, document: str = "", key: str | None = None) -> dict:
         return {"refused": f"pass refused: {e}"}
     try:
         names = [document] if document else list_documents(role)
-        return {"role": role, "verified_as": f"{role}_agent", "documents": {n: read_document(role, n) for n in names}}
+        docs, details = {}, {}
+        for n in names:
+            details[n] = {}
+            docs[n] = read_document(role, n, details=details[n])
+        # Alongside the text a person would see: each file's fingerprint, any hidden content as evidence for a
+        # person, and any file that could not be read safely (src/diligence/file_reader.py).
+        return {"role": role, "verified_as": f"{role}_agent", "documents": docs,
+                "sha256": {n: d["sha256"] for n, d in details.items()},
+                "hidden": {n: d["hidden"] for n, d in details.items() if d["hidden"]},
+                "unreadable": {n: d["unreadable"] for n, d in details.items() if d["unreadable"]}}
     except AccessRefused as e:
         return {"role": role, "refused": str(e)}

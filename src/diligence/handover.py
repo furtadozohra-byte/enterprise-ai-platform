@@ -142,7 +142,16 @@ def build_handover(status: dict, record: dict) -> str:
                   f"- **Changed since first reviewed:** {listed('changed')}",
                   f"- **Removed since first reviewed:** {listed('removed')}",
                   f"- **Added since first reviewed:** {listed('added')}",
-                  f"- **Withheld from the agents (text that tries to instruct the AI):** {listed('withheld')}", ""]
+                  f"- **Withheld from the agents (text that tries to instruct the AI, or a file not read: unsafe, or a "
+                  f"type the reader does not check):** {listed('withheld')}"]
+        hidden = [h for h in shield.get("hidden") or [] if isinstance(h, dict)]
+        lines.append("- **Text a person would not see on the page (the agents read only the visible text):** "
+                     + ("" if hidden else "none"))
+        for h in hidden:
+            for e in h.get("evidence") or []:
+                if isinstance(e, dict):
+                    lines.append(f"  - {h.get('document', '')}: {e.get('kind', '')}, {e.get('where', '')}: {e.get('text', '')}")
+        lines.append("")
     value_rows = [v for v in status.get("value") or [] if isinstance(v, dict)]
     if value_rows or read.get("value"):
         docs = _strings(read.get("value"))

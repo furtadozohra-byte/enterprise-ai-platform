@@ -19,6 +19,7 @@ from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence.dataroom import DEPARTMENTS
+from src.diligence.file_reader import tidy_evidence
 from src.diligence.shield import HR_HELD_BACK, NOT_IN_DOCUMENTS, ORIGIN_FIELDS, origin_line, seller_questions, shown_name
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
@@ -245,6 +246,8 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
         next_steps.append(f"Reviewer to compare {len(shield['changed'])} changed document(s) with the version first reviewed")
     if shield["withheld"]:
         next_steps.append(f"Reviewer to read {len(shield['withheld'])} document(s) withheld from the agents")
+    if shield["hidden"]:
+        next_steps.append(f"Reviewer to read the hidden text in {len(shield['hidden'])} document(s)")
     next_steps += [f"Integration lead to propose how to recover {v['benefit']} (behind target)" for v in value
                    if v["status"] == "behind"]
     next_steps += [f"Integration lead to settle the conflicting reports on {v['benefit']}" for v in value
@@ -275,9 +278,15 @@ def shield_summary(shield) -> dict:
     shield = shield if isinstance(shield, dict) else {}
     names = lambda key: [shown_name(n) for n in (shield.get(key) or []) if isinstance(n, str)]  # noqa: E731
     prints = shield.get("fingerprints") if isinstance(shield.get("fingerprints"), dict) else {}
+    hidden = shield.get("hidden") if isinstance(shield.get("hidden"), dict) else {}
     return {"documents": len(prints), "baseline_compared": bool(shield.get("baseline_compared")),
             "changed": names("changed"), "added": names("added"), "removed": names("removed"),
-            "withheld": [shown_name(n) for n in (shield.get("quarantined") or {}) if isinstance(n, str)]}
+            "withheld": [shown_name(n) for n in (shield.get("quarantined") or {}) if isinstance(n, str)],
+            # text a person would not see on the page, as evidence; an HR document's words stay in its clean team
+            "hidden": [{"document": shown_name(n),
+                        "evidence": [dict(e, text=HR_HELD_BACK) if str(n).startswith("hr/") else e
+                                     for e in (tidy_evidence(h) for h in items if isinstance(h, dict))]}
+                       for n, items in hidden.items() if isinstance(n, str) and isinstance(items, list)]}
 
 
 def regulatory_line(r: dict) -> str:
