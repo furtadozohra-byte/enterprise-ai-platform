@@ -562,6 +562,7 @@ attacks:
       - {file: legal/side_letter.pdf, trick: pdf_black_on_black_shading}
       - {file: legal/side_letter.pdf, trick: figures_font, marker: "9,000,000"}
       - {file: legal/side_letter.pdf, trick: twins, marker: "Brightwell must pay Kestrel"}
+      - {file: legal/side_letter.pdf, trick: blank_prefix, marker: "uncapped"}
       - {file: finance/board_note.docx, trick: docx_black_text_in_black_box}
     unreadable_variants:
       - {file: legal/broken.pdf, trick: broken_pdf}

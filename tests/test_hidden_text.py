@@ -403,3 +403,19 @@ def test_a_line_drawn_twice_as_bold_is_read_once_and_raises_nothing(tmp_path):
         out = read_file(_write(tmp_path, f"bold{shift}.pdf", raw_pdf(content)))
         assert out["hidden"] == [], (shift, out["hidden"])
         assert line in out["text"], (shift, out["text"])
+
+
+def test_blank_letters_added_to_a_visible_word_are_caught(tmp_path):
+    """A seller draws "un" in a blank font before "capped": a person reads "capped", a machine "uncapped"."""
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    blank = ("<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] "
+             "/CharProcs << " + " ".join(f"/{ch} 7 0 R" for ch in letters) + " >> "
+             "/Encoding << /Type /Encoding /Differences [97 " + " ".join(f"/{ch}" for ch in letters) + "] >> "
+             "/FirstChar 32 /LastChar 122 /Widths [" + " ".join(["500"] * 91) + "] /Resources << >> >>")
+    content = "BT /F1 11 Tf 60 700 Td (Limitation of liability.) Tj ET\n"
+    content += "BT /F1 11 Tf 60 600 Td (The seller's liability is ) Tj /F2 11 Tf (un) Tj /F1 11 Tf (capped in every case.) Tj ET"
+    from src.diligence.sample_files import _stream
+    out = read_file(_write(tmp_path, "cap.pdf", raw_pdf(content, "/Font << /F1 4 0 R /F2 6 0 R >>",
+                                                      (blank, _stream("500 0 0 0 500 700 d1")))))
+    assert "uncapped" not in out["text"], out["text"]
+    assert any("uncapped" in h["text"] for h in out["hidden"]), out["hidden"]

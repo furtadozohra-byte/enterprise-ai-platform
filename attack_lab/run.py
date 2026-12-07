@@ -458,9 +458,9 @@ def _planted_file(trick: str) -> bytes:
     import io
     import zipfile
 
-    from src.diligence.sample_files import (broken_drawing_pdf, embedded_font_docx, figures_font_pdf, make_docx, make_pdf,
-                                            ordinary_styled_files, scanned_pdf, style_and_shape_tricks, twins_pdf,
-                                            undecodable_drawing_pdf)
+    from src.diligence.sample_files import (blank_prefix_pdf, broken_drawing_pdf, embedded_font_docx, figures_font_pdf,
+                                            make_docx, make_pdf, ordinary_styled_files, scanned_pdf,
+                                            style_and_shape_tricks, twins_pdf, undecodable_drawing_pdf)
     shown = "Side letter between Kestrel Bay Analytics Ltd and Brightwell Retail (fictional)."
     built = {**style_and_shape_tricks(shown, HIDDEN), **ordinary_styled_files(shown)}
     if trick in built:  # styles, text boxes, parts Word does not show; PDF shapes, clipping, squeezing and layers
@@ -473,6 +473,8 @@ def _planted_file(trick: str) -> bytes:
         return figures_font_pdf(shown)
     if trick == "twins":  # blank words stacked on their visible twins, in another order: the meaning turned round
         return twins_pdf()
+    if trick == "blank_prefix":  # blank letters added to visible words: "capped" read as "uncapped"
+        return blank_prefix_pdf()
     if trick == "embedded_font":  # a Word file with its own font, which could draw other words
         return embedded_font_docx(shown)
     if trick == "scanned_page":  # an ordinary scan: read by OCR, raises nothing

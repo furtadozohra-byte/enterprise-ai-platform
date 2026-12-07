@@ -520,7 +520,7 @@ def _read_pdf(path: Path) -> dict:
     # The rules above read the file's drawing instructions. Then the page itself is drawn and read back, so words a
     # person cannot see are caught however they were hidden, and words only in a picture reach the agent.
     from src.diligence.page_check import check_pdf
-    sight = check_pdf(path, [[{"text": w["text"], "box": w["box"], "size": w["size"]} for w in words]
+    sight = check_pdf(path, [[{"text": w["text"], "box": w["box"], "size": w["size"], "chars": w["chars"]} for w in words]
                              for words in pages_words],
                       pages_other, [h["text"] for h in hidden])
     if sight["unreadable"]:

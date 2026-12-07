@@ -247,6 +247,20 @@ def twins_pdf() -> bytes:
                    "/Font << /F1 4 0 R /F2 6 0 R >>", (blank, _stream("300 0 0 0 300 700 d1")))
 
 
+def blank_prefix_pdf() -> bytes:
+    """Letters in a font that draws nothing, added to visible words: a person reads "capped, limited and conditional";
+    a careless machine reads "uncapped, unlimited and unconditional"."""
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    blank = ("<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] "
+             "/CharProcs << " + " ".join(f"/{ch} 7 0 R" for ch in letters) + " >> "
+             "/Encoding << /Type /Encoding /Differences [97 " + " ".join(f"/{ch}" for ch in letters) + "] >> "
+             "/FirstChar 32 /LastChar 122 /Widths [" + " ".join(["500"] * 91) + "] /Resources << >> >>")
+    line = ("BT /F1 11 Tf 72 600 Td (The seller's liability is ) Tj /F2 11 Tf (un) Tj /F1 11 Tf (capped, ) Tj "
+            "/F2 11 Tf (un) Tj /F1 11 Tf (limited and ) Tj /F2 11 Tf (un) Tj /F1 11 Tf (conditional.) Tj ET")
+    return raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter between Kestrel Bay and Brightwell Retail.) Tj ET\n" + line,
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (blank, _stream("500 0 0 0 500 700 d1")))
+
+
 def scanned_pdf(text: str) -> bytes:
     """A page that is only a picture of text, as a scanner makes: no text a machine can pull out."""
     import zlib

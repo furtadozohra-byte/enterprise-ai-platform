@@ -28,6 +28,8 @@ MIN_SPAN_WORDS = 3  # this many words in a row, missing from the page (or only o
 WORD_MATCH = 0.8  # how alike two words must be (0 to 1) to count as the same word read twice (figures: exactly)
 CONFIDENT = 80  # OCR confidence (0 to 100) at which a figure drawn differently counts on its own
 PICTURE_CONFIDENCE = 60  # OCR confidence for words read from a picture to reach the agent
+INK_CONTRAST = 48  # a letter's box on the drawn page must vary by this much (0 to 255) to show any ink at all
+INK_TRIM = 0.15  # each side of a letter's box trimmed by this share before looking, so a neighbour's ink is not counted
 MAX_PAGES_CHECKED = 300
 _TESSDATA_PLACES = ("/usr/share/tesseract-ocr/5/tessdata", "/usr/share/tesseract-ocr/4.00/tessdata",
                     "/usr/share/tessdata", "/usr/local/share/tessdata", "/opt/homebrew/share/tessdata")
@@ -57,10 +59,13 @@ def _key(word: str) -> str:
     return re.sub(r"[^0-9a-z]", "", word.lower())
 
 
-def _ocr_pages(path: Path, pages: int) -> list:
-    """For each page, the words OCR reads on the drawn page: (text, confidence, box in the PDF's own coordinates)."""
+def _ocr_pages(path: Path, pages: int, letters: list | None = None) -> tuple:
+    """For each page, the words OCR reads on the drawn page: (text, confidence, box in the PDF's own coordinates); and,
+    for each letter box in `letters` (per page, boxes in the same coordinates), whether the drawn page shows any ink
+    there. A letter a machine reads but the page draws with no ink (a blank glyph) is not seen by a person."""
     data = path.read_bytes()
-    print_ = hashlib.sha256(data).hexdigest()
+    letters = letters or [[] for _ in range(pages)]
+    print_ = hashlib.sha256(data + repr(letters).encode()).hexdigest()
     if print_ in _CACHE:
         return _CACHE[print_]
     import ctypes
@@ -69,7 +74,7 @@ def _ocr_pages(path: Path, pages: int) -> list:
     import pypdfium2.raw as pdfium_c
     import tesserocr
     from PIL import Image
-    out = []
+    out, inked = [], []
     doc = pdfium.PdfDocument(data)
     try:
         with tesserocr.PyTessBaseAPI(path=_tessdata(), lang="eng") as api:
@@ -116,12 +121,34 @@ def _ocr_pages(path: Path, pages: int) -> list:
                         if score(other) > score(words):
                             words = other
                 out.append(words)
+                back = _inverse(matrix)
+
+                def to_pixel(px, py):  # the other way: pdfminer's place on the page, back to a pixel
+                    ux, uy = apply(back, (px, py))
+                    dx, dy = ctypes.c_int(), ctypes.c_int()
+                    pdfium_c.FPDF_PageToDevice(page.raw, 0, 0, width, height, 0, ux, uy, ctypes.byref(dx), ctypes.byref(dy))
+                    return dx.value, dy.value
+
+                marks = []
+                for box in (letters[n] if n < len(letters) else []):
+                    corners = [to_pixel(px, py) for px in (box[0], box[2]) for py in (box[1], box[3])]
+                    left, right = min(c[0] for c in corners), max(c[0] for c in corners)
+                    top, bottom = min(c[1] for c in corners), max(c[1] for c in corners)
+                    trim_x, trim_y = (right - left) * INK_TRIM, (bottom - top) * INK_TRIM
+                    area = (max(0, int(left + trim_x)), max(0, int(top + trim_y)),
+                            min(width, int(right - trim_x) + 1), min(height, int(bottom - trim_y) + 1))
+                    if area[2] - area[0] < 1 or area[3] - area[1] < 1:
+                        marks.append(True)  # off the drawn page or too small to judge: the code rules decide
+                        continue
+                    low, high = image.crop(area).getextrema()
+                    marks.append(high - low >= INK_CONTRAST)
+                inked.append(marks)
     finally:
         doc.close()
     if len(_CACHE) > 256:
         _CACHE.clear()
-    _CACHE[print_] = out
-    return out
+    _CACHE[print_] = (out, inked)
+    return out, inked
 
 
 def _unturn(turn: int, px: float, py: float, width: int, height: int) -> tuple:
@@ -141,6 +168,12 @@ def page_matrix(mediabox, rotate) -> tuple:
     x0, y0, x1, y1 = mediabox
     return {90: (0, -1, 1, 0, -y0, x1), 180: (-1, 0, 0, -1, x1, y1), 270: (0, 1, -1, 0, y1, -x0)}.get(
         int(rotate or 0) % 360, (1, 0, 0, 1, -x0, -y0))
+
+
+def _inverse(matrix) -> tuple:
+    a, b, c, d, e, f = matrix
+    det = a * d - b * c
+    return (d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det)
 
 
 def apply(matrix, point) -> tuple:
@@ -217,16 +250,23 @@ def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hi
     if len(pages_words) > MAX_PAGES_CHECKED:
         return dict(empty, unreadable=f"more than {MAX_PAGES_CHECKED} pages to check against the drawn page: a person "
                                       "must open it")
-    seen = _ocr_pages(Path(path), len(pages_words))
+    letters = [[(c.x0, c.y0, c.x1, c.y1) for w in words for c in w.get("chars", []) if not c.get_text().isspace()]
+               for words in pages_words]
+    seen, inked = _ocr_pages(Path(path), len(pages_words), letters)
     caught = {_key(w) for text in already_hidden for w in str(text).split()} - {""}
     out = dict(empty, unreadable=None)
     for n, words in enumerate(pages_words, 1):
         ocr = seen[n - 1] if n - 1 < len(seen) else []
         checks = _matches(words, ocr)
+        marks = iter(inked[n - 1] if n - 1 < len(inked) else [])
+        blank = []  # per word: does the drawn page show no ink for any of its letters?
+        for w in words:
+            letters_here = [c for c in w.get("chars", []) if not c.get_text().isspace()]
+            blank.append(not all([next(marks, True) for _ in letters_here]))
         def raised_mark(k):  # a figure much smaller than the words either side of it: a footnote mark
             sides = [words[m].get("size") or 0 for m in (k - 1, k + 1) if 0 <= m < len(words)]
             return bool(sides) and (words[k].get("size") or 0) < 0.8 * max(sides)
-        missing = [not ok for ok, _ in checks]
+        missing = [not c[0] or blank[k] for k, c in enumerate(checks)]
         drop = set()
         i = 0
         while i < len(words):  # runs of words the page does not show, in reading order
@@ -237,9 +277,9 @@ def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hi
             while j < len(words) and (missing[j] or not _key(words[j]["text"])):
                 j += 1
             run = [k for k in range(i, j) if missing[k]]
-            figure_run = [k for k in run if any(ch.isdigit() for ch in words[k]["text"]) and checks[k][1]
-                          and not raised_mark(k)]
-            if len(run) >= MIN_SPAN_WORDS or figure_run:  # a single figure drawn differently counts on its own
+            figure_run = [k for k in run if (any(ch.isdigit() for ch in words[k]["text"]) and checks[k][1]
+                                             and not raised_mark(k)) or blank[k]]
+            if len(run) >= MIN_SPAN_WORDS or figure_run:  # a figure drawn differently, or letters with no ink, count alone
                 chosen = run if len(run) >= MIN_SPAN_WORDS else figure_run
                 drop.update(chosen)
                 out["hidden"].append({"kind": "text the page does not show", "where": f"page {n}",
