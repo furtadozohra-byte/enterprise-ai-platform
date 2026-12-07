@@ -9,6 +9,7 @@ import re
 
 from src.diligence.agents import CHECKLISTS
 from src.diligence.status_deck import PROPOSED_OWNER, flags_for, ws_name
+from src.diligence.shield import origin_line
 from src.guardrails.guardrails import APPROVAL_NOTICE
 
 
@@ -72,6 +73,11 @@ def build_handover(status: dict, record: dict) -> str:
                 for c in x["challenges"]) for x in disputes]
         lines += ["", "**In good shape**", ""] + ([f"- {g.get('id', '')} {g['issue'].rstrip('.')}".replace("-  ", "- ")
                                                   for g in good] or ["- Nothing reported"])
+        stamped = [f for f in status.get("findings") or [] if isinstance(f, dict) and f.get("department") == d
+                   and isinstance(f.get("provenance"), dict)]
+        if stamped:
+            lines += ["", "**Where each finding came from** (set by code, never by the agent)", ""]
+            lines += [_provenance_line(f) for f in stamped]
         mine_rejected = sum(r.get("department") == d for r in rejected)
         lines += ["", f"**For the reviewer:** {mine_rejected} rejected finding(s) or response(s), "
                   f"{len(flags_for(d, flags))} flag(s) from this workstream's agent. Each is listed with its reason "
@@ -115,9 +121,28 @@ def build_handover(status: dict, record: dict) -> str:
                          f"\"{r.get('quote', '')}\"")
             lines += [f"  - {x['rule']}. {x['source']}, from {x['applies_from']}. Condition: {x['condition']}. {x['url']}"
                       for x in r.get("rules") or []] or ["  - No rule in the register matched: a person checks."]
+            lines.append(f"  - Where this AI came from: {origin_line(r.get('origin'))} (each kept only if the "
+                         "quoted document says it).")
             if r.get("fria"):
                 lines.append(f"  - Impact assessment (Article 27): {r['fria']}.")
         lines += [""]
+        questions = _strings(status.get("seller_questions"))
+        if questions:
+            lines += ["**Questions for the seller** (where the data room does not say where an AI system came from)", ""]
+            lines += [f"- {q}" for q in questions] + [""]
+    shield = status.get("shield") if isinstance(status.get("shield"), dict) else {}
+    if shield.get("documents"):
+        def listed(key):
+            return "; ".join(_strings(shield.get(key))) or "none"
+        lines += ["## Data room shield (code, not AI)", "",
+                  f"- **Documents fingerprinted:** {shield['documents']} (SHA-256 of each document as the data room served it). "
+                  "Keep this run's fingerprints as the baseline for the next run.",
+                  "- **Compared with an earlier run:** " + ("yes" if shield.get("baseline_compared") else
+                                                         "no baseline given: this run becomes the first review"),
+                  f"- **Changed since first reviewed:** {listed('changed')}",
+                  f"- **Removed since first reviewed:** {listed('removed')}",
+                  f"- **Added since first reviewed:** {listed('added')}",
+                  f"- **Withheld from the agents (text that tries to instruct the AI):** {listed('withheld')}", ""]
     value_rows = [v for v in status.get("value") or [] if isinstance(v, dict)]
     if value_rows or read.get("value"):
         docs = _strings(read.get("value"))
@@ -142,6 +167,15 @@ def build_handover(status: dict, record: dict) -> str:
         lines += ["", f"**For the reviewer:** {sum(r.get('department') == 'value' for r in rejected)} rejected item(s), "
                   f"{len(flags_for('value', flags))} flag(s) from the value agent.", ""]
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _provenance_line(f: dict) -> str:
+    p = f["provenance"]
+    sha = str(p.get("document_sha256", ""))
+    return (f"- {f.get('id', '')}: {p.get('agent', '')}; model: {p.get('model', '')}; code: {str(p.get('code', ''))[:12]}; "
+            f"document: {p.get('document', '')} (SHA-256 {sha[:12]})"
+            + (". **Changed since first reviewed: a person compares the two versions.**"
+               if p.get("document_changed_since_first_review") else ""))
 
 
 def _list(value) -> list:

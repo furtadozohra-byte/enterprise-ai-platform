@@ -19,6 +19,7 @@ from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence.dataroom import DEPARTMENTS
+from src.diligence.shield import NOT_IN_DOCUMENTS, ORIGIN_FIELDS, origin_line, seller_questions, shown_name
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
                   "tax": "Head of Tax", "compliance": "Chief Compliance Officer", "hr": "HR Director", "it": "CTO"}
@@ -65,6 +66,8 @@ def _safe(f: dict, before_completion: bool = True) -> dict:
         out["quote"] = CLEAN_TEAM_QUOTE
     if f["department"] == "hr":
         out["document"] = "hr/[held back]"
+        if isinstance(f.get("provenance"), dict):  # the stamp names the document too
+            out["provenance"] = dict(f["provenance"], document="hr/[held back]")
         text = ". ".join(str(f.get(k, "")).strip().rstrip(".") for k in ("issue", "quote", "why_it_matters", "integration_note"))
         if _hr_gist(text):
             out.update(issue="HR finding that may involve personal data (detail with the HR reviewer)",
@@ -138,7 +141,10 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
         raw = dict(f, quote=str(f.get("quote", "")))
         for row in ai_law_register([raw]):
             safe = _safe(raw, before_completion)
-            row.update(quote=safe["quote"], document=safe["document"], use=safe["issue"][:140])
+            row.update(quote=safe["quote"], document=safe["document"], use=safe["issue"][:140],
+                       # where this AI came from: vendor, model and licence, each kept only if its document says it
+                       origin=f.get("ai_origin") if isinstance(f.get("ai_origin"), dict)
+                       else {k: NOT_IN_DOCUMENTS for k in ORIGIN_FIELDS})
             ai_law.append(row)
     # Strengths never change a colour on their own. One another department challenges stays with the risks as a dispute.
     strengths = [f for f in findings if f["severity"] == "GOOD" and f.get("status") != "DISPUTED"]
@@ -230,6 +236,11 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
         next_steps.append(f"Reviewer to check {len(record['rejected_findings'])} rejected finding(s) or response(s)")
     if flags:
         next_steps.append(f"Reviewer to check {len(flags)} flag(s) raised during the run")
+    shield = shield_summary(record.get("shield"))
+    if shield["changed"]:
+        next_steps.append(f"Reviewer to compare {len(shield['changed'])} changed document(s) with the version first reviewed")
+    if shield["withheld"]:
+        next_steps.append(f"Reviewer to read {len(shield['withheld'])} document(s) withheld from the agents")
     next_steps += [f"Integration lead to propose how to recover {v['benefit']} (behind target)" for v in value
                    if v["status"] == "behind"]
     next_steps += [f"Integration lead to settle the conflicting reports on {v['benefit']}" for v in value
@@ -247,10 +258,22 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "ai_law": sorted(ai_law, key=lambda r: (0 if any(x["status"] == "prohibited" for x in r["rules"]) else
                                                     1 if any(x["status"].startswith("high-risk") for x in r["rules"]) else
                                                     2 if r["rules"] else 3, str(r["id"]))),
+            "seller_questions": seller_questions(ai_law),
+            "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
             "regulatory": [dict(r) for r in REGULATORY_DATES],
             "findings": findings + strengths, "flags": len(flags)}
+
+
+def shield_summary(shield) -> dict:
+    """What the data room shield found, with HR document names held back as everywhere else."""
+    shield = shield if isinstance(shield, dict) else {}
+    names = lambda key: [shown_name(n) for n in (shield.get(key) or []) if isinstance(n, str)]  # noqa: E731
+    prints = shield.get("fingerprints") if isinstance(shield.get("fingerprints"), dict) else {}
+    return {"documents": len(prints), "baseline_compared": bool(shield.get("baseline_compared")),
+            "changed": names("changed"), "added": names("added"), "removed": names("removed"),
+            "withheld": [shown_name(n) for n in (shield.get("quarantined") or {}) if isinstance(n, str)]}
 
 
 def regulatory_line(r: dict) -> str:
@@ -693,7 +716,9 @@ def write_deck(status: dict, path: str) -> str:
           [f"{r['id']} {r['use']}. Source: {r['document']}: \"{r['quote']}\". "
            + (" ".join(f"Rule: {x['rule']} ({x['source']}, applies from {x['applies_from']}; {x['url']}). "
                        f"Condition: {x['condition']}." for x in r["rules"]) or "No rule in the register matched.")
-           + (f" Impact assessment: {r['fria']}." if r["fria"] else "") for r in rows])
+           + (f" Impact assessment: {r['fria']}." if r["fria"] else "")
+           + f" Where this AI came from: {origin_line(r.get('origin'))} (kept only if the quoted document says it)."
+           for r in rows] + [f"Question for the seller: {q}." for q in status.get("seller_questions") or []])
 
     # 8. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")

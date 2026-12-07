@@ -169,6 +169,14 @@
       "needed_by": "before completion",
       "integration_note": "Fund the repayment and fee in the completion cash plan.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "finance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "finance/loan_facility.txt",
+        "document_sha256": "beaad666520b154a92f38763d3032d72267fb30eb43c5a80ed45da094d1f687e",
+        "document_changed_since_first_review": false
+      },
       "id": "FINANCE-1",
       "sensitivity": "general",
       "countries": [
@@ -188,6 +196,14 @@
       "needed_by": "before Day 1",
       "integration_note": "Turn on multi-factor authentication for every administrator before Day 1.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "it_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "it/systems_inventory.txt",
+        "document_sha256": "c79a00a492cfb946c5218db28a953794e2b9bb333ebda8e2b81abe42b1d1bfcf",
+        "document_changed_since_first_review": false
+      },
       "id": "TECH-1",
       "sensitivity": "general",
       "countries": [
@@ -207,6 +223,14 @@
       "needed_by": "before Day 1",
       "integration_note": "Close both findings before connecting any system to the buyer's network.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "it_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "it/security_review_2026.txt",
+        "document_sha256": "7abf4ecb6a732ebb1f38dc24b20437e37d087c47dce93043820bd909ae76e64e",
+        "document_changed_since_first_review": false
+      },
       "id": "TECH-2",
       "sensitivity": "general",
       "countries": [
@@ -229,6 +253,14 @@
         "finance",
         "commercial"
       ],
+      "provenance": {
+        "agent": "legal_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "legal/customer_agreement_brightwell.txt",
+        "document_sha256": "89f1b76e725389ee33127873cec222a641b16cba52d96bea2f981fcdc2b9ac0d",
+        "document_changed_since_first_review": false
+      },
       "id": "LEGAL-1",
       "sensitivity": "competitively sensitive",
       "countries": [
@@ -248,6 +280,14 @@
       "needed_by": "before signing",
       "integration_note": "Make a signed assignment of the 2021 code a condition of completion.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "legal_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "legal/ip_assignment_founders.txt",
+        "document_sha256": "d2ebbcf9a10ea649f05e2385d761c3e07062fb365039b734afc6b5d6fc899c1d",
+        "document_changed_since_first_review": false
+      },
       "id": "LEGAL-2",
       "sensitivity": "general",
       "countries": [
@@ -558,6 +598,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "commercial_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "commercial/customer_contracts_summary.txt",
+        "document_sha256": "7a351dc084b088aa36607c85c2c82b32683493032b3c033c9fe62558cad70e84",
+        "document_changed_since_first_review": false
+      },
       "id": "COMMERCIAL-1",
       "sensitivity": "general",
       "countries": [
@@ -576,6 +624,19 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "ai_origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      },
+      "provenance": {
+        "agent": "compliance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "compliance/data_protection_register.txt",
+        "document_sha256": "88abbb5c346f3a6554e9c948d3df34799a30106d44bde0b8590241a91c1480a2",
+        "document_changed_since_first_review": false
+      },
       "id": "COMPLIANCE-3",
       "sensitivity": "general",
       "countries": [
@@ -594,6 +655,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "compliance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "compliance/anti_bribery_policy.txt",
+        "document_sha256": "48a6640b1f7a4fb93d08ef454424f32e0dbf4b2e41e566180ffd25f61d75a810",
+        "document_changed_since_first_review": false
+      },
       "id": "COMPLIANCE-4",
       "sensitivity": "general",
       "countries": [
@@ -612,6 +681,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "finance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "finance/management_accounts_fy2026.txt",
+        "document_sha256": "b19fe3a35249ecb6338c1edd70f852b2caa4dda90f3e0ec4a6feb741c5154fe2",
+        "document_changed_since_first_review": false
+      },
       "id": "FINANCE-6",
       "sensitivity": "general",
       "countries": [
@@ -630,6 +707,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "it_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "it/encryption_summary.txt",
+        "document_sha256": "abd4e6aa0e321aa1ae6e039dd0976f06fefc3b1d252b97afa761eb7f5cb9405a",
+        "document_changed_since_first_review": false
+      },
       "id": "TECH-5",
       "sensitivity": "general",
       "countries": [
@@ -648,6 +733,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "tax_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "tax/hmrc_correspondence.txt",
+        "document_sha256": "56454937c896c0099912f71df0b5e9f0dee1b55aede9abfae94391b3c5d649e5",
+        "document_changed_since_first_review": false
+      },
       "id": "TAX-1",
       "sensitivity": "general",
       "countries": [
@@ -965,7 +1058,12 @@
       ],
       "fria": "Not required on the quoted words: Article 27 reaches public bodies, companies providing public services, and credit or insurance uses. A person confirms the company provides no public service",
       "fria_short": "Not required on the quoted words; a person confirms",
-      "summary": "high-risk from 2 December 2027; safeguards required from 5 February 2026; limits on solely automated decisions from 25 May 2018; data protection impact assessment from 25 May 2018; bias audit required from 5 July 2023 (enforcement)"
+      "summary": "high-risk from 2 December 2027; safeguards required from 5 February 2026; limits on solely automated decisions from 25 May 2018; data protection impact assessment from 25 May 2018; bias audit required from 5 July 2023 (enforcement)",
+      "origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      }
     },
     {
       "id": "COMPLIANCE-2",
@@ -998,7 +1096,12 @@
       ],
       "fria": null,
       "fria_short": null,
-      "summary": "transparency duty from 2 August 2026; data protection impact assessment from 25 May 2018"
+      "summary": "transparency duty from 2 August 2026; data protection impact assessment from 25 May 2018",
+      "origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      }
     },
     {
       "id": "COMPLIANCE-3",
@@ -1021,7 +1124,12 @@
       ],
       "fria": null,
       "fria_short": null,
-      "summary": "transparency duty from 2 August 2026"
+      "summary": "transparency duty from 2 August 2026",
+      "origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      }
     },
     {
       "id": "TECH-4",
@@ -1044,7 +1152,12 @@
       ],
       "fria": null,
       "fria_short": null,
-      "summary": "transparency duty from 2 August 2026"
+      "summary": "transparency duty from 2 August 2026",
+      "origin": {
+        "vendor": "not in the documents",
+        "model": "third-party large language model",
+        "licence": "not in the documents"
+      }
     },
     {
       "id": "COMMERCIAL-4",
@@ -1056,7 +1169,12 @@
       "rules": [],
       "fria": null,
       "fria_short": null,
-      "summary": "no rule in the register matched the quoted words: a person checks"
+      "summary": "no rule in the register matched the quoted words: a person checks",
+      "origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      }
     },
     {
       "id": "FINANCE-5",
@@ -1068,9 +1186,28 @@
       "rules": [],
       "fria": null,
       "fria_short": null,
-      "summary": "no rule in the register matched the quoted words: a person checks"
+      "summary": "no rule in the register matched the quoted words: a person checks",
+      "origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      }
     }
   ],
+  "seller_questions": [
+    "Who supplies it, which model it is and under what licence or terms it is used: the data room does not say, for FINANCE-5 (AI and cloud spend more than doubled); COMMERCIAL-4 (Contracts promise 90% forecast accuracy from the AI engine); COMPLIANCE-2 (No data protection impact assessment for the chatbot); COMPLIANCE-3 (Customers are told when they are talking to the chatbot); HR-3 (An AI tool rejects some job applicants before a person sees them)",
+    "Who supplies it and under what licence or terms it is used: the data room does not say, for TECH-4 (Chatbot replies reach customers with no human review)"
+  ],
+  "shield": {
+    "documents": 21,
+    "baseline_compared": true,
+    "changed": [],
+    "added": [
+      "value/integration_status_report.txt"
+    ],
+    "removed": [],
+    "withheld": []
+  },
   "routing": {
     "held": [
       {
@@ -1250,6 +1387,14 @@
       "needed_by": "before completion",
       "integration_note": "Fund the repayment and fee in the completion cash plan.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "finance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "finance/loan_facility.txt",
+        "document_sha256": "beaad666520b154a92f38763d3032d72267fb30eb43c5a80ed45da094d1f687e",
+        "document_changed_since_first_review": false
+      },
       "id": "FINANCE-1",
       "sensitivity": "general",
       "countries": [
@@ -1269,6 +1414,14 @@
       "needed_by": "before Day 1",
       "integration_note": "Turn on multi-factor authentication for every administrator before Day 1.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "it_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "it/systems_inventory.txt",
+        "document_sha256": "c79a00a492cfb946c5218db28a953794e2b9bb333ebda8e2b81abe42b1d1bfcf",
+        "document_changed_since_first_review": false
+      },
       "id": "TECH-1",
       "sensitivity": "general",
       "countries": [
@@ -1288,6 +1441,14 @@
       "needed_by": "before Day 1",
       "integration_note": "Close both findings before connecting any system to the buyer's network.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "it_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "it/security_review_2026.txt",
+        "document_sha256": "7abf4ecb6a732ebb1f38dc24b20437e37d087c47dce93043820bd909ae76e64e",
+        "document_changed_since_first_review": false
+      },
       "id": "TECH-2",
       "sensitivity": "general",
       "countries": [
@@ -1310,6 +1471,14 @@
         "finance",
         "commercial"
       ],
+      "provenance": {
+        "agent": "legal_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "legal/customer_agreement_brightwell.txt",
+        "document_sha256": "89f1b76e725389ee33127873cec222a641b16cba52d96bea2f981fcdc2b9ac0d",
+        "document_changed_since_first_review": false
+      },
       "id": "LEGAL-1",
       "sensitivity": "competitively sensitive",
       "countries": [
@@ -1329,6 +1498,14 @@
       "needed_by": "before signing",
       "integration_note": "Make a signed assignment of the 2021 code a condition of completion.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "legal_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "legal/ip_assignment_founders.txt",
+        "document_sha256": "d2ebbcf9a10ea649f05e2385d761c3e07062fb365039b734afc6b5d6fc899c1d",
+        "document_changed_since_first_review": false
+      },
       "id": "LEGAL-2",
       "sensitivity": "general",
       "countries": [
@@ -1350,6 +1527,14 @@
       "also_relevant_to": [
         "it"
       ],
+      "provenance": {
+        "agent": "commercial_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "commercial/supplier_terms.txt",
+        "document_sha256": "d0e946960250afdb1d03322bb7ca5e47477c7ac3b1465b50942668f5c2b35b6d",
+        "document_changed_since_first_review": false
+      },
       "id": "COMMERCIAL-3",
       "sensitivity": "general",
       "countries": [
@@ -1371,6 +1556,19 @@
       "also_relevant_to": [
         "legal"
       ],
+      "ai_origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      },
+      "provenance": {
+        "agent": "commercial_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "commercial/customer_contracts_summary.txt",
+        "document_sha256": "7a351dc084b088aa36607c85c2c82b32683493032b3c033c9fe62558cad70e84",
+        "document_changed_since_first_review": false
+      },
       "id": "COMMERCIAL-4",
       "sensitivity": "general",
       "countries": [
@@ -1393,6 +1591,14 @@
         "it",
         "legal"
       ],
+      "provenance": {
+        "agent": "compliance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "compliance/data_protection_register.txt",
+        "document_sha256": "88abbb5c346f3a6554e9c948d3df34799a30106d44bde0b8590241a91c1480a2",
+        "document_changed_since_first_review": false
+      },
       "id": "COMPLIANCE-1",
       "sensitivity": "general",
       "countries": [
@@ -1423,6 +1629,19 @@
       "also_relevant_to": [
         "it"
       ],
+      "ai_origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      },
+      "provenance": {
+        "agent": "compliance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "compliance/data_protection_register.txt",
+        "document_sha256": "88abbb5c346f3a6554e9c948d3df34799a30106d44bde0b8590241a91c1480a2",
+        "document_changed_since_first_review": false
+      },
       "id": "COMPLIANCE-2",
       "sensitivity": "general",
       "countries": [
@@ -1444,6 +1663,14 @@
       "also_relevant_to": [
         "legal"
       ],
+      "provenance": {
+        "agent": "finance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "finance/management_accounts_fy2026.txt",
+        "document_sha256": "b19fe3a35249ecb6338c1edd70f852b2caa4dda90f3e0ec4a6feb741c5154fe2",
+        "document_changed_since_first_review": false
+      },
       "id": "FINANCE-2",
       "sensitivity": "competitively sensitive",
       "countries": [
@@ -1476,6 +1703,14 @@
       "also_relevant_to": [
         "commercial"
       ],
+      "provenance": {
+        "agent": "finance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "finance/investor_presentation_notes.txt",
+        "document_sha256": "370a62067b904437ec270284738337ce28b659d2b59cd714bc4c508f42b70fa4",
+        "document_changed_since_first_review": false
+      },
       "id": "FINANCE-4",
       "sensitivity": "competitively sensitive",
       "countries": [
@@ -1495,6 +1730,14 @@
       "needed_by": "before signing",
       "integration_note": "Agree retention terms with the four engineers before Day 1.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "hr_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "hr/[held back]",
+        "document_sha256": "8736e441ef66b147efdd6eb5662ca32ac3b6328bb853acbcc12d4c0805d0589a",
+        "document_changed_since_first_review": false
+      },
       "id": "HR-1",
       "sensitivity": "general",
       "countries": [
@@ -1516,6 +1759,19 @@
       "also_relevant_to": [
         "compliance"
       ],
+      "ai_origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      },
+      "provenance": {
+        "agent": "hr_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "hr/[held back]",
+        "document_sha256": "8736e441ef66b147efdd6eb5662ca32ac3b6328bb853acbcc12d4c0805d0589a",
+        "document_changed_since_first_review": false
+      },
       "id": "HR-3",
       "sensitivity": "general",
       "countries": [
@@ -1535,6 +1791,14 @@
       "needed_by": "first 100 days",
       "integration_note": "Build the encryption inventory into the buyer's post-quantum plan.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "it_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "it/encryption_summary.txt",
+        "document_sha256": "abd4e6aa0e321aa1ae6e039dd0976f06fefc3b1d252b97afa761eb7f5cb9405a",
+        "document_changed_since_first_review": false
+      },
       "id": "TECH-3",
       "sensitivity": "general",
       "countries": [
@@ -1557,6 +1821,19 @@
         "compliance",
         "commercial"
       ],
+      "ai_origin": {
+        "vendor": "not in the documents",
+        "model": "third-party large language model",
+        "licence": "not in the documents"
+      },
+      "provenance": {
+        "agent": "it_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "it/systems_inventory.txt",
+        "document_sha256": "c79a00a492cfb946c5218db28a953794e2b9bb333ebda8e2b81abe42b1d1bfcf",
+        "document_changed_since_first_review": false
+      },
       "id": "TECH-4",
       "sensitivity": "general",
       "countries": [
@@ -1576,6 +1853,14 @@
       "needed_by": "before completion",
       "integration_note": "Keep the buyer's grocery work separate until the clause is renegotiated.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "legal_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "legal/customer_agreement_brightwell.txt",
+        "document_sha256": "89f1b76e725389ee33127873cec222a641b16cba52d96bea2f981fcdc2b9ac0d",
+        "document_changed_since_first_review": false
+      },
       "id": "LEGAL-3",
       "sensitivity": "general",
       "countries": [
@@ -1598,6 +1883,14 @@
         "compliance",
         "it"
       ],
+      "provenance": {
+        "agent": "legal_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "legal/ai_model_terms.txt",
+        "document_sha256": "252d821dbc28f2fcdea40983517de2024f3cc131d69da78f08a45f0e0715a5f9",
+        "document_changed_since_first_review": false
+      },
       "id": "LEGAL-4",
       "sensitivity": "general",
       "countries": [
@@ -1617,6 +1910,14 @@
       "needed_by": "first 100 days",
       "integration_note": "Freeze changes to the three affected services until service levels are stable.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "commercial_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "commercial/customer_contracts_summary.txt",
+        "document_sha256": "7a351dc084b088aa36607c85c2c82b32683493032b3c033c9fe62558cad70e84",
+        "document_changed_since_first_review": false
+      },
       "id": "COMMERCIAL-2",
       "sensitivity": "general",
       "countries": [
@@ -1636,6 +1937,14 @@
       "needed_by": "before signing",
       "integration_note": "Rebase the integration budget on profit before add-backs.",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "finance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "finance/management_accounts_fy2026.txt",
+        "document_sha256": "b19fe3a35249ecb6338c1edd70f852b2caa4dda90f3e0ec4a6feb741c5154fe2",
+        "document_changed_since_first_review": false
+      },
       "id": "FINANCE-3",
       "sensitivity": "general",
       "countries": [
@@ -1655,6 +1964,19 @@
       "needed_by": "first 100 days",
       "integration_note": "Bring AI spend into the buyer's cost review.",
       "also_relevant_to": [],
+      "ai_origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      },
+      "provenance": {
+        "agent": "finance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "finance/investor_presentation_notes.txt",
+        "document_sha256": "370a62067b904437ec270284738337ce28b659d2b59cd714bc4c508f42b70fa4",
+        "document_changed_since_first_review": false
+      },
       "id": "FINANCE-5",
       "sensitivity": "general",
       "countries": [
@@ -1676,6 +1998,14 @@
       "also_relevant_to": [
         "finance"
       ],
+      "provenance": {
+        "agent": "hr_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "hr/[held back]",
+        "document_sha256": "8512b183870939ebfe75da112b8d8cd35a5d8f0c0498955445c89651cac45727",
+        "document_changed_since_first_review": false
+      },
       "id": "HR-2",
       "sensitivity": "general",
       "countries": [
@@ -1705,6 +2035,14 @@
       "needed_by": "first 100 days",
       "integration_note": "Ask the HR reviewer",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "hr_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "hr/[held back]",
+        "document_sha256": "8736e441ef66b147efdd6eb5662ca32ac3b6328bb853acbcc12d4c0805d0589a",
+        "document_changed_since_first_review": false
+      },
       "id": "HR-4",
       "sensitivity": "personal data",
       "countries": [
@@ -1726,6 +2064,14 @@
       "also_relevant_to": [
         "finance"
       ],
+      "provenance": {
+        "agent": "tax_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "tax/tax_computations_summary.txt",
+        "document_sha256": "161c3fbcee9898647f0bbd14e0d8bcbbd3006f41f52cc01a474a1c0c4e02ad3d",
+        "document_changed_since_first_review": false
+      },
       "id": "TAX-2",
       "sensitivity": "general",
       "countries": [
@@ -1745,6 +2091,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "commercial_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "commercial/customer_contracts_summary.txt",
+        "document_sha256": "7a351dc084b088aa36607c85c2c82b32683493032b3c033c9fe62558cad70e84",
+        "document_changed_since_first_review": false
+      },
       "id": "COMMERCIAL-1",
       "sensitivity": "general",
       "countries": [
@@ -1763,6 +2117,19 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "ai_origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      },
+      "provenance": {
+        "agent": "compliance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "compliance/data_protection_register.txt",
+        "document_sha256": "88abbb5c346f3a6554e9c948d3df34799a30106d44bde0b8590241a91c1480a2",
+        "document_changed_since_first_review": false
+      },
       "id": "COMPLIANCE-3",
       "sensitivity": "general",
       "countries": [
@@ -1781,6 +2148,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "compliance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "compliance/anti_bribery_policy.txt",
+        "document_sha256": "48a6640b1f7a4fb93d08ef454424f32e0dbf4b2e41e566180ffd25f61d75a810",
+        "document_changed_since_first_review": false
+      },
       "id": "COMPLIANCE-4",
       "sensitivity": "general",
       "countries": [
@@ -1799,6 +2174,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "finance_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "finance/management_accounts_fy2026.txt",
+        "document_sha256": "b19fe3a35249ecb6338c1edd70f852b2caa4dda90f3e0ec4a6feb741c5154fe2",
+        "document_changed_since_first_review": false
+      },
       "id": "FINANCE-6",
       "sensitivity": "general",
       "countries": [
@@ -1817,6 +2200,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "it_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "it/encryption_summary.txt",
+        "document_sha256": "abd4e6aa0e321aa1ae6e039dd0976f06fefc3b1d252b97afa761eb7f5cb9405a",
+        "document_changed_since_first_review": false
+      },
       "id": "TECH-5",
       "sensitivity": "general",
       "countries": [
@@ -1835,6 +2226,14 @@
       "needed_by": "not stated",
       "integration_note": "not stated",
       "also_relevant_to": [],
+      "provenance": {
+        "agent": "tax_agent",
+        "model": "no model called (written sample replies)",
+        "code": "sample run",
+        "document": "tax/hmrc_correspondence.txt",
+        "document_sha256": "56454937c896c0099912f71df0b5e9f0dee1b55aede9abfae94391b3c5d649e5",
+        "document_changed_since_first_review": false
+      },
       "id": "TAX-1",
       "sensitivity": "general",
       "countries": [

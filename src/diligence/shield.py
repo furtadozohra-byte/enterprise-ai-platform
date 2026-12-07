@@ -1,0 +1,161 @@
+"""The Hostile Data Room Shield, and the two records of where things came from (7 Dec 2026).
+
+A seller controls the data room, so the buyer cannot assume a document reads the same next week, or that it was
+written for people. Code, not AI, does three things here:
+
+1. Fingerprints every document an agent receives (SHA-256 of its text). Given the fingerprints from an earlier
+   run (the caller's baseline), it lists documents changed, added or removed since. A changed or removed document
+   flags the run, so it waits for a person; an added one is listed, as new uploads are normal.
+2. Withholds any document that tries to instruct the AI. The agent never reads it; a person does.
+3. Stamps each finding with where it came from (agent, model, code version, the quoted document and its
+   fingerprint), and records where each AI system found in the target came from (vendor, model, licence),
+   keeping each of those only where the quoted document itself says it.
+"""
+import hashlib
+import os
+import re
+from pathlib import Path
+
+from src.config import configured_model
+
+NOT_IN_DOCUMENTS = "not in the documents"
+ORIGIN_FIELDS = ("vendor", "model", "licence")
+MAX_ORIGIN_CHARS = 80
+_SHA = re.compile(r"[0-9a-f]{64}")
+_COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+_ROOT = Path(__file__).resolve().parents[2]
+
+
+def fingerprint(text: str) -> str:
+    """SHA-256 of the document's text as the data room served it."""
+    return hashlib.sha256(str(text).encode("utf-8")).hexdigest()
+
+
+def code_version() -> str:
+    """The commit this run's code came from: GitHub's own value in CI, else read from git's files (no process is
+    ever started: Attack Lab A16), else said plainly."""
+    sha = os.getenv("GITHUB_SHA", "").strip()
+    if sha:
+        return sha
+    try:
+        head = (_ROOT / ".git" / "HEAD").read_text(encoding="utf-8").strip()
+        if not head.startswith("ref: "):
+            return head if _COMMIT.fullmatch(head) else "not recorded"
+        ref = head[5:]
+        loose = _ROOT / ".git" / ref
+        if loose.is_file():
+            sha = loose.read_text(encoding="utf-8").strip()
+        else:
+            packed = (_ROOT / ".git" / "packed-refs").read_text(encoding="utf-8")
+            sha = next((line.split()[0] for line in packed.splitlines() if line.endswith(" " + ref)), "")
+        return sha if _COMMIT.fullmatch(sha) else "not recorded"
+    except (OSError, ValueError):
+        return "not recorded"
+
+
+def shown_name(name: str) -> str:
+    """HR document names stay in the HR clean team, as in the handover."""
+    return "an HR document (name held back: HR clean team)" if str(name).startswith("hr/") else str(name)
+
+
+def usable_baseline(baseline) -> tuple[dict, list]:
+    """Only well-formed entries (document name to a SHA-256) are compared; anything else is flagged, never guessed."""
+    if baseline is None:
+        return {}, []
+    if not isinstance(baseline, dict):
+        return {}, ["the shield baseline was not a list of document fingerprints: nothing was compared"]
+    good = {k: v for k, v in baseline.items() if isinstance(k, str) and isinstance(v, str) and _SHA.fullmatch(v)}
+    bad = len(baseline) - len(good)
+    flags = [] if not bad else [f"{bad} shield baseline " + ("entry was not a valid fingerprint and was" if bad == 1 else
+                                                            "entries were not valid fingerprints and were") + " not compared"]
+    return good, flags
+
+
+def guard(department: str, documents: dict, baseline: dict, prints: dict, quarantined: dict, scan) -> tuple[dict, list]:
+    """Fingerprint each document the agent received, flag any changed since the baseline, and withhold any that
+    tries to instruct the AI. Returns (documents the agent may read, flags). `scan` is the platform's document
+    scan: (cleaned text, reasons)."""
+    kept, flags = {}, []
+    for name, text in documents.items():
+        prints[name] = fingerprint(text)
+        if name in baseline and baseline[name] != prints[name]:
+            flags.append(f"{shown_name(name)} has changed since it was first reviewed (its fingerprint differs from "
+                         "the baseline): findings that quote it are marked, and a person compares the two versions")
+        reasons = [r for r in scan(text)[1] if "instruct" in r]
+        if reasons:
+            quarantined[name] = reasons
+            flags.append(f"{shown_name(name)} withheld from the {department} agent ({'; '.join(reasons)}): "
+                         "the agent did not read it; a person reads it and decides")
+            continue
+        kept[name] = text
+    return kept, flags
+
+
+def compare(baseline: dict, prints: dict, areas_read: set) -> dict:
+    """Changed, added and removed since the baseline. Removed counts only in areas read this run, so an agent a
+    person switched off does not make its documents look removed."""
+    in_scope = {n for n in baseline if n.split("/", 1)[0] in areas_read}
+    return {"changed": sorted(n for n in prints if n in baseline and baseline[n] != prints[n]),
+            "added": sorted(n for n in prints if baseline and n not in baseline),
+            "removed": sorted(n for n in in_scope if n not in prints)}
+
+
+def removed_flags(removed: list) -> list:
+    return [f"{shown_name(n)} was removed since it was first reviewed: a person asks the seller why" for n in removed]
+
+
+def stamp(finding: dict, prints: dict, changed: set, model: str, code: str) -> dict:
+    """Where this finding came from. Every value is set by code, never by the agent."""
+    name = finding.get("document", "")
+    return {"agent": f"{finding.get('department', '')}_agent", "model": model, "code": code, "document": name,
+            "document_sha256": prints.get(name, NOT_IN_DOCUMENTS),
+            "document_changed_since_first_review": name in changed}
+
+
+def run_identity() -> tuple[str, str]:
+    """The model and code version, read once per run so every stamp in it agrees."""
+    return configured_model(), code_version()
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text)).strip().lower()
+
+
+def ai_origin(proposed, document_text: str) -> dict:
+    """Where an AI system in the target came from. The agent proposes vendor, model and licence; each is kept only
+    if those exact words appear in the quoted document, otherwise it reads "not in the documents"."""
+    proposed = proposed if isinstance(proposed, dict) else {}
+    doc = _norm(document_text)
+    origin = {}
+    for field in ORIGIN_FIELDS:
+        value = proposed.get(field)
+        value = re.sub(r"\s+", " ", value).strip() if isinstance(value, str) else ""
+        found = (3 <= len(value) <= MAX_ORIGIN_CHARS and re.search(r"[a-z]", value.lower())
+                 and re.search(r"(?<!\w)" + re.escape(value.lower()) + r"(?!\w)", doc))
+        origin[field] = value if found else NOT_IN_DOCUMENTS
+    return origin
+
+
+def origin_line(origin) -> str:
+    origin = origin if isinstance(origin, dict) else {}
+    return "; ".join(f"{f} {origin.get(f) or NOT_IN_DOCUMENTS}" for f in ORIGIN_FIELDS)
+
+
+def seller_questions(rows: list) -> list:
+    """Questions for the seller wherever the data room does not say where an AI system came from: one question
+    per set of missing facts, naming each AI finding it covers."""
+    asks = {"vendor": "who supplies it", "model": "which model it is", "licence": "under what licence or terms it is used"}
+    grouped = {}
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        origin = row.get("origin") if isinstance(row.get("origin"), dict) else {}
+        missing = tuple(f for f in ORIGIN_FIELDS if origin.get(f, NOT_IN_DOCUMENTS) == NOT_IN_DOCUMENTS)
+        if missing:
+            grouped.setdefault(missing, []).append(f"{row.get('id', '')} ({str(row.get('use', '')).rstrip('.')})")
+    out = []
+    for missing, items in grouped.items():
+        parts = [asks[f] for f in missing]
+        ask = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+        out.append(f"{ask[0].upper()}{ask[1:]}: the data room does not say, for {'; '.join(items)}")
+    return out
