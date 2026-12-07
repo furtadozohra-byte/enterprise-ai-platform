@@ -240,12 +240,22 @@ def _overlap(a, b) -> float:
 _LOOK_ALIKE = str.maketrans("lio", "110")
 
 
-def _same(key: str, ocr_key: str) -> bool:
+def _numbers(text: str) -> list:
+    """The numbers in a word, as OCR or a machine reads it: runs of digits, commas and points, punctuation dropped, with
+    the shapes OCR mixes up in small print read as digits (l, i and 1; o and 0)."""
+    mapped = text.lower().translate(_LOOK_ALIKE)
+    return [re.sub(r"[.,]", "", t) for t in re.split(r"[^0-9.,]+", mapped) if re.sub(r"[.,]", "", t)]
+
+
+def _same(word: str, ocr_word: str) -> bool:
+    key, ocr_key = _key(word), _key(ocr_word)
     if not key or not ocr_key:
         return False
-    if any(ch.isdigit() for ch in key):  # a figure: the drawn page must show exactly these characters, allowing only
-        # the shapes OCR mixes up in small print (l, i and 1; o and 0), never one digit for another
-        return key.translate(_LOOK_ALIKE) in ocr_key.translate(_LOOK_ALIKE)
+    if any(ch.isdigit() for ch in key):  # a figure: each number in it must be a whole number the drawn page shows, so
+        # £2,000,000 does not pass inside a drawn £12,000,000, nor £2,000 inside £2,000,000; only the shapes OCR mixes
+        # up in small print are allowed (l, i and 1; o and 0), never one digit for another
+        shown = _numbers(ocr_word)
+        return all(n in shown for n in _numbers(word))
     return key in ocr_key or difflib.SequenceMatcher(None, key, ocr_key).ratio() >= WORD_MATCH
 
 
@@ -263,10 +273,10 @@ def _matches(words: list, ocr: list) -> list:
     claims = {}  # OCR word -> [(fit, machine word)]
     split = set()
     for i, (key, js) in enumerate(zip(keys, near)):
-        single = [j for j in js if _same(key, _key(ocr[j][0]))]
+        single = [j for j in js if _same(words[i]["text"], ocr[j][0])]
         if not single and key:  # one machine word read by OCR as two or more pieces
             pieces = sorted(js, key=lambda j: ocr[j][2][0])
-            if _same(key, "".join(_key(ocr[j][0]) for j in pieces)):
+            if _same(words[i]["text"], "".join(ocr[j][0] for j in pieces)):
                 single = pieces
                 split.add(i)
         for j in single:
