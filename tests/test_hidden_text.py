@@ -595,3 +595,55 @@ def test_two_figures_swapped_in_tight_7pt_cells_are_caught(tmp_path):
                        "/Font << /F1 4 0 R /F2 6 0 R >>", _lying_font(["two", "nine"], ["0039", "0032"]))
         out = read_file(_write(tmp_path, f"tight{gap}.pdf", data))
         assert "\xa39,000,000" not in out["text"], (gap, out["text"])
+
+
+def test_a_font_without_its_own_encoding_is_not_judged_by_a_default(tmp_path):
+    """Found by the independent check on a LibreOffice PDF: a subset font with no /Encoding was judged against the
+    standard names a reader assumes ($ for code 36) while its map rightly said ±, and honest text was stripped."""
+    from src.diligence.sample_files import _stream
+    cmap = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Sub def 1 begincodespacerange <00> "
+            "<FF> endcodespacerange 1 beginbfchar <24> <00B1> endbfchar 1 beginbfrange <25> <7E> <0025> endbfrange "
+            "endcmap CMapName currentdict /CMap defineresource pop end end")
+    font = ("<< /Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Helvetica /FirstChar 32 /LastChar 126 /Widths ["
+            + " ".join(["556"] * 95) + "] /ToUnicode 7 0 R >>")
+    data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\nBT /F2 11 Tf 72 600 Td (Tolerance $5% on the price.) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (font, _stream(cmap)))
+    out = read_file(_write(tmp_path, "subset.pdf", data))
+    assert not any(h["kind"] == "text a font reads as other letters" for h in out["hidden"]), out["hidden"]
+
+
+def test_a_page_compressed_then_ascii85_encoded_is_read(tmp_path):
+    """Found by the independent check: ReportLab writes page contents as Flate then ASCII85, and the check for
+    compressed streams tried to decompress the ASCII85 text and withheld an honest file."""
+    import base64
+    import zlib
+    page = b"BT /F1 11 Tf 72 700 Td (The board approved the disposal on 14 May 2026.) Tj ET"
+    data = base64.a85encode(zlib.compress(page), adobe=True)[2:]  # without the leading <~, as PDF writers store it
+    pdf = raw_pdf("PLACEHOLDER").replace(b"<< /Length 11 >>\nstream\nPLACEHOLDER",
+                                          b"<< /Length " + str(len(data)).encode() + b" /Filter [/ASCII85Decode /FlateDecode] >>\nstream\n" + data)
+    out = read_file(_write(tmp_path, "rl.pdf", pdf))
+    assert out["unreadable"] is None, out["unreadable"]
+    assert "approved the disposal on 14 May 2026" in out["text"], out
+
+
+def test_a_euro_sign_in_a_standard_font_with_no_widths_is_kept(tmp_path):
+    """Found by the independent check on a ReportLab PDF: the reader's built-in Helvetica measurements have no euro sign,
+    so it measured 0 wide and was called squeezed; a viewer draws it at its normal width."""
+    out = read_file(_write(tmp_path, "euro.pdf", raw_pdf("BT /F1 11 Tf 72 700 Td (Price \x802.5m, agreed.) Tj ET")))
+    assert out["hidden"] == [], out["hidden"]
+    assert "Price €2.5m, agreed." in out["text"], out["text"]
+
+
+def test_an_empty_code_read_as_letters_stays_caught_when_widths_are_not_given(tmp_path):
+    """The euro allowance must not reach an empty code: 0x81 draws nothing in a standard font, and its map says "un"."""
+    from src.diligence.sample_files import _stream
+    cmap = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Un def 1 begincodespacerange <00> "
+            "<FF> endcodespacerange 1 beginbfchar <81> <0075006E> endbfchar 1 beginbfrange <20> <7E> <0020> endbfrange "
+            "endcmap CMapName currentdict /CMap defineresource pop end end")
+    font = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /ToUnicode 7 0 R >>"
+    data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\n"
+                   "BT /F2 11 Tf 72 600 Td (The seller's liability is \x81capped, \x81limited and \x81conditional.) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (font, _stream(cmap)))
+    out = read_file(_write(tmp_path, "empty.pdf", data))
+    for word in ("uncapped", "unlimited", "unconditional"):
+        assert word not in out["text"], (word, out["text"])

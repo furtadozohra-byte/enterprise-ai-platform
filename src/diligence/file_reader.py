@@ -182,6 +182,15 @@ def _inside(box, x, y) -> bool:
     return box is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
+def _a85(body: bytes) -> bytes:
+    """ASCII85 as PDF stores it: optional <~, then the data, ending ~>."""
+    import base64
+    body = body.strip()
+    body = body[2:] if body.startswith(b"<~") else body
+    body = body[:-2] if body.endswith(b"~>") else body
+    return base64.a85decode(body, ignorechars=b" \t\n\r\x0b")
+
+
 def _font_lies(font, cid) -> bool:
     """A font that names the shape it draws (by its encoding, such as /two) but tells a machine another character
     (through its ToUnicode map, such as 9): a person sees one thing and a machine reads another. Only fonts that name
@@ -192,7 +201,7 @@ def _font_lies(font, cid) -> bool:
         told = font.unicode_map.get_unichr(cid) if getattr(font, "unicode_map", None) is not None else None
     except (KeyError, AttributeError, TypeError, ValueError):
         return False
-    if not named or told is None:
+    if not named or told is None or not getattr(font, "names_its_shapes", False):
         return False
     if any(0xE000 <= ord(ch) <= 0xF8FF for ch in told):
         return False  # a symbol font's private codes: not a reading a machine would mistake for text
@@ -266,6 +275,15 @@ def _read_pdf(path: Path) -> dict:
             out += [apply_matrix_pt(ctm, (nums[i], nums[i + 1])) for i in range(0, len(nums) - 1, 2)]
         return out
 
+    class Fonts(PDFResourceManager):
+        def get_font(self, objid, spec):
+            font = super().get_font(objid, spec)
+            # only a font whose own file names an encoding is judged by its shape names; without one, the names are
+            # a reader's guess (StandardEncoding), not the font's word
+            font.names_its_shapes = isinstance(spec, dict) and "Encoding" in spec
+            font.sets_widths = isinstance(spec, dict) and "Widths" in spec
+            return font
+
     class Recorder(PDFPageAggregator):
         """pdfminer's own page reader, noting for each character what a viewer would do with it: its render mode
         (3 and 7 draw nothing), stroke colour, horizontal scaling, the clipping area, any layer switched off, and
@@ -293,8 +311,12 @@ def _read_pdf(path: Path) -> dict:
         def render_char(self, *args, **kwargs):
             adv = super().render_char(*args, **kwargs)
             c = self.cur_item._objs[-1]
-            c.lie = _font_lies(args[1] if len(args) > 1 else kwargs.get("font"),
-                               args[5] if len(args) > 5 else kwargs.get("cid"))
+            font, cid = (args[1] if len(args) > 1 else kwargs.get("font")), (args[5] if len(args) > 5 else kwargs.get("cid"))
+            c.lie = _font_lies(font, cid)
+            # a standard font that gives no widths is measured from the reader's own tables, which lack some shapes
+            # (the euro sign): a 0 there is the reader's gap, not a squeezed letter
+            c.width_unknown = (not getattr(font, "sets_widths", True) and not c.adv
+                               and bool(getattr(font, "cid2unicode", {}).get(cid)))  # a named shape, not an empty code
             c.render_mode, c.scaling, c.stroke = self.mode, self.scaling, self.scolor
             c.clip, c.layer_off, c.seq, c.alpha = self.clip, any(self.layers), self.seq, self.alpha
             self.seq += 1
@@ -396,16 +418,25 @@ def _read_pdf(path: Path) -> dict:
         raw = getattr(stream, "rawdata", None)
         if raw is None:
             return True  # already decoded once, so it decoded
-        flate = [f for f, _ in stream.get_filters() if getattr(f, "name", f) in ("FlateDecode", "Fl")]
-        if not flate:
+        names = [getattr(f, "name", f) for f, _ in stream.get_filters()]
+        if not any(n in ("FlateDecode", "Fl") for n in names):
             return True
         if stream.decipher:
             raw = stream.decipher(stream.objid, stream.genno, raw, stream.attrs)
         try:
-            zlib.decompress(raw)
-            return True
-        except zlib.error:
+            for name in names:  # text encodings some writers put before the compression (ReportLab: ASCII85)
+                if name in ("FlateDecode", "Fl"):
+                    zlib.decompress(raw)
+                    return True
+                if name in ("ASCII85Decode", "A85"):
+                    raw = _a85(raw)
+                elif name in ("ASCIIHexDecode", "AHx"):
+                    raw = bytes.fromhex(raw.split(b">")[0].decode("ascii", "ignore"))
+                else:
+                    return True  # another filter first: pdfminer's own decoding decides
+        except (zlib.error, ValueError):
             return False
+        return True
 
     def ref_id(value):
         return value.objid if isinstance(value, PDFObjRef) else None
@@ -442,7 +473,8 @@ def _read_pdf(path: Path) -> dict:
         upright = _upright_box(c)
         if upright[3] - upright[1] < TINY_POINTS:
             return "tiny text"
-        if getattr(c, "scaling", 100) < SQUEEZED * 100 or upright[2] - upright[0] < SQUEEZED * (upright[3] - upright[1]):
+        if getattr(c, "scaling", 100) < SQUEEZED * 100 or (upright[2] - upright[0] < SQUEEZED * (upright[3] - upright[1])
+                                                           and not getattr(c, "width_unknown", False)):
             return "squeezed text"
         behind, seq = None, getattr(c, "seq", 0)
         for at, box, colour, what in paints:
@@ -482,7 +514,7 @@ def _read_pdf(path: Path) -> dict:
                 off = {g for g in groups if g not in on}
             off |= {ref_id(g) for g in resolve1(default.get("OFF")) or []}
             off.discard(None)
-        rsrc = PDFResourceManager()
+        rsrc = Fonts()
         device = Recorder(rsrc, laparams=None)
         interpreter = Interpreter(rsrc, device)
         for n, page in enumerate(PDFPage.create_pages(doc), 1):
