@@ -253,9 +253,12 @@ def run_sample(data_room_dir: str | None = None) -> dict:
                 "analyze_document": "Sample analysis.",
                 "governance_check": "RISK LEVEL: HIGH\nSeveral HIGH findings need decisions before signing."}[name]
 
-    original = wf.call_mcp_tool, wf.chat
+    import src.guardrails.guardrails as g
+    original = wf.call_mcp_tool, wf.chat, g.chat
     saved = {k: os.environ.get(k) for k in ("DATA_ROOM_DIR", "ROUTING_APPROVALS")}
-    wf.call_mcp_tool, wf.chat = tools, scripted  # stand-ins for this run only, put back afterwards
+    # stand-ins for this run only, put back afterwards; the answer checker's reply is written for it too
+    wf.call_mcp_tool, wf.chat = tools, scripted
+    g.chat = lambda messages, model=None: '{"safe": true, "concerns": []}'
     if data_room_dir:
         os.environ["DATA_ROOM_DIR"] = data_room_dir
     # The sample's gatekeeper approvals (fictional): counsel released the deal-critical example to two departments.
@@ -266,7 +269,7 @@ def run_sample(data_room_dir: str | None = None) -> dict:
             "analysis": "", "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting",
             "mcp_tool_calls": [], "data_room": True})
     finally:
-        wf.call_mcp_tool, wf.chat = original
+        wf.call_mcp_tool, wf.chat, g.chat = original
         for k, v in saved.items():
             if v is None:
                 os.environ.pop(k, None)

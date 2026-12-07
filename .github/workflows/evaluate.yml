@@ -1,13 +1,17 @@
 name: Evaluation (DeepEval, Gemini judge)
 
 # Runs only when started by hand, so it never spends anything on its own.
-# Uses Gemini's free tier for both the answers and the judge: GEMINI_API_KEY secret, no billing account.
+# Uses Gemini's free tier: GEMINI_API_KEY secret, no billing account. The judge is a different model from the one
+# that writes the answers, so no model marks its own work; each model also has its own free-tier limits.
 on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Gemini model for answers and judge (free tier)"
+        description: "Gemini model that writes the answers (free tier)"
         default: "gemini-3.6-flash"
+      judge:
+        description: "Gemini model that judges them: must differ from the answer model (free tier)"
+        default: "gemini-3.1-flash-lite"
 
 permissions:
   contents: read
@@ -15,32 +19,27 @@ permissions:
 jobs:
   evaluate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60  # 15 questions, one model call at a time at the free tier's pace
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - name: Load the sample document into the knowledge base
-        env:
-          PYTHONPATH: ${{ github.workspace }}
-          CHROMA_PERSIST_DIR: ./data/vectors
-        run: python3 src/rag/pipeline.py
+      - run: pip install --require-hashes -r requirements.lock
       - name: Answer and score every case with DeepEval
         env:
           PYTHONPATH: ${{ github.workspace }}
           CHROMA_PERSIST_DIR: ./data/vectors
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           LLM_MODEL: gemini/${{ inputs.model }}
-          JUDGE_MODEL: ${{ inputs.model }}
+          JUDGE_MODEL: ${{ inputs.judge }}
           DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
         shell: bash
         # pipefail: a failed evaluation must fail the job, even though its output goes through tee
         run: |
           set -o pipefail
           python3 src/evaluation/evaluator.py | tee evaluation.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: evaluation

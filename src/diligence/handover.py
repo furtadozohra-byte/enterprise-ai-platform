@@ -7,6 +7,7 @@ data are held back, as in the status deck.
 """
 from src.diligence.agents import CHECKLISTS
 from src.diligence.status_deck import PROPOSED_OWNER, flags_for, ws_name
+from src.guardrails.guardrails import APPROVAL_NOTICE
 
 
 def _strings(value) -> list:
@@ -22,7 +23,7 @@ def build_handover(status: dict, record: dict) -> str:
              f"Run date {status['date']}. Phase: {status.get('phase', 'Due diligence')}. "
              + (f"{status['source_label']}. " if status.get("source_label") else "")
              + "Nothing here is final until a person signs off the run. Owners are proposed role titles; "
-             "stages and integration actions are the agents' proposals.", ""]
+             "stages and integration actions are the agents' proposals.", "", APPROVAL_NOTICE, ""]
     for w in status["workstreams"]:
         d = w["department"]
         open_items = [t for t in status["tracker"] if ws_name(d) == t["workstream"]]

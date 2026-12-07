@@ -1,4 +1,5 @@
-"""Fails the build on any published vulnerability in requirements.txt that is not explained in
+"""Fails the build on any published vulnerability in requirements.lock (every package the build installs, each
+hash-checked) that is not explained in
 security/accepted_risks.json, and on an accepted one as soon as a fixed version exists.
 The vulnerability data comes from pip-audit (PyPA) and the public Python advisory database, not from this repo."""
 # Bandit B404 and B603 reviewed 7 Dec 2026: runs pip-audit with fixed arguments and no shell.
@@ -36,13 +37,18 @@ def self_test():
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
         self_test(); sys.exit(0)
-    run = subprocess.run([sys.executable, "-m", "pip_audit", "-r", str(ROOT / "requirements.txt"), "-f", "json",
-                          "--progress-spinner", "off"], capture_output=True, text=True)  # nosec B603
-    audit = json.loads(run.stdout)
     accepted = json.loads((ROOT / "security" / "accepted_risks.json").read_text())
-    found = problems(audit, accepted)
-    total = sum(len(d.get("vulns", [])) for d in audit.get("dependencies", []))
-    print(f"packages checked: {len(audit.get('dependencies', []))}; published vulnerabilities: {total}; unexplained or now fixable: {len(found)}")
-    for f in found:
-        print(" ", f)
-    sys.exit(1 if found else 0)
+    failed = False
+    for lock in ("requirements.lock", "security/tools.lock"):  # the platform, and the security checks' own tools
+        run = subprocess.run([sys.executable, "-m", "pip_audit", "-r", str(ROOT / lock), "--require-hashes",
+                              "--disable-pip", "-f", "json", "--progress-spinner", "off"],
+                             capture_output=True, text=True)  # nosec B603
+        audit = json.loads(run.stdout)
+        found = problems(audit, accepted)
+        total = sum(len(d.get("vulns", [])) for d in audit.get("dependencies", []))
+        print(f"{lock}: packages checked: {len(audit.get('dependencies', []))}; published vulnerabilities: {total}; "
+              f"unexplained or now fixable: {len(found)}")
+        for f in found:
+            print(" ", f)
+        failed |= bool(found)
+    sys.exit(1 if failed else 0)
