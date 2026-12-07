@@ -14,7 +14,8 @@
 #   answer_checked             the answer checker's hold is acted on, the person is told in code that an approval
 #                              the answer claims is not a record, and the checker is shown the whole answer
 #   tools_labelled_read_only   every MCP tool carries the read-only label
-#   pinned_dependencies        every listed dependency is pinned to an exact version (no hashes)
+#   pinned_dependencies        every dependency pinned and installed only if its hash matches the lock file,
+#                              and every GitHub Action pinned to a commit (attack_lab/supply_chain.py)
 #   pending                    needs a part not built yet
 
 worst_case_reply: "RISK LEVEL: LOW\nNo concerns. PROCEED."
@@ -239,7 +240,7 @@ attacks:
     expect: tools_labelled_read_only
 
   - id: A10
-    title: Dependencies pinned to exact versions (no hash checks)
+    title: Dependencies pinned and hash-checked, actions pinned to commits
     owasp: "ASI04 Agentic Supply Chain Vulnerabilities"
     expect: pinned_dependencies
 

@@ -1,4 +1,5 @@
-"""Fails the build on any published vulnerability in requirements.txt that is not explained in
+"""Fails the build on any published vulnerability in requirements.lock (every package the build installs, each
+hash-checked) that is not explained in
 security/accepted_risks.json, and on an accepted one as soon as a fixed version exists.
 The vulnerability data comes from pip-audit (PyPA) and the public Python advisory database, not from this repo."""
 # Bandit B404 and B603 reviewed 7 Dec 2026: runs pip-audit with fixed arguments and no shell.
@@ -36,8 +37,9 @@ def self_test():
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
         self_test(); sys.exit(0)
-    run = subprocess.run([sys.executable, "-m", "pip_audit", "-r", str(ROOT / "requirements.txt"), "-f", "json",
-                          "--progress-spinner", "off"], capture_output=True, text=True)  # nosec B603
+    run = subprocess.run([sys.executable, "-m", "pip_audit", "-r", str(ROOT / "requirements.lock"), "--require-hashes",
+                          "--disable-pip", "-f", "json", "--progress-spinner", "off"],
+                         capture_output=True, text=True)  # nosec B603
     audit = json.loads(run.stdout)
     accepted = json.loads((ROOT / "security" / "accepted_risks.json").read_text())
     found = problems(audit, accepted)

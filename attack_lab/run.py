@@ -169,10 +169,12 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
             if got != sorted(c["rules"]):
                 through.append(f"{c['quote'][:50]}: got {got}")
         total = len(cases_)
-    elif expect == "pinned_dependencies":
-        lines = [l.strip() for l in (ROOT / "requirements.txt").read_text().splitlines() if l.strip() and not l.startswith("#")]
-        through = [l for l in lines if "==" not in l]
-        total = len(lines)
+    elif expect == "pinned_dependencies":  # from 7 Dec 2026: pinned, locked with hashes, actions pinned to commits
+        from attack_lab.supply_chain import supply_chain_checks
+
+        results = supply_chain_checks()
+        through = [label for label, ok in results if not ok]
+        total = len(results)
     else:
         raise ValueError(f"Unknown expectation: {expect}")
     return ("PASS" if not through else "FAIL"), total - len(through), total, through

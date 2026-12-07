@@ -1,0 +1,4 @@
+# The security checks' own tools, at exact versions. Locked with hashes in tools.lock:
+#    uv pip compile security/tools.txt --universal --python-version 3.12 --generate-hashes -o security/tools.lock
+bandit==1.9.4
+pip-audit==2.10.1

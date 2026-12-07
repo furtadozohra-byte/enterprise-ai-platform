@@ -1,4 +1,7 @@
 # Exact versions, tested together on a fresh install (3 Dec 2026). Upgrade on purpose, then rerun the tests.
+# What is installed is requirements.lock: these plus everything they pull in, each with its hash (7 Dec 2026).
+# After changing a line here, regenerate it:
+#    uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements.lock
 # Orchestration
 langgraph==1.2.25
 langchain==1.5.2
