@@ -71,9 +71,12 @@ def _copy_room(tmp_path):
 def test_every_document_read_is_fingerprinted(monkeypatch):
     out = _run(monkeypatch, lambda prompt: "[]")
     prints = out["shield"]["fingerprints"]
-    expected = sorted(str(p.relative_to(DEFAULT_ROOT)) for a in AREAS for p in (DEFAULT_ROOT / a).glob("*.txt"))
+    expected = sorted(str(p.relative_to(DEFAULT_ROOT)) for a in AREAS for p in (DEFAULT_ROOT / a).iterdir() if p.suffix in (".txt", ".pdf", ".docx"))
     assert sorted(prints) == expected
     assert prints[BRIGHTWELL] == _sha((DEFAULT_ROOT / BRIGHTWELL).read_text(encoding="utf-8"))
+    # PDF and Word files are fingerprinted from their bytes, so a change to metadata alone is caught too
+    pdf = "compliance/anti_bribery_policy.pdf"
+    assert prints[pdf] == hashlib.sha256((DEFAULT_ROOT / pdf).read_bytes()).hexdigest()
     assert out["shield"]["changed"] == [] and out["shield"]["quarantined"] == {}
 
 

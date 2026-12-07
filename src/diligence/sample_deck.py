@@ -97,7 +97,7 @@ FINDINGS = {
     "tax": [
         f("Tax filings are up to date with no open enquiries", "GOOD", "tax/hmrc_correspondence.txt",
           "No open enquiries from HMRC at the date of this log.", "No known disputes with HMRC."),
-        f("R&D relief claim was not reviewed by an adviser", "LOW", "tax/tax_computations_summary.txt",
+        f("R&D relief claim was not reviewed by an adviser", "LOW", "tax/tax_computations_summary.docx",
           "The R&D claim was prepared by the finance team without an external adviser's review.",
           "£210,000 of relief could be challenged later.", ["finance"], "before completion",
           "Have the buyer's tax adviser review the claim before the next filing."),
@@ -113,7 +113,7 @@ FINDINGS = {
           "Run the impact assessment within the first 100 days."),
         f("Customers are told when they are talking to the chatbot", "GOOD", "compliance/data_protection_register.txt",
           "The support chatbot tells customers they are talking to an automated assistant.", "A basic AI transparency step is in place."),
-        f("Anti-bribery policy and training in place", "GOOD", "compliance/anti_bribery_policy.txt",
+        f("Anti-bribery policy and training in place", "GOOD", "compliance/anti_bribery_policy.pdf",
           "An anti-bribery policy was adopted in 2024, and all staff completed training in 2026.", "A sound basis to build on."),
     ],
     "hr": [

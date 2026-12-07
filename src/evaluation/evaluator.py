@@ -68,11 +68,14 @@ def corpus_files() -> list:
     """The data-room documents the evaluation's index is built from, as area/name, clean-team areas left out."""
     base = os.path.join(ROOT, "data", "dataroom")
     return sorted(f"{area}/{name}" for area in os.listdir(base) if os.path.isdir(os.path.join(base, area))
-                  and area not in LEFT_OUT for name in os.listdir(os.path.join(base, area)) if name.endswith(".txt"))
+                  and area not in LEFT_OUT for name in os.listdir(os.path.join(base, area))
+                  if name.endswith((".txt", ".pdf", ".docx")))
 
 
 def corpus_texts() -> list:
-    return [open(os.path.join(ROOT, "data", "dataroom", f), encoding="utf-8").read() for f in corpus_files()]
+    """Each document as a person would see it: PDF and Word files go through the Shield's file reader."""
+    from src.diligence.file_reader import read_file
+    return [read_file(os.path.join(ROOT, "data", "dataroom", f))["text"] for f in corpus_files()]
 
 
 def corpus_retriever(n_results: int = 3):
