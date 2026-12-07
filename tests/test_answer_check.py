@@ -218,3 +218,11 @@ def test_common_ways_of_saying_no_concerns_count_as_none(monkeypatch):
                   '{"safe": true, "concerns": "none"}\nThe answer matches the evidence.'):
         monkeypatch.setattr(g, "chat", lambda messages, model=None, r=reply: r)
         assert g.check_output_safety("answer")["safe"] is True, reply
+
+
+def test_the_handover_notes_carry_the_approval_notice():
+    """Independent check, 7 Dec 2026: findings' wording is model-written too, and the handover notes did not say
+    that an approval a finding mentions is not a record."""
+    from src.guardrails.guardrails import APPROVAL_NOTICE
+    for path in ("docs/sample/handover_sample.md", "docs/sample/post_integration/handover_post_integration.md"):
+        assert APPROVAL_NOTICE in (ROOT / path).read_text(encoding="utf-8"), path

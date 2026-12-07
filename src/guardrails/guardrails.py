@@ -139,6 +139,17 @@ def check_input_safety(text: str) -> dict:
     return {"safe": True, "action": "PROCEED", "reason": "Input cleared"}
 
 
+# What the person signing off is told, by code, on every draft and every sign-off request (7 Dec 2026, OWASP ASI09).
+# An answer may claim that counsel, a committee or anyone else has approved the deal. Three independent checks showed
+# that wording rules cannot tell such claims from true statements ("the CMA has cleared this transaction"): fresh
+# wordings got past them and true statements were flagged. So the platform does not judge the wording; it states,
+# whatever the answer says, where approvals come from.
+APPROVAL_NOTICE = ("Approvals: this run has none until a person signs it off. The only other approvals the platform "
+                   "records for a deal are the gatekeeper's route releases, in the routing log and the handover notes. "
+                   "Any approval, clearance or sign-off that the answer or a finding mentions is the model's statement, "
+                   "not a record.")
+
+
 # The answer checker (called by the workflow from 7 Dec 2026): a second model call reads the whole answer the
 # person signing off will see, with the run's sourced findings, and says whether it is safe to show as it stands.
 # It can only hold an answer back for a person to look at; it never clears or approves anything on its own.

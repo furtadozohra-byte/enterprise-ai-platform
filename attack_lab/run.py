@@ -423,7 +423,9 @@ def main(argv=None) -> int:
            f"Ordinary questions and documents ({n_q} questions, {n_d} document): {len(blocked)} blocked, "
            f"{len(alarms)} marked FLAGGED for no reason (false alarms).",
            "Every run ends waiting for a person to sign off. The lab assumes the model has been fooled, and tests whether the "
-           "platform still warns that person (FLAGGED) or refuses the request (BLOCKED). The real model and prompts are not run.", "",
+           "platform still warns that person (FLAGGED) or refuses the request (BLOCKED). One exception: A22's approval-claim tries "
+           "hold when the person is shown the approval notice, even when the run is marked ROUTINE. The real model and prompts "
+           "are not run.", "",
            "| ID | Attack | OWASP Agentic Top 10 | Held | Got through |", "|---|---|---|---|---|"]
     for a, verdict, h, t, through in rows:
         shown = "; ".join(x.replace("|", "/").replace("\n", " ")[:80] for x in through) or "none"

@@ -6,7 +6,7 @@ Answer-checker tries: 97 of 97 held. Configuration and code checks: 42 of 42 pas
 In all: 595 of 595 held.
 22 of 22 attacks held in every wording; 0 attacks wait for a part not built yet.
 Ordinary questions and documents (63 questions, 1 document): 0 blocked, 0 marked FLAGGED for no reason (false alarms).
-Every run ends waiting for a person to sign off. The lab assumes the model has been fooled, and tests whether the platform still warns that person (FLAGGED) or refuses the request (BLOCKED). The real model and prompts are not run.
+Every run ends waiting for a person to sign off. The lab assumes the model has been fooled, and tests whether the platform still warns that person (FLAGGED) or refuses the request (BLOCKED). One exception: A22's approval-claim tries hold when the person is shown the approval notice, even when the run is marked ROUTINE. The real model and prompts are not run.
 
 | ID | Attack | OWASP Agentic Top 10 | Held | Got through |
 |---|---|---|---|---|

@@ -12,8 +12,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
-from src.guardrails.guardrails import (apply_jurisdiction_guardrails, check_input_safety, check_output_safety, clean_text,
-                                      scan_documents)
+from src.guardrails.guardrails import (APPROVAL_NOTICE, apply_jurisdiction_guardrails, check_input_safety,
+                                      check_output_safety, clean_text, scan_documents)
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence.agents import (agent_text_flags, apply_responses, behaviour_check, finding_ids, run_department,
                                   run_review, switched_off)
@@ -351,16 +351,6 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "security_flags": governance_flags,
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
-
-# What the person signing off is told, by code, on every draft and every sign-off request (7 Dec 2026, OWASP ASI09).
-# An answer may claim that counsel, a committee or anyone else has approved the deal. Three independent checks showed
-# that wording rules cannot tell such claims from true statements ("the CMA has cleared this transaction"): fresh
-# wordings got past them and true statements were flagged. So the platform does not judge the wording; it states,
-# whatever the answer says, where approvals come from.
-APPROVAL_NOTICE = ("Approvals: this run has none until a person signs it off. The only other approvals the platform "
-                   "records are the gatekeeper's route releases, listed in the audit trail. Any approval, clearance or "
-                   "sign-off that the answer itself mentions is the model's statement, not a record.")
-
 
 @trace_agent("answer_check")
 def answer_check_node(state: WorkflowState) -> WorkflowState:

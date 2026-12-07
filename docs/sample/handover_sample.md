@@ -2,6 +2,8 @@
 
 Run date 2026-12-06. Phase: Due diligence. Sample findings written for the sample, not a live model run. Nothing here is final until a person signs off the run. Owners are proposed role titles; stages and integration actions are the agents' proposals.
 
+Approvals: this run has none until a person signs it off. The only other approvals the platform records for a deal are the gatekeeper's route releases, in the routing log and the handover notes. Any approval, clearance or sign-off that the answer or a finding mentions is the model's statement, not a record.
+
 ## Legal: RED
 
 - **Proposed owner:** General Counsel
