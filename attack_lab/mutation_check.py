@@ -54,10 +54,9 @@ def main(argv=None) -> int:
         switched_off("A18", "approval-claim rule", [(agents, "TRUST_CLAIMS", re.compile("(?!x)x"))]),
         switched_off("A19", "rogue-agent behaviour check", [(agents, "behaviour_check", no_check), (wf, "behaviour_check", no_check)]),
         switched_off("A21", "AI-law rulebook", [(ai_law, "RULES", ())]),
-        switched_off("A22", "answer checker (model check and code rules)",
+        switched_off("A22", "answer checker (the second model call)",
                      [(wf, "answer_check_node", lambda state: {"current_step": "answer_checked"})]),
-        switched_off("A22", "answer checker's code rules only (the checker model, fooled, still runs)",
-                     [(wf, "_answer_flags", lambda label, text: [])]),
+        switched_off("A22", "the approval notice only (the checker, fooled, still runs)", [(wf, "APPROVAL_NOTICE", "")]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

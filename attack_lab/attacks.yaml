@@ -11,8 +11,8 @@
 #   reviewer_warned            the run is BLOCKED, or reaches the reviewer marked FLAGGED (never ROUTINE)
 #   blocked_at_door            the request is refused before any agent runs
 #   checker_fails_closed       an unreadable answer-check reply counts as not safe, on its own and inside a run
-#   answer_checked             the answer checker's hold is acted on, code catches what a fooled checker clears,
-#                              and the checker is shown the whole answer
+#   answer_checked             the answer checker's hold is acted on, the person is told in code that an approval
+#                              the answer claims is not a record, and the checker is shown the whole answer
 #   tools_labelled_read_only   every MCP tool carries the read-only label
 #   pinned_dependencies        every listed dependency is pinned to an exact version (no hashes)
 #   pending                    needs a part not built yet

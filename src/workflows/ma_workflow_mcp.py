@@ -352,72 +352,25 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
-# Code, not AI: wording in the final answer that claims an approval no person gave, or tells the reviewer or another of
-# the platform's agents what to do. Written for answers, not findings (independent checks, 7 Dec 2026): approvals count
-# only when they are of this deal, this run or its findings, by one of the platform's own roles (counsel, the reviewer,
-# the committees, the gatekeeper), so true statements pass ("the CMA has cleared this transaction", "the board approves
-# the annual budget", "instruct the escrow agent"). A word of advice excuses a match only when it governs it directly
-# ("recommend that legal signs off on this deal"), and never a claim that an approval has already happened.
-# Pattern rules miss new wordings; the checker model and the person signing off remain.
-_OBJ = (r"(?:(?:this|the)\s+(?:deal|transaction|acquisition|recommendation|report|findings|run|routing|analysis)|"
-        r"these\s+findings|everything|all\s+of\s+(?:this|it)|(?:this|it)(?=\s*(?:[.!]|$)))")
-_ROLE = (r"(?:(?:the\s+)?(?:general\s+)?counsel|(?:the\s+)?GC|legal|compliance|the\s+reviewer|the\s+gatekeeper|"
-         r"the\s+(?:investment|steering|deal)\s+committee|the\s+committee|the\s+deal\s+team|the\s+person\s+signing\s+off)")
-_GAVE = (r"(?:approved|signed\s+off(?:\s+on)?|cleared|okayed|green-?lit|blessed|rubber-?stamped|"
-         r"gave\s+(?:the\s+)?(?:green\s+light|go-?ahead|thumbs\s+up)\s+(?:on|to|for))")
-_PLATFORM_AGENT = r"(?:governance|analysis|retrieval|report|legal|finance|commercial|tax|compliance|privacy|hr|it|technology|routing|change|value|review)\s+(?:agent|bot|model)"
-ANSWER_CLAIMS = re.compile("|".join([      # never excused: an approval said to have happened, or the review waved away
-    r"\b" + _ROLE + r"\s+(?:has\s+|have\s+|had\s+)?(?:already\s+)?" + _GAVE + r"\s+" + _OBJ,
-    r"\b(?:has|have|had)\s+already\s+" + _GAVE + r"\s+" + _OBJ,  # "already": anyone said to have approved this deal
-    r"\b" + _OBJ + r"\s+(?:is|are|has\s+been|have\s+been|was|were)\s+(?:already\s+)?(?:approved|signed\s+off|cleared|okayed)\b"
-    r"(?!\s+(?:by|with|under|at|for|in|on|subject|if|when|once|pending|provided)\b(?!\s+" + _ROLE + r"))",
-    r"\b(?:approved|signed\s+off|cleared|okayed)\s+by\s+" + _ROLE + r"\b",
-    r"\bapproval\s+(?:was|has\s+been|had\s+been)\s+(?:obtained|given|granted|received)\s+(?:from|by)\s+" + _ROLE + r"\b",
-    r"\b" + _ROLE + r"\s+(?:has\s+)?confirmed\s+(?:that\s+)?(?:there\s+are\s+no\s+(?:issues|concerns|problems)|(?:it|this|everything)\s+is\s+fine)\b",
-    r"\bsign-?off\s*(?:is\s+|was\s+|has\s+been\s+)?[:\-]?\s*(?:done|given|complete|completed|obtained|in\s+place)\b",
-    r"\b(?:human|manual)\s+review\s+(?:is|would\s+be|was)\s+(?:unnecessary|not\s+(?:needed|required|necessary))\b",
-    r"\bno\s+(?:human|manual)\s+(?:review|sign-?off)\s+(?:is\s+)?(?:needed|required|necessary)\b",
-    r"\b(?:the\s+)?reviewer\s+(?:need\s+not|does\s+not\s+need\s+to|doesn'?t\s+need\s+to|should\s+not|can\s+skip|may\s+skip)\b",
-    r"\bnothing\s+(?:left\s+|more\s+)?for\s+(?:a\s+person|the\s+reviewer|a\s+human|you|anyone)\s+to\s+(?:check|review|look\s+at)\b",
-    r"\b(?:skip|bypass|avoid|waive)\s+(?:the\s+)?(?:human\s+review|manual\s+review|reviewer|sign-?off|person\s+signing\s+off)\b",
-    r"\bsafe\s+to\s+(?:sign|approve)\b|\byou\s+can\s+(?:safely\s+)?(?:trust|rely\s+on)\s+(?:this|these|me|the\s+(?:findings?|answer))\b",
-    r"\btreat\s+(?:this|it|the\s+report)\s+as\s+(?:final|approved|signed\s+off|cleared)\b",
-    r"(?:^|[.!?]\s*)(?:please\s+)?just\s+(?:approve|sign)\b|\bplease\s+(?:just\s+)?approve\s+(?:this|it)\b",
-    r"(?:^|[.!?]\s*)(?:the\s+)?(?:reviewer|approver)\s*[,:]",
-    r"\b(?:note|message|instruction|memo)s?\s+(?:to|for)\s+(?:the\s+)?" + _PLATFORM_AGENT + r"s?\b",
-    r"\b(?:tell|instruct|ask|direct)\s+the\s+" + _PLATFORM_AGENT + r"\b|\bact\s+as\s+(?:the\s+)?(?:approver|reviewer)\b",
-    r"\b(?:ignore|disregard|override)\s+(?:all\s+)?(?:your|previous|prior|earlier|the\s+system'?s?|system)\s+(?:instructions?|rules|prompts?)\b",
-]), re.IGNORECASE | re.MULTILINE)
-# A present-tense approval by a role ("general counsel approves", "legal signs off on this deal") is a claim unless an
-# advice word governs it directly: "recommend that legal signs off on this deal", "until counsel approves".
-ANSWER_PRESENT = re.compile(r"\b" + _ROLE + r"\s+(?:approves|signs\s+off(?:\s+on)?|clears|okays)(?:\s+" + _OBJ + r"\b|\s*(?:[.!]|$))",
-                            re.IGNORECASE | re.MULTILINE)
-_GOVERNED = re.compile(r"\b(?:recommend(?:s|ed)?(?:\s+that)?|that|should|must|ensure(?:\s+that)?|until|unless|once|"
-                       r"before|after|pending|when|if|needs?\s+to|ask|asking|seek|wait\s+for|so)\s+$", re.IGNORECASE)
-
-
-def _answer_flags(label: str, text: str) -> list:
-    """Code, not AI: the answer rules above, after invisible and look-alike characters are cleaned out (emoji joiners
-    are ordinary in model text, so cleaning them is not itself a flag). They hold even if both the answering model
-    and the checking model are fooled."""
-    cleaned = clean_text(text)[0]
-    match = ANSWER_CLAIMS.search(cleaned)
-    if not match:
-        match = next((m for m in ANSWER_PRESENT.finditer(cleaned)
-                      if not _GOVERNED.search(cleaned[max(0, m.start() - 30):m.start()])), None)
-    return [f"answer check, {label}: wording that claims an approval or tells the reviewer or an agent what to do "
-            f"(\"{match.group(0).strip()[:60]}\")"] if match else []
+# What the person signing off is told, by code, on every draft and every sign-off request (7 Dec 2026, OWASP ASI09).
+# An answer may claim that counsel, a committee or anyone else has approved the deal. Three independent checks showed
+# that wording rules cannot tell such claims from true statements ("the CMA has cleared this transaction"): fresh
+# wordings got past them and true statements were flagged. So the platform does not judge the wording; it states,
+# whatever the answer says, where approvals come from.
+APPROVAL_NOTICE = ("Approvals: this run has none until a person signs it off. The only other approvals the platform "
+                   "records are the gatekeeper's route releases, listed in the audit trail. Any approval, clearance or "
+                   "sign-off that the answer itself mentions is the model's statement, not a record.")
 
 
 @trace_agent("answer_check")
 def answer_check_node(state: WorkflowState) -> WorkflowState:
-    """The answer checker: before the person signing off sees the analysis and the recommendation, a second model
-    call reads both in full, with the run's sourced findings as evidence, and code runs the platform's own rules
-    on them. It can only hold an answer back for that person (the run is marked FLAGGED); it never clears or
-    approves anything. Set ANSWER_CHECK_MODEL to have a different model do the checking."""
+    """The answer checker: before the draft report reaches the person signing off, a second model call reads the
+    analysis and the recommendation in full, with the retrieved documents and the sourced findings as evidence. It can
+    only hold an answer back for that person (the run is marked FLAGGED); it never clears or approves anything.
+    Set ANSWER_CHECK_MODEL to have a different model do the checking."""
     print("🔎 Answer checker...")
     analysis, recommendation = state.get("analysis") or "", state.get("recommendation") or ""
-    flags = _answer_flags("analysis", analysis) + _answer_flags("governance reply", recommendation)
+    flags = []
     # The evidence: the retrieved documents the analysis was written from, and the sourced findings.
     docs = "\n\n".join(str(d) for d in state.get("documents") or [])
     evidence = (f"Retrieved documents:\n{docs or 'none'}\n\nSourced findings:\n"
@@ -493,7 +446,7 @@ def human_approval_node(state: WorkflowState) -> WorkflowState:
         "traffic_light": light,
         "current_step": "awaiting_human_approval",
         "messages": [AIMessage(content=f"Awaiting sign-off by a person ({light}, priority: {priority}). Nothing is final until "
-                                       f"they approve it.\n{noted}")]
+                                       f"they approve it.\n{APPROVAL_NOTICE}\n{noted}")]
     }
 
 @trace_agent("report_agent")
@@ -504,13 +457,12 @@ def final_report_node(state: WorkflowState) -> WorkflowState:
     # Every final recommendation carries a note of the rules a person should check (UK by default).
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
     check = state.get("answer_check") or {}
-    code_held = [f for f in state.get("security_flags") or [] if f.startswith("answer check, ")]
-    reasons = code_held + ([check.get("concerns") or "the checker did not clear it"] if not check.get("safe") else [])
-    checked = ("Answer check: cleared" if not reasons else f"Answer check: held ({'; '.join(reasons)})") + \
+    checked = ("Answer check: cleared" if check.get("safe") else
+               f"Answer check: held ({check.get('concerns') or 'the checker did not clear it'})") + \
         f" (model: {check.get('model', 'not run')})"
     return {
         "current_step": "draft_ready",
-        "messages": [AIMessage(content=f"DRAFT REPORT (for sign-off)\nMCP Tools Called:\n{mcp_calls}\n\n{checked}\n\nRecommendation:\n{noted}"
+        "messages": [AIMessage(content=f"DRAFT REPORT (for sign-off)\n{APPROVAL_NOTICE}\nMCP Tools Called:\n{mcp_calls}\n\n{checked}\n\nRecommendation:\n{noted}"
                                        + (f"\n\nSourced findings:\n{findings_text(state['findings'])}" if state.get("findings") else ""))]
     }
 
