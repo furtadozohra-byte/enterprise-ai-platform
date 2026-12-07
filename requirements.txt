@@ -22,7 +22,7 @@ mcp==2.3.0
 langfuse==5.3.0
 
 # Evaluation (sentry-sdk 3 breaks deepeval's import, so it stays on 2.x)
-deepeval==2.9.3
+deepeval==4.3.7
 sentry-sdk==2.77.0
 
 # API & Server
