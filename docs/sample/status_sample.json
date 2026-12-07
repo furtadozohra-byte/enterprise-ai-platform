@@ -1055,9 +1055,9 @@
       "fria_short": "Not required on the quoted words; a person confirms",
       "summary": "high-risk from 2 December 2027; safeguards required from 5 February 2026; limits on solely automated decisions from 25 May 2018; data protection impact assessment from 25 May 2018; bias audit required from 5 July 2023 (enforcement)",
       "origin": {
-        "vendor": "not in the documents",
-        "model": "not in the documents",
-        "licence": "not in the documents"
+        "vendor": "held back: HR clean team",
+        "model": "held back: HR clean team",
+        "licence": "held back: HR clean team"
       }
     },
     {
@@ -1190,7 +1190,7 @@
     }
   ],
   "seller_questions": [
-    "Who supplies it, which model it is and under what licence or terms it is used: the data room does not say, for FINANCE-5 (AI and cloud spend more than doubled); COMMERCIAL-4 (Contracts promise 90% forecast accuracy from the AI engine); COMPLIANCE-2 (No data protection impact assessment for the chatbot); COMPLIANCE-3 (Customers are told when they are talking to the chatbot); HR-3 (An AI tool rejects some job applicants before a person sees them)",
+    "Who supplies it, which model it is and under what licence or terms it is used: the data room does not say, for FINANCE-5 (AI and cloud spend more than doubled); COMMERCIAL-4 (Contracts promise 90% forecast accuracy from the AI engine); COMPLIANCE-2 (No data protection impact assessment for the chatbot); COMPLIANCE-3 (Customers are told when they are talking to the chatbot)",
     "Who supplies it and under what licence or terms it is used: the data room does not say, for TECH-4 (Chatbot replies reach customers with no human review)"
   ],
   "shield": {
@@ -1753,9 +1753,9 @@
         "compliance"
       ],
       "ai_origin": {
-        "vendor": "not in the documents",
-        "model": "not in the documents",
-        "licence": "not in the documents"
+        "vendor": "held back: HR clean team",
+        "model": "held back: HR clean team",
+        "licence": "held back: HR clean team"
       },
       "provenance": {
         "agent": "hr_agent",

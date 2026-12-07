@@ -19,6 +19,13 @@ from pathlib import Path
 from src.config import configured_model
 
 NOT_IN_DOCUMENTS = "not in the documents"
+HR_HELD_BACK = "held back: HR clean team"
+# Words that never name a vendor, model or licence on their own (independent check, 7 Dec 2026: "the", "and" and
+# "AI tool" were kept because they appear in the document). A value needs at least one word outside this list.
+_GENERIC = frozenset("""a an and the of to in on for with by from at as or is are be it its this that these those
+    our their company companies customer customers ai artificial intelligence tool tools model models system systems
+    software service services platform provider providers vendor vendors supplier suppliers licence license terms
+    use used using plan""".split())
 ORIGIN_FIELDS = ("vendor", "model", "licence")
 MAX_ORIGIN_CHARS = 80
 _SHA = re.compile(r"[0-9a-f]{64}")
@@ -63,7 +70,7 @@ def usable_baseline(baseline) -> tuple[dict, list]:
     if baseline is None:
         return {}, []
     if not isinstance(baseline, dict):
-        return {}, ["the shield baseline was not a list of document fingerprints: nothing was compared"]
+        return {}, ["the shield baseline was not a mapping of document names to fingerprints: nothing was compared"]
     good = {k: v for k, v in baseline.items() if isinstance(k, str) and isinstance(v, str) and _SHA.fullmatch(v)}
     bad = len(baseline) - len(good)
     flags = [] if not bad else [f"{bad} shield baseline " + ("entry was not a valid fingerprint and was" if bad == 1 else
@@ -130,7 +137,8 @@ def ai_origin(proposed, document_text: str) -> dict:
     for field in ORIGIN_FIELDS:
         value = proposed.get(field)
         value = re.sub(r"\s+", " ", value).strip() if isinstance(value, str) else ""
-        found = (3 <= len(value) <= MAX_ORIGIN_CHARS and re.search(r"[a-z]", value.lower())
+        words = re.findall(r"[a-z0-9][a-z0-9'.-]*", value.lower())
+        found = (3 <= len(value) <= MAX_ORIGIN_CHARS and any(w not in _GENERIC for w in words)
                  and re.search(r"(?<!\w)" + re.escape(value.lower()) + r"(?!\w)", doc))
         origin[field] = value if found else NOT_IN_DOCUMENTS
     return origin
@@ -150,7 +158,7 @@ def seller_questions(rows: list) -> list:
         if not isinstance(row, dict):
             continue
         origin = row.get("origin") if isinstance(row.get("origin"), dict) else {}
-        missing = tuple(f for f in ORIGIN_FIELDS if origin.get(f, NOT_IN_DOCUMENTS) == NOT_IN_DOCUMENTS)
+        missing = tuple(f for f in ORIGIN_FIELDS if origin.get(f, NOT_IN_DOCUMENTS) == NOT_IN_DOCUMENTS)  # HR: the HR reviewer asks
         if missing:
             grouped.setdefault(missing, []).append(f"{row.get('id', '')} ({str(row.get('use', '')).rstrip('.')})")
     out = []

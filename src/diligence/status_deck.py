@@ -19,7 +19,7 @@ from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence.dataroom import DEPARTMENTS
-from src.diligence.shield import NOT_IN_DOCUMENTS, ORIGIN_FIELDS, origin_line, seller_questions, shown_name
+from src.diligence.shield import HR_HELD_BACK, NOT_IN_DOCUMENTS, ORIGIN_FIELDS, origin_line, seller_questions, shown_name
 
 PROPOSED_OWNER = {"legal": "General Counsel", "finance": "CFO", "commercial": "Chief Commercial Officer",
                   "tax": "Head of Tax", "compliance": "Chief Compliance Officer", "hr": "HR Director", "it": "CTO"}
@@ -68,6 +68,8 @@ def _safe(f: dict, before_completion: bool = True) -> dict:
         out["document"] = "hr/[held back]"
         if isinstance(f.get("provenance"), dict):  # the stamp names the document too
             out["provenance"] = dict(f["provenance"], document="hr/[held back]")
+        if "ai_origin" in f:  # words from an HR document stay in the HR clean team
+            out["ai_origin"] = {k: HR_HELD_BACK for k in ORIGIN_FIELDS}
         text = ". ".join(str(f.get(k, "")).strip().rstrip(".") for k in ("issue", "quote", "why_it_matters", "integration_note"))
         if _hr_gist(text):
             out.update(issue="HR finding that may involve personal data (detail with the HR reviewer)",
@@ -143,8 +145,10 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             safe = _safe(raw, before_completion)
             row.update(quote=safe["quote"], document=safe["document"], use=safe["issue"][:140],
                        # where this AI came from: vendor, model and licence, each kept only if its document says it
-                       origin=f.get("ai_origin") if isinstance(f.get("ai_origin"), dict)
-                       else {k: NOT_IN_DOCUMENTS for k in ORIGIN_FIELDS})
+                       # (an HR document's words stay in the HR clean team, as everywhere else)
+                       origin={k: HR_HELD_BACK for k in ORIGIN_FIELDS} if f.get("department") == "hr"
+                       else {k: str(f["ai_origin"].get(k) or NOT_IN_DOCUMENTS) for k in ORIGIN_FIELDS}
+                       if isinstance(f.get("ai_origin"), dict) else {k: NOT_IN_DOCUMENTS for k in ORIGIN_FIELDS})
             ai_law.append(row)
     # Strengths never change a colour on their own. One another department challenges stays with the risks as a dispute.
     strengths = [f for f in findings if f["severity"] == "GOOD" and f.get("status") != "DISPUTED"]

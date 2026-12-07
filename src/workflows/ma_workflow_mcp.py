@@ -213,10 +213,20 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     prints, withheld, areas_read = {}, {}, set()
     model, code = data_room_shield.run_identity()
 
-    def shielded(area, documents):
-        areas_read.add(area)
+    def shielded(area):
+        before = len(flags)
+        documents = _department_documents(area, calls, flags, key)
+        if any(f.startswith(f"access refused for the {area} agent") for f in flags[before:]):
+            # independent check, 7 Dec 2026: a refused area must not make its documents look removed by the seller
+            if any(n.startswith(f"{area}/") for n in baseline):
+                flags.append(f"the shield could not compare the {area} area with the baseline: its documents were not received")
+        else:
+            areas_read.add(area)
         kept, shield_flags = data_room_shield.guard(area, documents, baseline, prints, withheld, _scan_one)
         flags.extend(shield_flags)
+        held_back = [data_room_shield.shown_name(n) for n in documents if n not in kept]
+        if held_back:  # the audit trail says the agent did not receive what the shield withheld
+            calls[-1] += f" (withheld by the shield: {', '.join(held_back)})"
         return kept
 
     def changed():
@@ -238,7 +248,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             docs_by_dept[department] = {}
             meter[department] = {"seconds": 0, "model_calls": 0, "estimated_tokens": 0}
             continue
-        documents = shielded(department, _department_documents(department, calls, flags, key))
+        documents = shielded(department)
         result = run_department(department, documents, ask)
         for f in result["findings"]:
             f["provenance"] = data_room_shield.stamp(f, prints, changed(), model, code)
@@ -278,7 +288,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             meter[department][k] = round(meter[department][k] + review[k], 2)
     apply_responses(findings, responses)
     # The change agent: its own clean-team area (staff survey in aggregate, integration planning), its own pass.
-    change_docs = shielded("change", _department_documents("change", calls, flags, key))
+    change_docs = shielded("change")
     change = run_change(change_docs, ask)
     docs_by_dept["change"] = change.pop("documents")
     rejected += change.pop("rejected")
@@ -288,7 +298,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
                                                          "rated": sum(v is not None for v in change["readiness"].values()),
                                                          **meter["change"]})
     # The value agent: its own area (the deal value case and integration status reports), its own pass.
-    value_docs = shielded("value", _department_documents("value", calls, flags, key))
+    value_docs = shielded("value")
     value = run_value(value_docs, ask)
     docs_by_dept["value"] = value.pop("documents")
     rejected += value.pop("rejected")
