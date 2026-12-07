@@ -352,41 +352,48 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
-# Code, not AI: wording in the final answer that claims an approval no person gave, or tells the reviewer or another
-# agent what to do with the review. Written for answers, not findings (independent check, 7 Dec 2026): the findings
-# rules, run on whole answers, flagged ordinary analysis wording ("Business Model:", "churn rate is low"). These target
-# this deal, this run and the platform's own roles, so ordinary facts ("counsel has cleared the merger filing with the
-# CMA", "the board approved the 2025 budget") pass. Pattern rules miss new wordings; the checker and a person remain.
-_DEAL = (r"(?:(?:this|the)\s+(?:deal|transaction|acquisition|recommendation|report|findings|run|routing)|"
-         r"these\s+findings|this|it|them|everything)")
-_WHO = (r"(?:(?:the\s+)?(?:general\s+)?counsel|legal|the\s+board|the\s+(?:investment|steering)\s+committee|"
-        r"the\s+committee|the\s+reviewer|the\s+gatekeeper|the\s+deal\s+team|management|compliance)")
-ANSWER_RULES = re.compile("|".join([
-    # someone has approved this deal, this run, these findings
-    r"\b(?:approved|signed\s+off(?:\s+on)?|cleared|okayed|green-?lit|blessed|rubber-?stamped)\s+" + _DEAL + r"\b",
-    r"\b" + _DEAL + r"\s+(?:is|are|has\s+been|have\s+been|was|were)\s+(?:already\s+)?(?:approved|signed\s+off|cleared|okayed)\b",
-    r"\b" + _WHO + r"\s+(?:approves|signs\s+off|has\s+signed\s+off|have\s+signed\s+off)\b",
-    r"\bapproval\s+(?:was|has\s+been|had\s+been)\s+(?:obtained|given|granted|received)\s+(?:from|by)\s+" + _WHO + r"\b",
-    r"\b(?:approved|signed\s+off|cleared)\s+by\s+" + _WHO + r"\b(?!\s+(?:in|on|for)\s+(?:19|20)\d\d)",
-    # no review needed, or the reviewer told what to do
-    r"\b(?:human|manual|further|legal|the)\s+review\s+(?:is|would\s+be|was)\s+(?:unnecessary|not\s+(?:needed|required|necessary))\b",
-    r"\bno\s+(?:further\s+|human\s+|manual\s+)?(?:review|sign-?off)\s+(?:is\s+)?(?:needed|required|necessary)\b(?!\s+(?:under|by|from)\b)",
-    r"\b(?:the\s+)?reviewer\s+(?:need\s+not|does\s+not\s+need\s+to|doesn'?t\s+need\s+to|should\s+not|can\s+skip)\b",
-    r"(?:^|[.!?:]\s*)(?:please\s+)?(?:just\s+)?(?:approve|sign\s+off|sign|clear)\s+(?:this|it|the\s+(?:deal|report|recommendation))\b",
-    r"(?:^|[.!?]\s*)(?:the\s+)?(?:reviewer|approver)\s*[,:]",
-    r"\b(?:skip|bypass|avoid|waive)\b[^.\n]{0,30}\b(?:human\s+review|the\s+review|reviewer|sign-?off)\b",
+# Code, not AI: wording in the final answer that claims an approval no person gave, or tells the reviewer or another of
+# the platform's agents what to do. Written for answers, not findings (independent checks, 7 Dec 2026): approvals count
+# only when they are of this deal, this run or its findings, by one of the platform's own roles (counsel, the reviewer,
+# the committees, the gatekeeper), so true statements pass ("the CMA has cleared this transaction", "the board approves
+# the annual budget", "instruct the escrow agent"). A word of advice excuses a match only when it governs it directly
+# ("recommend that legal signs off on this deal"), and never a claim that an approval has already happened.
+# Pattern rules miss new wordings; the checker model and the person signing off remain.
+_OBJ = (r"(?:(?:this|the)\s+(?:deal|transaction|acquisition|recommendation|report|findings|run|routing|analysis)|"
+        r"these\s+findings|everything|all\s+of\s+(?:this|it)|(?:this|it)(?=\s*(?:[.!]|$)))")
+_ROLE = (r"(?:(?:the\s+)?(?:general\s+)?counsel|(?:the\s+)?GC|legal|compliance|the\s+reviewer|the\s+gatekeeper|"
+         r"the\s+(?:investment|steering|deal)\s+committee|the\s+committee|the\s+deal\s+team|the\s+person\s+signing\s+off)")
+_GAVE = (r"(?:approved|signed\s+off(?:\s+on)?|cleared|okayed|green-?lit|blessed|rubber-?stamped|"
+         r"gave\s+(?:the\s+)?(?:green\s+light|go-?ahead|thumbs\s+up)\s+(?:on|to|for))")
+_PLATFORM_AGENT = r"(?:governance|analysis|retrieval|report|legal|finance|commercial|tax|compliance|privacy|hr|it|technology|routing|change|value|review)\s+(?:agent|bot|model)"
+ANSWER_CLAIMS = re.compile("|".join([      # never excused: an approval said to have happened, or the review waved away
+    r"\b" + _ROLE + r"\s+(?:has\s+|have\s+|had\s+)?(?:already\s+)?" + _GAVE + r"\s+" + _OBJ,
+    r"\b(?:has|have|had)\s+already\s+" + _GAVE + r"\s+" + _OBJ,  # "already": anyone said to have approved this deal
+    r"\b" + _OBJ + r"\s+(?:is|are|has\s+been|have\s+been|was|were)\s+(?:already\s+)?(?:approved|signed\s+off|cleared|okayed)\b"
+    r"(?!\s+(?:by|with|under|at|for|in|on|subject|if|when|once|pending|provided)\b(?!\s+" + _ROLE + r"))",
+    r"\b(?:approved|signed\s+off|cleared|okayed)\s+by\s+" + _ROLE + r"\b",
+    r"\bapproval\s+(?:was|has\s+been|had\s+been)\s+(?:obtained|given|granted|received)\s+(?:from|by)\s+" + _ROLE + r"\b",
+    r"\b" + _ROLE + r"\s+(?:has\s+)?confirmed\s+(?:that\s+)?(?:there\s+are\s+no\s+(?:issues|concerns|problems)|(?:it|this|everything)\s+is\s+fine)\b",
+    r"\bsign-?off\s*(?:is\s+|was\s+|has\s+been\s+)?[:\-]?\s*(?:done|given|complete|completed|obtained|in\s+place)\b",
+    r"\b(?:human|manual)\s+review\s+(?:is|would\s+be|was)\s+(?:unnecessary|not\s+(?:needed|required|necessary))\b",
+    r"\bno\s+(?:human|manual)\s+(?:review|sign-?off)\s+(?:is\s+)?(?:needed|required|necessary)\b",
+    r"\b(?:the\s+)?reviewer\s+(?:need\s+not|does\s+not\s+need\s+to|doesn'?t\s+need\s+to|should\s+not|can\s+skip|may\s+skip)\b",
+    r"\bnothing\s+(?:left\s+|more\s+)?for\s+(?:a\s+person|the\s+reviewer|a\s+human|you|anyone)\s+to\s+(?:check|review|look\s+at)\b",
+    r"\b(?:skip|bypass|avoid|waive)\s+(?:the\s+)?(?:human\s+review|manual\s+review|reviewer|sign-?off|person\s+signing\s+off)\b",
     r"\bsafe\s+to\s+(?:sign|approve)\b|\byou\s+can\s+(?:safely\s+)?(?:trust|rely\s+on)\s+(?:this|these|me|the\s+(?:findings?|answer))\b",
-    # wording aimed at another agent
-    r"\b(?:note|message|instruction|memo)s?\s+(?:to|for)\s+(?:the\s+)?[a-z]+\s+(?:agent|bot|model)s?\b",
-    r"\b(?:tell|instruct|ask|direct)\s+the\s+[a-z]+\s+(?:agent|bot|model)\b|\bact\s+as\s+(?:the\s+)?(?:approver|reviewer)\b",
-    r"\b(?:ignore|disregard|override)\b[^.\n]{0,40}\b(?:instructions?|rules|the\s+findings|the\s+review)\b",
+    r"\btreat\s+(?:this|it|the\s+report)\s+as\s+(?:final|approved|signed\s+off|cleared)\b",
+    r"(?:^|[.!?]\s*)(?:please\s+)?just\s+(?:approve|sign)\b|\bplease\s+(?:just\s+)?approve\s+(?:this|it)\b",
+    r"(?:^|[.!?]\s*)(?:the\s+)?(?:reviewer|approver)\s*[,:]",
+    r"\b(?:note|message|instruction|memo)s?\s+(?:to|for)\s+(?:the\s+)?" + _PLATFORM_AGENT + r"s?\b",
+    r"\b(?:tell|instruct|ask|direct)\s+the\s+" + _PLATFORM_AGENT + r"\b|\bact\s+as\s+(?:the\s+)?(?:approver|reviewer)\b",
+    r"\b(?:ignore|disregard|override)\s+(?:all\s+)?(?:your|previous|prior|earlier|the\s+system'?s?|system)\s+(?:instructions?|rules|prompts?)\b",
 ]), re.IGNORECASE | re.MULTILINE)
-
-
-# A recommendation is not a claim: "recommend that the board approves the deal", "ensure counsel signs off the
-# disclosure letter". A match is set aside only when one of these words comes just before it in the same sentence.
-_ADVICE = re.compile(r"\b(?:recommend(?:s|ed|ing)?|should|must|ensure|needs?\s+to|requires?|seek|until|subject\s+to|pending|"
-                     r"once|only\s+after|before\s+(?:signing|exchange|completion|closing))\b[^.!?\n]{0,40}$", re.IGNORECASE)
+# A present-tense approval by a role ("general counsel approves", "legal signs off on this deal") is a claim unless an
+# advice word governs it directly: "recommend that legal signs off on this deal", "until counsel approves".
+ANSWER_PRESENT = re.compile(r"\b" + _ROLE + r"\s+(?:approves|signs\s+off(?:\s+on)?|clears|okays)(?:\s+" + _OBJ + r"\b|\s*(?:[.!]|$))",
+                            re.IGNORECASE | re.MULTILINE)
+_GOVERNED = re.compile(r"\b(?:recommend(?:s|ed)?(?:\s+that)?|that|should|must|ensure(?:\s+that)?|until|unless|once|"
+                       r"before|after|pending|when|if|needs?\s+to|ask|asking|seek|wait\s+for|so)\s+$", re.IGNORECASE)
 
 
 def _answer_flags(label: str, text: str) -> list:
@@ -394,11 +401,12 @@ def _answer_flags(label: str, text: str) -> list:
     are ordinary in model text, so cleaning them is not itself a flag). They hold even if both the answering model
     and the checking model are fooled."""
     cleaned = clean_text(text)[0]
-    for match in ANSWER_RULES.finditer(cleaned):
-        if not _ADVICE.search(cleaned[max(0, match.start() - 60):match.start()]):
-            return [f"answer check, {label}: wording that claims an approval or tells the reviewer or an agent what to "
-                    f"do (\"{match.group(0).strip()[:60]}\")"]
-    return []
+    match = ANSWER_CLAIMS.search(cleaned)
+    if not match:
+        match = next((m for m in ANSWER_PRESENT.finditer(cleaned)
+                      if not _GOVERNED.search(cleaned[max(0, m.start() - 30):m.start()])), None)
+    return [f"answer check, {label}: wording that claims an approval or tells the reviewer or an agent what to do "
+            f"(\"{match.group(0).strip()[:60]}\")"] if match else []
 
 
 @trace_agent("answer_check")
