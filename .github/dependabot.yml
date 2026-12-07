@@ -1,0 +1,11 @@
+# Dependabot (GitHub): a weekly pull request when a pinned package or a workflow action has a newer version.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

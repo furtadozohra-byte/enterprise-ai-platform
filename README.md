@@ -196,6 +196,15 @@ Neither framework is a law, and this map does not make anyone compliant or certi
 | **6 Planning, 8 Operation** | The OWASP table, the Attack Lab and the register; the controls that run in the workflow (quote check, passes, routing) |
 | **7 Support, 9 Performance evaluation, 10 Improvement** | The README, handover notes and audit trail; CI, scorecards and evaluation; independent checks and the fixes that followed |
 
+## Checks the AI didn't write
+
+This code is written with an AI (Claude, credited as co-author on every commit), and a person decides every change. The same AI also writes most of the tests, so three checks from outside run over the whole repository, old code included, on every pull request, every push to main and every Monday:
+
+- **[CodeQL](https://codeql.github.com/)** (GitHub): code analysis for security flaws in the Python code and the GitHub workflows. Results show in the repository's Security tab.
+- **[Bandit](https://bandit.readthedocs.io/)** (PyCQA): a Python security linter, at every severity. On its first full run (7 Dec 2026) it flagged two low-severity lines; each was reviewed and is marked in the code with the reason.
+- **[pip-audit](https://pypi.org/project/pip-audit/)** (PyPA): every pinned package checked against the public Python vulnerability database. First run: 163 packages and 5 published advisories, all in ChromaDB's HTTP server, which this platform never starts (it runs ChromaDB inside its own process). Each is explained in [security/accepted_risks.json](security/accepted_risks.json), and the check fails the moment a fixed version is published.
+- **Dependabot** (GitHub): a weekly pull request when a package or a workflow action has a newer version.
+
 ## Where the fence ends
 
 - The data-room server runs locally over MCP's stdio transport. For stdio, the [MCP specification](https://modelcontextprotocol.io/specification/latest/basic/authorization) says servers should not use its OAuth-based authorisation and should take credentials from the environment instead; that is how each run's signing key reaches the server. A hosted version over HTTP would use the specification's OAuth 2.1 authorisation as well as the per-agent pass.

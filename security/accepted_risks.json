@@ -1,0 +1,8 @@
+{
+  "_what": "Published vulnerabilities in pinned packages that do not apply to how this platform runs, each with its reason. The check fails on any vulnerability not listed here, and on a listed one as soon as a fixed version exists, so an upgrade is never missed. Accepted by the repository owner when this file is merged; reviewed every Monday by the scheduled run.",
+  "chromadb": {
+    "ids": ["PYSEC-2026-311", "PYSEC-2026-3813", "PYSEC-2026-3814", "PYSEC-2026-3815"],
+    "reason": "All four advisories are in ChromaDB's HTTP server: its /api/v2 endpoints and its server-side authorisation provider (GitHub advisories GHSA-f4j7-r4q5-qw2c, GHSA-2wm9-hf6c-p5cr, GHSA-36p7-vc44-83pf, GHSA-xph7-9rjv-w5fr). This platform never starts that server: it uses chromadb.PersistentClient inside its own process (src/rag/pipeline.py), with no network port. No fixed version is published yet (latest is 1.5.9).",
+    "accepted": "2026-12-07"
+  }
+}

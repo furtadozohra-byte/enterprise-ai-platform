@@ -48,7 +48,8 @@ def governance_check(action: str, jurisdiction: str = "UK") -> str:
 @app.tool(description="Read the data room area of the department agent named on the pass: the text of every "
                        "document in it, or of one named document. Needs a valid, unexpired agent pass; reads nothing "
                        "without one.", annotations=READ_ONLY)
-def read_data_room(agent_pass: str = "", document: str = "") -> str:
+# Bandit B107 reviewed 7 Dec 2026: an empty default, not a password. The pass is a signed five-minute token.
+def read_data_room(agent_pass: str = "", document: str = "") -> str:  # nosec B107
     from src.diligence.identity import serve_read
 
     return json.dumps(serve_read(agent_pass, document))  # who is asking comes from the signed pass, nothing else

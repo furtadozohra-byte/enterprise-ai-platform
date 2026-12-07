@@ -1,0 +1,38 @@
+# Checks the AI didn't write: Bandit (Python security linter, PyCQA) and pip-audit (PyPA, checks every pinned
+# package against the public Python vulnerability database). Both read the whole repository, on every pull
+# request and push to main and every Monday, so old code and newly published advisories are both caught.
+name: Security checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  bandit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install bandit==1.9.4
+      # Every severity counts. Tests are left out because pytest is built on assert statements.
+      - run: bandit -r src attack_lab docs/source security
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pip-audit==2.10.1
+      - run: python security/check_dependencies.py --self-test
+      - run: python security/check_dependencies.py
