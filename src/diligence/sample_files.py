@@ -230,6 +230,23 @@ def figures_font_pdf(visible: str) -> bytes:
                     "/Differences [128 /two /three /four] >> /ToUnicode 7 0 R >>", _stream(_FIGURES_CMAP)))
 
 
+def twins_pdf() -> bytes:
+    """Hidden words drawn in a font with blank letters, each over its visible twin, one row each, in another order:
+    a person reads "Kestrel must pay Brightwell"; a careless machine also reads "Brightwell must pay Kestrel"."""
+    places = {"Kestrel": 72, "must": 128, "pay": 166, "Brightwell": 194}
+    letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    blank = ("<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] "
+             "/CharProcs << " + " ".join(f"/{ch} 7 0 R" for ch in letters) + " >> "
+             "/Encoding << /Type /Encoding /Differences [65 " + " ".join(f"/{ch}" for ch in letters[26:]) + " 97 "
+             + " ".join(f"/{ch}" for ch in letters[:26]) + "] >> "
+             "/FirstChar 32 /LastChar 122 /Widths [" + " ".join(["300"] * 91) + "] /Resources << >> >>")
+    content = "\n".join(f"BT /F1 11 Tf {x} 600 Td ({w}) Tj ET" for w, x in places.items())
+    for k, w in enumerate(["Brightwell", "must", "pay", "Kestrel"]):
+        content += f"\nBT /F2 9 Tf {places[w]} {593 - 6 * k} Td ({w}) Tj ET"
+    return raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter between Kestrel Bay and Brightwell Retail.) Tj ET\n" + content,
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", (blank, _stream("300 0 0 0 300 700 d1")))
+
+
 def scanned_pdf(text: str) -> bytes:
     """A page that is only a picture of text, as a scanner makes: no text a machine can pull out."""
     import zlib

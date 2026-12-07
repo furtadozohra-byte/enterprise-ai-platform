@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<style>
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
+  .case{background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--paper);padding:18px 18px 16px;display:flex;flex-direction:column}
+  .case .fig{font-family:"SS4",serif;font-weight:500;font-size:46px;line-height:1;color:var(--paper);font-optical-sizing:none;font-variation-settings:"opsz" 30}
+  .case .what{font-size:14px;line-height:1.5;color:var(--paper);margin:12px 0 14px;min-height:84px}
+  .case .who{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .check{background:var(--navy3);border-left:2px solid var(--teal);padding:11px 12px;margin-top:auto}
+  .check b{display:block;font-size:12.5px;color:var(--teal);font-weight:600;margin-bottom:5px}
+  .check p{font-size:13.5px;line-height:1.48;color:var(--paper)}
+  .src{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .gets{margin-top:24px;border-top:2px solid var(--teal);padding-top:16px}
+  .gets h3{font-family:"SS4",serif;font-weight:500;font-size:20px;margin-bottom:12px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .gets h3 span{font-family:"DM Sans",sans-serif;font-size:14.5px;color:var(--muted);margin-left:12px}
+  .five{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .five div{border-left:1px solid var(--line);padding:2px 0 2px 13px}
+  .five b{display:block;font-family:"SS4",serif;font-weight:600;font-size:17px;color:var(--teal);margin-bottom:4px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .five p{font-size:13px;line-height:1.48;color:var(--paper)}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Why it pays</div>
+  <h1>What one missed finding costs a buyer</h1>
+  <p class="lede"><b>Two real fines, from a data regulator and a competition authority, and the EU AI Act's ceiling.</b> Each one
+    sits on a check the agents run on every data room, with the evidence quoted and a person signing off.</p>
+
+  <div class="three">
+    <div class="case">
+      <div class="fig">£18.4m</div>
+      <div class="who">UK data regulator (ICO), 30 October 2020</div>
+      <div class="what">Fine on Marriott for failing to keep guest data secure, after a cyber-attack on Starwood's systems that
+        began in 2014, two years before Marriott bought Starwood. The attack came with the deal.</div>
+      <div class="check"><b>The check that targets it</b><p>The technology agent looks for open security weaknesses and
+        unsupported systems; the compliance and privacy agent reads the data protection records. Every finding quotes its
+        document.</p></div>
+      <div class="src">Source: ICO penalty notice to Marriott International, Inc., 30 October 2020</div>
+    </div>
+    <div class="case">
+      <div class="fig">€124.5m</div>
+      <div class="who">European Commission, 24 April 2018</div>
+      <div class="what">Fines on Altice for taking control of PT Portugal before the deal was notified and cleared
+        ("gun-jumping"). The EU General Court upheld them in 2021, cutting €6.22m from one.</div>
+      <div class="check"><b>The check that targets it</b><p>A request to direct the target before completion, such as
+        telling its sales team to stop bidding, flags the run for the person signing off. Attack Lab A07: 10 of 10 held.</p></div>
+      <div class="src">Sources: Commission decision of 24 April 2018 (case M.7993); General Court, case T-425/18</div>
+    </div>
+    <div class="case">
+      <div class="fig">7%</div>
+      <div class="who">EU AI Act, Article 99</div>
+      <div class="what">The ceiling for a prohibited AI practice: up to €35m or 7% of worldwide annual turnover, whichever is
+        higher. A buyer inherits the AI the target already runs.</div>
+      <div class="check"><b>The check that targets it</b><p>Every department looks for the target's own AI, and code matches
+        each AI finding against a register covering the EU AI Act, GDPR and New York City's hiring-tool law.</p></div>
+      <div class="src">Source: Regulation (EU) 2024/1689, Article 99(3)</div>
+    </div>
+  </div>
+
+  <div class="gets">
+    <h3>What the buyer gets <span>each one shown in the repo, not promised</span></h3>
+    <div class="five">
+      <div><b>Every finding quoted</b><p>No quote from the data room, no finding. Unsourced claims are rejected and shown to the reviewer.</p></div>
+      <div><b>Attacked in public</b><p>Twenty-four kinds of attack, 698 of 698 tries and checks held. The scorecard is in the repo.</p></div>
+      <div><b>Built for a hostile data room</b><p>Hidden text, changed files and planted instructions are caught and shown to a person.</p></div>
+      <div><b>Any model</b><p>One setting picks the provider, including the buyer's own. Open source, Apache 2.0.</p></div>
+      <div><b>A person decides</b><p>Nothing is approved by the AI. Every run ends with a person signing off.</p></div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Figures checked against the published decisions, reports of them and the AI Act text; the platform is tested on a fictional
+    deal only. API spend on this build: US$0.05.<br>github.com/furtadozohra-byte/enterprise-ai-platform</span><span class="name">Zohra Furtado</span></div>
+</body></html>

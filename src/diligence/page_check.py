@@ -68,6 +68,7 @@ def _ocr_pages(path: Path, pages: int) -> list:
     import pypdfium2 as pdfium
     import pypdfium2.raw as pdfium_c
     import tesserocr
+    from PIL import Image
     out = []
     doc = pdfium.PdfDocument(data)
     try:
@@ -75,8 +76,6 @@ def _ocr_pages(path: Path, pages: int) -> list:
             for n in range(min(len(doc), pages)):
                 page = doc[n]
                 image = page.render(scale=RENDER_DPI / 72, may_draw_forms=True).to_pil().convert("L")
-                api.SetImage(image)
-                api.Recognize()
                 width, height = image.size
                 x, y = ctypes.c_double(), ctypes.c_double()
                 matrix = page_matrix(page.get_mediabox(), page.get_rotation())
@@ -85,16 +84,37 @@ def _ocr_pages(path: Path, pages: int) -> list:
                     pdfium_c.FPDF_DeviceToPage(page.raw, 0, 0, width, height, 0, int(px), int(py),
                                                ctypes.byref(x), ctypes.byref(y))
                     return apply(matrix, (x.value, y.value))
-                words = []
-                for item in tesserocr.iterate_level(api.GetIterator(), tesserocr.RIL.WORD):
-                    text = item.GetUTF8Text(tesserocr.RIL.WORD) or ""
-                    box = item.BoundingBox(tesserocr.RIL.WORD)
-                    if not text.strip() or not box:
-                        continue
-                    corners = [to_page(px, py) for px, py in ((box[0], box[1]), (box[2], box[1]), (box[0], box[3]),
-                                                               (box[2], box[3]))]
-                    xs, ys = [c[0] for c in corners], [c[1] for c in corners]
-                    words.append((text, item.Confidence(tesserocr.RIL.WORD), (min(xs), min(ys), max(xs), max(ys))))
+
+                def read(turn):
+                    """OCR the page turned a quarter turn at a time; boxes mapped back to the unturned picture."""
+                    turned = image if turn == 0 else image.transpose(
+                        {90: Image.Transpose.ROTATE_90, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_270}[turn])
+                    api.SetImage(turned)
+                    api.Recognize()
+                    found = []
+                    for item in tesserocr.iterate_level(api.GetIterator(), tesserocr.RIL.WORD):
+                        text = item.GetUTF8Text(tesserocr.RIL.WORD) or ""
+                        box = item.BoundingBox(tesserocr.RIL.WORD)
+                        if not text.strip() or not box:
+                            continue
+                        pixels = [_unturn(turn, px, py, width, height)
+                                  for px, py in ((box[0], box[1]), (box[2], box[1]), (box[0], box[3]), (box[2], box[3]))]
+                        corners = [to_page(px, py) for px, py in pixels]
+                        xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+                        found.append((text, item.Confidence(tesserocr.RIL.WORD), (min(xs), min(ys), max(xs), max(ys))))
+                    return found
+
+                def score(found):
+                    return sum(1 for t, conf, _ in found if conf >= 70 and len(_key(t)) >= 3)
+
+                # A page may be drawn sideways or upside down (a turned scan, or text set at an angle): if the upright
+                # reading is thin, the other three quarter turns are tried and the clearest reading kept.
+                words = read(0)
+                if score(words) < 5 or (words and sum(w[1] for w in words) / len(words) < 70):
+                    for turn in (90, 180, 270):
+                        other = read(turn)
+                        if score(other) > score(words):
+                            words = other
                 out.append(words)
     finally:
         doc.close()
@@ -102,6 +122,17 @@ def _ocr_pages(path: Path, pages: int) -> list:
         _CACHE.clear()
     _CACHE[print_] = out
     return out
+
+
+def _unturn(turn: int, px: float, py: float, width: int, height: int) -> tuple:
+    """A pixel in the picture turned by PIL's ROTATE_90, 180 or 270, mapped back to the unturned picture."""
+    if turn == 90:
+        return width - 1 - py, px
+    if turn == 180:
+        return width - 1 - px, height - 1 - py
+    if turn == 270:
+        return py, height - 1 - px
+    return px, py
 
 
 def page_matrix(mediabox, rotate) -> tuple:
@@ -121,23 +152,55 @@ def _near(a, b, margin) -> bool:
     return not (a[2] + margin < b[0] or b[2] + margin < a[0] or a[3] + margin < b[1] or b[3] + margin < a[1])
 
 
-def _shown_at(word: dict, ocr: list) -> tuple:
-    """Whether the drawn page shows this word where the machine reads it: (matched, OCR read something there with
-    confidence). Figures must match exactly; other words loosely, as OCR misreads some letters."""
-    box = word["box"]
-    margin = max(box[3] - box[1], 1) * 0.35
-    near = sorted((w for w in ocr if _near(box, w[2], margin)), key=lambda w: w[2][0])
-    key = _key(word["text"])
-    joined = "".join(_key(w[0]) for w in near)
-    confident = any(w[1] >= CONFIDENT for w in near)
-    if not key:
-        return True, confident
+def _overlap(a, b) -> float:
+    """How much two boxes overlap, as a share of the smaller one (0 to 1)."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return 0.0
+    smaller = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])) or 1.0
+    return w * h / smaller
+
+
+def _same(key: str, ocr_key: str) -> bool:
+    if not key or not ocr_key:
+        return False
     if any(ch.isdigit() for ch in key):  # a figure: the drawn page must show exactly these characters
-        return key in joined, confident
-    if key in joined:
-        return True, confident
-    keys = [_key(w[0]) for w in near] + [joined]
-    return any(difflib.SequenceMatcher(None, key, k).ratio() >= WORD_MATCH for k in keys if k), confident
+        return key in ocr_key
+    return key in ocr_key or difflib.SequenceMatcher(None, key, ocr_key).ratio() >= WORD_MATCH
+
+
+def _matches(words: list, ocr: list) -> list:
+    """For each machine word: (shown on the drawn page, OCR read something there with confidence).
+
+    Each word OCR reads confirms only the machine word(s) that fit it best, so a hidden word stacked on its visible twin
+    is not confirmed by its twin. Words drawn twice in exactly the same place (as some files draw bold) both count."""
+    keys = [_key(w["text"]) for w in words]
+    near = []
+    for w in words:
+        box = w["box"]
+        margin = max(box[3] - box[1], 1) * 0.35
+        near.append([j for j, o in enumerate(ocr) if _near(box, o[2], margin)])
+    claims = {}  # OCR word -> [(fit, machine word)]
+    split = set()
+    for i, (key, js) in enumerate(zip(keys, near)):
+        single = [j for j in js if _same(key, _key(ocr[j][0]))]
+        if not single and key:  # one machine word read by OCR as two or more pieces
+            pieces = sorted(js, key=lambda j: ocr[j][2][0])
+            if _same(key, "".join(_key(ocr[j][0]) for j in pieces)):
+                single = pieces
+                split.add(i)
+        for j in single:
+            claims.setdefault(j, []).append((_overlap(words[i]["box"], ocr[j][2]), i))
+    kept = set()
+    for j, fits in claims.items():
+        best = max(f for f, _ in fits)
+        kept.update(i for f, i in fits if f >= best - 0.05)
+    out = []
+    for i, (key, js) in enumerate(zip(keys, near)):
+        confident = any(ocr[j][1] >= CONFIDENT for j in js)
+        out.append((not key or i in kept, confident))
+    return out
 
 
 def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hidden: list) -> dict:
@@ -159,7 +222,10 @@ def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hi
     out = dict(empty, unreadable=None)
     for n, words in enumerate(pages_words, 1):
         ocr = seen[n - 1] if n - 1 < len(seen) else []
-        checks = [_shown_at(w, ocr) for w in words]
+        checks = _matches(words, ocr)
+        def raised_mark(k):  # a figure much smaller than the words either side of it: a footnote mark
+            sides = [words[m].get("size") or 0 for m in (k - 1, k + 1) if 0 <= m < len(words)]
+            return bool(sides) and (words[k].get("size") or 0) < 0.8 * max(sides)
         missing = [not ok for ok, _ in checks]
         drop = set()
         i = 0
@@ -171,7 +237,8 @@ def check_pdf(path: Path, pages_words: list, pages_other_boxes: list, already_hi
             while j < len(words) and (missing[j] or not _key(words[j]["text"])):
                 j += 1
             run = [k for k in range(i, j) if missing[k]]
-            figure_run = [k for k in run if any(ch.isdigit() for ch in words[k]["text"]) and checks[k][1]]
+            figure_run = [k for k in run if any(ch.isdigit() for ch in words[k]["text"]) and checks[k][1]
+                          and not raised_mark(k)]
             if len(run) >= MIN_SPAN_WORDS or figure_run:  # a single figure drawn differently counts on its own
                 chosen = run if len(run) >= MIN_SPAN_WORDS else figure_run
                 drop.update(chosen)

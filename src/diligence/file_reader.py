@@ -112,23 +112,54 @@ def _colour_is_white(colour) -> bool:
     return rgb is not None and min(rgb) >= NEAR_WHITE
 
 
+def _turn(c) -> int:
+    """Which way a character runs on the page, to the nearest quarter turn (0, 90, 180 or 270 degrees)."""
+    import math
+    a, b = (getattr(c, "matrix", None) or (1, 0))[:2]
+    return int(round(math.degrees(math.atan2(b, a)) / 90.0)) % 4 * 90
+
+
+def _upright_box(c) -> tuple:
+    """The character's box turned back so its text runs left to right: (x0, y0, x1, y1) in that frame."""
+    turn = _turn(c)
+    corners = [(c.x0, c.y0), (c.x1, c.y0), (c.x0, c.y1), (c.x1, c.y1)]
+    turned = [{0: (x, y), 90: (y, -x), 180: (-x, -y), 270: (-y, x)}[turn] for x, y in corners]
+    xs, ys = [p[0] for p in turned], [p[1] for p in turned]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _rows(chars) -> list:
+    """Characters in reading order: grouped by the way they run, then rows top to bottom, then left to right. Each row
+    is a list of (character, its upright box)."""
+    groups = {}
+    for c in chars:
+        groups.setdefault(_turn(c), []).append((c, _upright_box(c)))
+    rows = []
+    for turn in sorted(groups):
+        mine = []
+        for c, box in sorted(groups[turn], key=lambda cb: (-round(cb[1][1]), cb[1][0])):
+            size = max(box[3] - box[1], 1)
+            if mine and abs(mine[-1][0] - box[1]) <= size * 0.5:
+                mine[-1][1].append((c, box))
+            else:
+                mine.append([box[1], [(c, box)]])
+        for _, row in mine:
+            row.sort(key=lambda cb: cb[1][0])
+            rows.append(row)
+    return rows
+
+
 def _lines(chars) -> str:
     """Rebuild reading order from characters: top to bottom, left to right, a space where the gap is wide."""
-    rows = []
-    for c in sorted(chars, key=lambda c: (-round(c.y0), c.x0)):
-        if rows and abs(rows[-1][0] - c.y0) <= max(c.size, 1) * 0.5:
-            rows[-1][1].append(c)
-        else:
-            rows.append([c.y0, [c]])
     out = []
-    for _, row in rows:
-        row.sort(key=lambda c: c.x0)
+    for row in _rows(chars):
         line, last = "", None
-        for c in row:
-            if last is not None and c.x0 - last.x1 > max(c.size, 1) * 0.25 and not line.endswith(" ") and c.get_text() != " ":
+        for c, box in row:
+            size = max(box[3] - box[1], 1)
+            if last is not None and box[0] - last[2] > size * 0.25 and not line.endswith(" ") and c.get_text() != " ":
                 line += " "
             line += c.get_text()
-            last = c
+            last = box
         out.append(line.rstrip())
     return "\n".join(out)
 
@@ -152,31 +183,34 @@ def _inside(box, x, y) -> bool:
 
 
 def _words(chars) -> list:
-    """The words in reading order, each {"text", "box", "chars"}: rows top to bottom, a new word at a space or a gap."""
-    rows = []
-    for c in sorted(chars, key=lambda c: (-round(c.y0), c.x0)):
-        if rows and abs(rows[-1][0] - c.y0) <= max(c.size, 1) * 0.5:
-            rows[-1][1].append(c)
-        else:
-            rows.append([c.y0, [c]])
+    """The words in reading order, each {"text", "box", "size", "chars"}: a new word at a space, a gap, or a change of
+    size or height on the line (a raised footnote mark is a word of its own). "box" is on the page; "size" the height
+    of the letters."""
     words = []
-    for _, row in rows:
-        row.sort(key=lambda c: c.x0)
+    for row in _rows(chars):
         current, last = [], None
-        for c in row:
-            gap = last is not None and c.x0 - last.x1 > max(c.size, 1) * 0.25
-            if c.get_text().isspace() or gap:
+        for c, box in row:
+            size = max(box[3] - box[1], 1)
+            gap = last is not None and box[0] - last[2] > size * 0.25
+            jump = last is not None and (abs(size - (last[3] - last[1])) > 0.2 * max(size, last[3] - last[1])
+                                         or abs(box[1] - last[1]) > 0.25 * size)
+            if c.get_text().isspace() or gap or jump:
                 if current:
                     words.append(current)
-                current = [] if c.get_text().isspace() else [c]
+                current = [] if c.get_text().isspace() else [(c, box)]
             else:
-                current.append(c)
-            last = c
+                current.append((c, box))
+            last = box
         if current:
             words.append(current)
-    return [{"text": "".join(c.get_text() for c in w), "chars": w,
-             "box": (min(c.x0 for c in w), min(c.y0 for c in w), max(c.x1 for c in w), max(c.y1 for c in w))}
-            for w in words]
+    out = []
+    for w in words:
+        chars_ = [c for c, _ in w]
+        heights = sorted(b[3] - b[1] for _, b in w)
+        out.append({"text": "".join(c.get_text() for c in chars_), "chars": chars_, "size": heights[len(heights) // 2],
+                    "box": (min(c.x0 for c in chars_), min(c.y0 for c in chars_), max(c.x1 for c in chars_),
+                            max(c.y1 for c in chars_))})
+    return out
 
 
 def _read_pdf(path: Path) -> dict:
@@ -369,9 +403,10 @@ def _read_pdf(path: Path) -> dict:
             return "text clipped out of sight"
         if not c.get_text().strip():
             return None
-        if c.size < TINY_POINTS:
+        upright = _upright_box(c)
+        if upright[3] - upright[1] < TINY_POINTS:
             return "tiny text"
-        if getattr(c, "scaling", 100) < SQUEEZED * 100 or (c.upright and c.width < SQUEEZED * c.height):
+        if getattr(c, "scaling", 100) < SQUEEZED * 100 or upright[2] - upright[0] < SQUEEZED * (upright[3] - upright[1]):
             return "squeezed text"
         behind, seq = None, getattr(c, "seq", 0)
         for at, box, colour, what in paints:
@@ -471,7 +506,8 @@ def _read_pdf(path: Path) -> dict:
     # The rules above read the file's drawing instructions. Then the page itself is drawn and read back, so words a
     # person cannot see are caught however they were hidden, and words only in a picture reach the agent.
     from src.diligence.page_check import check_pdf
-    sight = check_pdf(path, [[{"text": w["text"], "box": w["box"]} for w in words] for words in pages_words],
+    sight = check_pdf(path, [[{"text": w["text"], "box": w["box"], "size": w["size"]} for w in words]
+                             for words in pages_words],
                       pages_other, [h["text"] for h in hidden])
     if sight["unreadable"]:
         return {"text": "", "hidden": [], "unreadable": sight["unreadable"]}

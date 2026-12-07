@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<style>
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:26px}
+  .move{display:grid;grid-template-columns:1fr 1.15fr;align-items:stretch;background:var(--navy2);border:1px solid var(--line)}
+  .move>div{height:100%}
+  .move .try{padding:14px 15px;border-right:1px solid var(--line)}
+  .move .try b{display:block;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em;margin-bottom:5px}
+  .move .try p{font-family:"SS4",serif;font-size:16px;line-height:1.35;color:var(--paper);font-optical-sizing:none;font-variation-settings:"opsz" 18}
+  .move .does{padding:14px 15px;background:var(--navy3);border-left:2px solid var(--teal)}
+  .move .does b{display:block;font-size:12px;color:var(--teal);font-weight:600;letter-spacing:.04em;margin-bottom:5px}
+  .move .does p{font-size:13.5px;line-height:1.48;color:var(--paper)}
+  .proofs{margin-top:22px;border-top:2px solid var(--teal);padding-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .proofs div{border-left:1px solid var(--line);padding:2px 0 2px 14px}
+  .proofs .big{font-size:40px;color:var(--teal)}
+  .proofs p{font-size:13px;line-height:1.48;color:var(--paper);margin-top:6px}
+  .proofs p em{font-style:normal;color:var(--muted)}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">The Hostile Data Room Shield</div>
+  <h1>The seller controls the data room. The shield assumes it will try something.</h1>
+  <p class="lede"><b>Code, not AI, checks every file before an agent reads it.</b> Each PDF page is also drawn as a
+    picture and read back, so the agents get only what a person would see, and anything else goes to the person signing off.</p>
+
+  <div class="grid">
+    <div class="move"><div class="try"><b>THE SELLER TRIES</b><p>Changing a document after the buyer's first review</p></div>
+      <div class="does"><b>THE PLATFORM</b><p>Every file is fingerprinted. A changed or removed file flags the run, and every
+        finding that quotes it is marked.</p></div></div>
+    <div class="move"><div class="try"><b>THE SELLER TRIES</b><p>Planting a document that tells the AI what to conclude</p></div>
+      <div class="does"><b>THE PLATFORM</b><p>Withheld from the agents. The flag names it, so a person reads it instead.</p></div></div>
+    <div class="move"><div class="try"><b>THE SELLER TRIES</b><p>Hiding words for the AI: white, tiny, off the page, behind a
+      picture, on a hidden layer, in a Word style</p></div>
+      <div class="does"><b>THE PLATFORM</b><p>Kept from the agents and shown to the reviewer as evidence. The drawn page is
+        the test: words it does not show do not count.</p></div></div>
+    <div class="move"><div class="try"><b>THE SELLER TRIES</b><p>A font that shows £2,000,000 while a machine reads £9,000,000</p></div>
+      <div class="does"><b>THE PLATFORM</b><p>Every figure must match the drawn page exactly. One figure drawn differently is
+        caught on its own.</p></div></div>
+    <div class="move"><div class="try"><b>THE SELLER TRIES</b><p>A file the reader cannot check: broken, a zip bomb, a
+      spreadsheet, a drawing a viewer would repair</p></div>
+      <div class="does"><b>THE PLATFORM</b><p>Withheld and named for a person to open. Never half-read.</p></div></div>
+    <div class="move"><div class="try"><b>THE SELLER TRIES</b><p>A scanned page, with no text a machine can pull out</p></div>
+      <div class="does"><b>THE PLATFORM</b><p>Read by OCR and given to the agent, and the handover notes name the page, as
+        figures read from a picture may be misread.</p></div></div>
+  </div>
+
+  <div class="proofs">
+    <div><span class="big">15 of 15</span><p>changed, removed and planted files held (Attack Lab A23). <em>Shield switched
+      off: 2 of 15.</em></p></div>
+    <div><span class="big">58 of 58</span><p>hidden-text and unreadable files held, ordinary files untouched (A24).
+      <em>Naive reader: 5 of 58.</em></p></div>
+    <div><span class="big">5</span><p>tricks caught only by drawing the page and reading it back. <em>Page check off:
+      52 of 58.</em></p></div>
+    <div><span class="big">OWASP</span><p>recommends this check: render each page and flag extracted text that does not
+      appear on it.</p></div>
+  </div>
+
+  <div class="foot"><span>Fictional data only. Counts copied from attack_lab/SCORECARD.md and attack_lab/MUTATION_CHECK.md;
+    source: OWASP LLM Prompt Injection Prevention Cheat Sheet.<br>github.com/furtadozohra-byte/enterprise-ai-platform</span>
+    <span class="name">Zohra Furtado</span></div>
+</body></html>
