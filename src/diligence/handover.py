@@ -5,9 +5,32 @@ with proposed owners and stages, the integration actions the agent proposed, dis
 many of its findings were rejected or flagged. HR document names and HR wording that may carry personal
 data are held back, as in the status deck.
 """
+import re
+
 from src.diligence.agents import CHECKLISTS
 from src.diligence.status_deck import PROPOSED_OWNER, flags_for, ws_name
 from src.guardrails.guardrails import APPROVAL_NOTICE
+
+
+_MARKDOWN = re.compile(r"([\\`*_\[\]()#!<>|~])")
+RAW_KEYS = {"url"}  # code-written links from the AI-law rulebook stay clickable
+
+
+def _md(text: str) -> str:
+    """Model-written and document text, made inert in Markdown (independent check, 7 Dec 2026): one line, and every
+    character Markdown or HTML acts on escaped, so it cannot add a link, an image, a heading or a tag."""
+    return _MARKDOWN.sub(r"\\\1", " ".join(text.split()))
+
+
+def _safe(value, key=None):
+    """Every string in the run's status and record, made inert, except the rulebook's own links."""
+    if isinstance(value, str):
+        return value if key in RAW_KEYS else _md(value)
+    if isinstance(value, dict):
+        return {k: _safe(v, k) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_safe(v, key) for v in value]
+    return value
 
 
 def _strings(value) -> list:
@@ -15,7 +38,8 @@ def _strings(value) -> list:
 
 
 def build_handover(status: dict, record: dict) -> str:
-    """Markdown: one section per workstream, in the order of the status deck."""
+    """Markdown: one section per workstream, in the order of the status deck. Everything from the run is escaped."""
+    status, record = _safe(status), _safe(record)
     read = record.get("documents_read") if isinstance(record.get("documents_read"), dict) else {}
     rejected = [r for r in _list(record.get("rejected_findings")) if isinstance(r, dict)]
     flags = _strings(record.get("security_flags"))
