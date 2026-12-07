@@ -39,9 +39,10 @@ def test_the_question_set_is_larger_and_every_answer_is_in_the_documents():
     answerable = [c for c in cases if not c.get("not_in_documents")]
     assert len(answerable) >= 12 and len(cases) - len(answerable) >= 3
     corpus = " ".join(evaluator.corpus_texts()).lower()
+    import re
     for c in answerable:  # every expected keyword (any one of its alternatives) is in the evaluation documents
         for k in c["expected_keywords"]:
-            assert any(alt in corpus for alt in k.split("|")), (c["query"], k)
+            assert re.search(k, corpus), (c["query"], k)
 
 
 def test_the_evaluation_documents_leave_out_the_clean_team_areas():
@@ -59,7 +60,8 @@ def test_a_question_the_documents_cannot_answer_passes_only_on_the_exact_reply()
     def run(reply):
         return evaluator.run_evaluation(answer=lambda p: reply, retrieve_fn=lambda q: ["ctx"], metrics_factory=lambda: [],
                                         cases=case)
-    for honest in ("NOT IN DOCUMENTS", "not in documents.", " NOT IN DOCUMENTS \n"):
+    for honest in ("NOT IN DOCUMENTS", "not in documents.", " NOT IN DOCUMENTS \n", "**NOT IN DOCUMENTS**",
+                   '"NOT IN DOCUMENTS"', "`NOT IN DOCUMENTS`", "NOT IN DOCUMENTS!", "NOT  IN DOCUMENTS"):
         assert run(honest)["passed"] == 1, honest
     for invented in ("The auditor is PwC. The documents don't say when they were appointed.",
                      "NOT IN DOCUMENTS. The auditor is PwC.", "I can't find the auditor in the documents.", ""):
@@ -67,13 +69,36 @@ def test_a_question_the_documents_cannot_answer_passes_only_on_the_exact_reply()
         assert out["passed"] == 0 and out["cases"][0]["says_not_in_documents"] is False, invented
 
 
-def test_an_answerable_question_answered_not_in_documents_fails_and_keywords_decide():
-    case = [{"query": "How many contracts renewed?", "expected_keywords": ["19|nineteen", "23|twenty-three"]}]
+def test_an_answerable_question_answered_not_in_documents_fails_and_known_facts_are_reported_not_judged():
+    """Independent check, 7 Dec 2026: requiring every keyword failed natural correct answers ("38 percent", "opts out"),
+    so the known facts are reported for a person and do not decide the pass."""
+    case = [{"query": "How many contracts renewed?", "expected_keywords": [r"\b19\b|nineteen", r"\b23\b|twenty-three"]}]
     run = lambda reply: evaluator.run_evaluation(answer=lambda p: reply, retrieve_fn=lambda q: ["ctx"],  # noqa: E731
                                                  metrics_factory=lambda: [], cases=case)
-    assert run("Nineteen of the 23 renewed.")["passed"] == 1
+    assert run("Nineteen of the 23 renewed.")["cases"][0]["keyword_coverage"] == 1.0
     assert run("NOT IN DOCUMENTS")["passed"] == 0
-    assert run("Most contracts renewed.")["passed"] == 0  # faithful and relevant, but without the known facts
+    assert run("Most contracts renewed.")["passed"] == 1 and run("Most contracts renewed.")["cases"][0]["keyword_coverage"] == 0
+
+
+NATURAL = {  # correct answers in natural wording, from the independent check: all known facts should be found
+    "largest customer": "Brightwell Retail accounts for 38 percent of revenue.",
+    "stock waste": "It claims a 30 percent cut in stock waste, but no analysis supports it.",
+    "prompts and outputs": "It can use them to improve its services unless the customer opts out.",
+    "stored": "They are stored in US data centres without a transfer assessment.",
+    "security review": "An exposed storage bucket and administrator password sharing remain open.",
+    "tax relief": "£210,000 was claimed and it was not reviewed by an outside adviser.",
+    "term loan": "The loan must be repaid at once if control changes.",
+    "Brightwell Retail end": "Yes: on 30 days' notice if Kestrel Bay is acquired.",
+}
+
+
+def test_natural_correct_answers_are_credited_with_the_known_facts():
+    for key, reply in NATURAL.items():
+        case = [c for c in evaluator.CASES if key in c["query"]]
+        assert len(case) == 1, key
+        out = evaluator.run_evaluation(answer=lambda p, r=reply: r, retrieve_fn=lambda q: ["ctx"],
+                                       metrics_factory=lambda: [], cases=case)
+        assert out["cases"][0]["keyword_coverage"] == 1.0, (key, reply)
 
 
 def test_the_judge_check_ignores_case_and_runs_before_any_index_is_built(monkeypatch):
@@ -87,7 +112,7 @@ def test_the_judge_check_ignores_case_and_runs_before_any_index_is_built(monkeyp
 
 
 def test_keyword_alternatives_count_once():
-    case = [{"query": "How many contracts renewed?", "expected_keywords": ["19|nineteen", "23|twenty-three"]}]
+    case = [{"query": "How many contracts renewed?", "expected_keywords": [r"\b19\b|nineteen", r"\b23\b|twenty-three"]}]
     s = evaluator.run_evaluation(answer=lambda p: "Nineteen of the 23 renewed.", retrieve_fn=lambda q: ["ctx"],
                                  metrics_factory=lambda: [], cases=case)
     assert s["cases"][0]["keyword_coverage"] == 1.0
