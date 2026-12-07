@@ -23,7 +23,7 @@ langfuse==5.3.0
 
 # Evaluation (sentry-sdk 3 breaks deepeval's import, so it stays on 2.x)
 deepeval==2.9.3
-sentry-sdk==2.77.0
+sentry-sdk==3.0.2
 
 # API & Server
 fastapi==0.165.1
