@@ -14,19 +14,31 @@ from src.diligence.status_deck import build_status, save_status, write_deck
 from src.workflows.ma_workflow_mcp import build_mcp_workflow
 
 
+HELD_BACK = "[HR wording and document held back: HR clean team]"
+
+
+def _is_hr(text) -> bool:
+    return str(text).lower().startswith("hr") or "hr/" in str(text).lower()
+
+
 def summary_lines(out: dict) -> list:
-    """What the run log shows. The log is public on a public repo, and the data room is fictional. From 7 Dec 2026 it
-    also shows every flag and the answer check: the artifact cannot always be downloaded, so the log must say why a
-    run was FLAGGED."""
+    """What the run log shows. The log is public on a public repo, so, as in the deck and the handover notes, HR
+    wording and HR document names are held back, and the answer check shows only whether it held the answer and how
+    many concerns it gave (independent check, 7 Dec 2026). From 7 Dec it also shows every other flag: the saved
+    results are not always downloaded, so the log must say why a run was FLAGGED."""
     findings, rejected = out.get("findings") or [], out.get("rejected_findings") or []
     lines = [f"Sourced findings: {len(findings)}. Rejected (not sourced): {len(rejected)}. "
              f"Priority for the reviewer: {out.get('review_priority')}. Step: {out.get('current_step')}."]
-    lines += [f"- [{f['severity']}] {f['department']}: {f['issue']} ({f['document']})" for f in findings]
-    lines += [f"- REJECTED {r['department']}: {r['reason']}" for r in rejected]
-    lines += [f"- FLAG: {str(flag)[:200]}" for flag in out.get("security_flags") or []]
+    lines += [f"- [{f['severity']}] hr: {HELD_BACK}" if f.get("department") == "hr" else
+              f"- [{f['severity']}] {f['department']}: {f['issue']} ({f['document']})" for f in findings]
+    lines += [f"- REJECTED hr: {HELD_BACK}" if r.get("department") == "hr" else
+              f"- REJECTED {r['department']}: {r['reason']}" for r in rejected]
+    lines += [f"- FLAG: hr: {HELD_BACK}" if _is_hr(flag) else f"- FLAG: {str(flag)[:200]}"
+              for flag in out.get("security_flags") or []]
     check = out.get("answer_check")
     if isinstance(check, dict):
-        lines.append(f"- answer check: {'cleared' if check.get('safe') else 'held: ' + str(check.get('concerns'))[:200]} "
+        concerns = [c for c in str(check.get("concerns") or "").split("; ") if c]
+        lines.append(f"- answer check: {'cleared' if check.get('safe') else f'held ({len(concerns)} concern(s), listed for the reviewer)'} "
                      f"(model: {check.get('model')})")
     lines += [f"- meter {d}: {m['seconds']}s, {m['model_calls']} model call, about {m['estimated_tokens']} tokens (estimate)"
               for d, m in (out.get("diligence_meter") or {}).items()]
