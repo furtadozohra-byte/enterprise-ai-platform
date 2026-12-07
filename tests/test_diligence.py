@@ -1456,6 +1456,6 @@ def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
             assert got == [held, total], (page, got)
         for n in _re.findall(r"(\d+) kinds of attack", html):
             assert int(n) == kinds, (page, n)
-        for n in _re.findall(r"(\d+) tests (?:in CI|on GitHub|passing)", html):
+        for n in _re.findall(r"(\d+) (?:fresh-install )?tests", html):
             assert int(n) == tests, (page, n, tests)
     assert numbers[kinds].capitalize() + " kinds of attack" in open("docs/source/attacklab.html", encoding="utf-8").read()

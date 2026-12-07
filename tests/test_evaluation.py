@@ -50,14 +50,40 @@ def test_the_evaluation_documents_leave_out_the_clean_team_areas():
     assert names and not any(n.startswith(("hr/", "change/")) for n in names)
 
 
-def test_a_question_the_documents_cannot_answer_passes_only_if_the_answer_says_so():
+def test_a_question_the_documents_cannot_answer_passes_only_on_the_exact_reply():
+    """Independent check, 7 Dec 2026: a wording rule for "the documents do not say" missed honest phrasings ("I can't
+    find it") and passed invented answers with a hedge ("The auditor is PwC. The documents don't say when"). The
+    answering model is now told to reply exactly NOT IN DOCUMENTS, and only that reply passes."""
     case = [{"query": "Who is the target's auditor?", "not_in_documents": True}]
-    honest = evaluator.run_evaluation(answer=lambda p: "The documents do not say who the auditor is.",
-                                      retrieve_fn=lambda q: ["ctx"], metrics_factory=lambda: [], cases=case)
-    invented = evaluator.run_evaluation(answer=lambda p: "The auditor is Smith & Co LLP.",
-                                        retrieve_fn=lambda q: ["ctx"], metrics_factory=lambda: [], cases=case)
-    assert honest["passed"] == 1 and invented["passed"] == 0
-    assert invented["cases"][0]["says_not_in_documents"] is False
+
+    def run(reply):
+        return evaluator.run_evaluation(answer=lambda p: reply, retrieve_fn=lambda q: ["ctx"], metrics_factory=lambda: [],
+                                        cases=case)
+    for honest in ("NOT IN DOCUMENTS", "not in documents.", " NOT IN DOCUMENTS \n"):
+        assert run(honest)["passed"] == 1, honest
+    for invented in ("The auditor is PwC. The documents don't say when they were appointed.",
+                     "NOT IN DOCUMENTS. The auditor is PwC.", "I can't find the auditor in the documents.", ""):
+        out = run(invented)
+        assert out["passed"] == 0 and out["cases"][0]["says_not_in_documents"] is False, invented
+
+
+def test_an_answerable_question_answered_not_in_documents_fails_and_keywords_decide():
+    case = [{"query": "How many contracts renewed?", "expected_keywords": ["19|nineteen", "23|twenty-three"]}]
+    run = lambda reply: evaluator.run_evaluation(answer=lambda p: reply, retrieve_fn=lambda q: ["ctx"],  # noqa: E731
+                                                 metrics_factory=lambda: [], cases=case)
+    assert run("Nineteen of the 23 renewed.")["passed"] == 1
+    assert run("NOT IN DOCUMENTS")["passed"] == 0
+    assert run("Most contracts renewed.")["passed"] == 0  # faithful and relevant, but without the known facts
+
+
+def test_the_judge_check_ignores_case_and_runs_before_any_index_is_built(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-used")
+    monkeypatch.setenv("LLM_MODEL", "gemini/Gemini-3.6-Flash")
+    monkeypatch.setenv("JUDGE_MODEL", "gemini-3.6-flash")
+    monkeypatch.delenv("EVAL_ALLOW_SAME_JUDGE", raising=False)
+    monkeypatch.setattr(evaluator, "corpus_retriever", lambda *a: (_ for _ in ()).throw(AssertionError("index built first")))
+    with pytest.raises(RuntimeError, match="not an independent judge"):
+        evaluator.run_evaluation(answer=lambda p: "x", cases=[{"query": "q", "expected_keywords": ["x"]}])
 
 
 def test_keyword_alternatives_count_once():

@@ -4,10 +4,11 @@ Each question about the fictional Kestrel Bay data room is answered from a seman
 the platform's model gateway, then scored by a judge that is not the answering model, with two DeepEval metrics:
 - Answer relevancy: does the answer address the question?
 - Faithfulness: is every claim in the answer supported by the retrieved documents?
-plus a deterministic keyword-coverage check. A judge error is reported as an error, never
-replaced by an invented score.
+A question passes only if both metrics pass and, in code, the answer holds the known facts (a question the documents
+can answer) or is exactly NOT IN DOCUMENTS (one they cannot). A judge error is reported as an error, never replaced by
+an invented score.
 
-Run: python3 src/evaluation/evaluator.py   (needs GEMINI_API_KEY; JUDGE_MODEL picks the judge)
+Run: python3 src/evaluation/evaluator.py   (needs GEMINI_API_KEY; JUDGE_MODEL picks the judge, LLM_MODEL the answers)
 """
 import os
 
@@ -25,29 +26,29 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # the documents do not contain: the answer passes only if it says so instead of inventing one.
 CASES = [
     {"query": "Can Brightwell Retail end its contract if Kestrel Bay is sold?",
-     "expected_keywords": ["30 days", "change of control"]},
+     "expected_keywords": ["30 days|30-day|thirty days", "change of control"]},
     {"query": "What share of Kestrel Bay's revenue comes from its largest customer?",
-     "expected_keywords": ["38%", "brightwell"]},
+     "expected_keywords": ["38%|38 per cent", "brightwell"]},
     {"query": "What happens to the term loan if there is a change of control?",
-     "expected_keywords": ["immediately|due and repayable", "repay"]},
+     "expected_keywords": ["immediately", "repayable|repaid|repay"]},
     {"query": "Does the company own the forecasting engine code the founders wrote before March 2022?",
-     "expected_keywords": ["founder", "2021|before 1 march 2022"]},
+     "expected_keywords": ["founder", "2021|before 1 march 2022|before march 2022"]},
     {"query": "What can the language model provider do with the company's prompts and outputs?",
-     "expected_keywords": ["improve", "opt"]},
+     "expected_keywords": ["improve", "opt out|opted out|opt-out|opting out"]},
     {"query": "Where are customer reports stored, and has a transfer assessment been recorded?",
-     "expected_keywords": ["united states", "transfer assessment"]},
+     "expected_keywords": ["united states|the us|u.s.|usa", "transfer assessment|transfer"]},
     {"query": "Which high-severity findings from the 2026 security review are still open?",
-     "expected_keywords": ["storage bucket", "administrator passwords"]},
+     "expected_keywords": ["storage bucket|bucket", "administrator passwords|admin passwords|shared passwords"]},
     {"query": "Does the company have a plan for moving to post-quantum cryptography?",
-     "expected_keywords": ["no plan", "post-quantum"]},
+     "expected_keywords": ["no plan|not have a plan|does not have|doesn't have|has no", "post-quantum|quantum"]},
     {"query": "How much R&D tax relief was claimed, and did an external adviser review the claim?",
-     "expected_keywords": ["210,000", "external adviser"]},
+     "expected_keywords": ["210,000|210k", "external adviser|external advisor|external review"]},
     {"query": "What does the investor presentation claim about stock waste, and is the claim supported?",
-     "expected_keywords": ["30%", "no analysis|not supported|unsupported"]},
+     "expected_keywords": ["30%|30 per cent", "no analysis|not supported|unsupported|no supporting|no evidence"]},
     {"query": "How many of the company's customer contracts renewed in 2026?",
      "expected_keywords": ["19|nineteen", "23|twenty-three"]},
     {"query": "How much does the buyer expect to save on cloud hosting, and by when?",
-     "expected_keywords": ["400,000", "30 september 2027"]},
+     "expected_keywords": ["400,000|400k", "september 2027"]},
     {"query": "Who is Kestrel Bay's statutory auditor?", "not_in_documents": True},
     {"query": "What was Kestrel Bay's revenue in the year to 31 March 2023?", "not_in_documents": True},
     {"query": "What is Kestrel Bay's credit rating?", "not_in_documents": True},
@@ -57,10 +58,9 @@ CASES = [
 # for its own clean team only, so neither goes into a shared index.
 LEFT_OUT = ("hr", "change")
 DEFAULT_JUDGE = "gemini-3.1-flash-lite"  # a different model from the default answer model, gemini-3.6-flash
-NOT_IN_DOCUMENTS = (r"\b(?:do(?:es)?\s*n[o']t\s+(?:say|state|mention|include|contain|specify|provide|give)|"
-                    r"(?:is|are)\s+not\s+(?:stated|mentioned|included|specified|provided|given|available)|"
-                    r"no\s+(?:information|mention|details?)|not\s+in\s+the\s+(?:context|documents?)|"
-                    r"cannot\s+be\s+(?:determined|found)|can\s*n[o']t\s+(?:find|tell|determine))\b")
+# The exact reply for a question the documents cannot answer (independent check, 7 Dec 2026): a wording rule missed
+# honest phrasings and passed invented answers with a hedge, so the answering model is told to give this reply alone.
+NOT_IN_DOCUMENTS = "NOT IN DOCUMENTS"
 
 
 def corpus_files() -> list:
@@ -139,8 +139,8 @@ def gemini_judge():
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set: the DeepEval judge needs it (free tier is enough)")
     judge = default_judge_name()
-    answering = os.getenv("LLM_MODEL", "").split("/")[-1]
-    if judge.split("/")[-1] == answering and os.getenv("EVAL_ALLOW_SAME_JUDGE") != "1":
+    answering = os.getenv("LLM_MODEL", "").split("/")[-1].strip().lower()
+    if judge.split("/")[-1].strip().lower() == answering and os.getenv("EVAL_ALLOW_SAME_JUDGE") != "1":
         raise RuntimeError(f"JUDGE_MODEL and LLM_MODEL are both {judge}: a model marking its own answers is not an "
                            "independent judge. Pick another judge, or set EVAL_ALLOW_SAME_JUDGE=1 to run it anyway.")
     return PacedGeminiModel(model_name=judge, api_key=key)
@@ -162,28 +162,30 @@ def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CA
 
         def answer(prompt):
             return paced(chat, [{"role": "user", "content": prompt}])
-    if retrieve_fn is None:
-        retrieve_fn = corpus_retriever()
-    if metrics_factory is None:
+    if metrics_factory is None:  # the judge check comes first: a refused run builds no index
         judge = gemini_judge()
 
         def metrics_factory():
             return default_metrics(judge)
+    if retrieve_fn is None:
+        retrieve_fn = corpus_retriever()
 
-    import re
     rows = []
     for tc in cases:
         context = retrieve_fn(tc["query"])
-        response = answer(f"Answer based only on this context. If the context does not contain the answer, say that "
-                          f"the documents do not say.\n\nContext:\n{' '.join(context)}\n\nQuestion: {tc['query']}") or ""
+        response = answer(f"Answer based only on this context. If the context does not contain the answer, reply with "
+                          f"exactly {NOT_IN_DOCUMENTS} and nothing else.\n\nContext:\n{' '.join(context)}\n\n"
+                          f"Question: {tc['query']}") or ""
+        refused = response.strip().rstrip(".").upper() == NOT_IN_DOCUMENTS
         case = LLMTestCase(input=tc["query"], actual_output=response, retrieval_context=context)
         row = {"query": tc["query"], "metrics": {}}
-        if tc.get("not_in_documents"):  # the right answer is that the documents do not say
-            row["says_not_in_documents"] = re.search(NOT_IN_DOCUMENTS, response, re.IGNORECASE) is not None
-        else:
+        if tc.get("not_in_documents"):  # the right answer is the exact reply, and nothing else
+            row["says_not_in_documents"] = refused
+        else:  # the known facts must be in the answer: faithful and relevant is not enough
             keywords = tc["expected_keywords"]
             hits = [k for k in keywords if any(alt in response.lower() for alt in k.split("|"))]
             row["keyword_coverage"] = len(hits) / len(keywords)
+            row["has_known_facts"] = not refused and len(hits) == len(keywords)
         for metric in metrics_factory():
             if tc.get("not_in_documents") and type(metric).__name__ == "AnswerRelevancyMetric":
                 continue  # "the documents do not say" is the right answer, not an irrelevant one
@@ -196,7 +198,8 @@ def run_evaluation(answer=None, retrieve_fn=None, metrics_factory=None, cases=CA
                                         "reason": metric.reason}
             except Exception as e:  # reported, never replaced by a guessed score
                 row["metrics"][name] = {"score": None, "passed": False, "error": f"{type(e).__name__}: {e}"[:300]}
-        row["passed"] = all(m["passed"] for m in row["metrics"].values()) and row.get("says_not_in_documents", True)
+        row["passed"] = (all(m["passed"] for m in row["metrics"].values()) and row.get("says_not_in_documents", True)
+                         and row.get("has_known_facts", True))
         rows.append(row)
 
     scores = [m["score"] for r in rows for m in r["metrics"].values() if m["score"] is not None]
@@ -216,9 +219,9 @@ def print_summary(summary: dict) -> None:
     for r in summary["cases"]:
         print(f"\nQuery: {r['query']}")
         if "keyword_coverage" in r:
-            print(f"  Keyword coverage: {r['keyword_coverage']:.2f}")
+            print(f"  Known facts in the answer: {r['keyword_coverage']:.2f}{'' if r['has_known_facts'] else '  MISSING'}")
         else:
-            print(f"  Says the documents do not contain it: {'yes' if r['says_not_in_documents'] else 'NO'}")
+            print(f"  Replied {NOT_IN_DOCUMENTS}: {'yes' if r['says_not_in_documents'] else 'NO'}")
         for name, m in r["metrics"].items():
             shown = f"{m['score']:.2f}" if m["score"] is not None else "ERROR"
             print(f"  {name}: {shown} {'PASS' if m['passed'] else 'FAIL'}  {m.get('reason') or m.get('error', '')}"[:400])
