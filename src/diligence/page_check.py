@@ -282,8 +282,18 @@ def _matches(words: list, ocr: list) -> list:
                 split.add(i)
         for j in single:
             claims.setdefault(j, []).append((_overlap(words[i]["box"], ocr[j][2]), i))
+    for j, fits in list(claims.items()):  # several figures read from one OCR word: together, in reading order, they
+        # must be a run of its numbers, so two figures swapped across a break the page does not show are not confirmed
+        figures = sorted(i for f, i in fits if f >= 0.5 and i not in split  # words drawn inside it, not beside it
+                         and any(ch.isdigit() for ch in keys[i]))
+        if len(figures) > 1:
+            joined, shown = [n for i in figures for n in _numbers(words[i]["text"])], _numbers(ocr[j][0])
+            if not any(shown[k:k + len(joined)] == joined for k in range(len(shown) - len(joined) + 1)):
+                claims[j] = [(f, i) for f, i in fits if i not in figures]
     kept = set()
     for j, fits in claims.items():
+        if not fits:
+            continue
         best = max(f for f, _ in fits)
         kept.update(i for f, i in fits if f >= best - 0.05)
     out = []
