@@ -1419,7 +1419,11 @@ def test_pictures_and_readme_after_the_diagram_check():
     assert overview.index("A person signs off") > overview.index("What comes out")
     for page in (overview, detailed):
         assert "model calls and estimated tokens for each department-step agent" in page
-    assert "Six attacks re-run with their control switched off" in detailed
+    # how many attacks the mutation check re-runs, as the mutation check itself lists them (7 Dec 2026: no longer fixed)
+    import re as _re
+    words = {6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten"}
+    rerun = len(set(_re.findall(r"^\| (A\d+) \|", open("attack_lab/MUTATION_CHECK.md", encoding="utf-8").read(), _re.M)))
+    assert f"{words[rerun]} attacks re-run with their control switched off" in detailed
     assert "never another area's documents" in detailed
     assert "the input-safety gate stops override requests before any agent runs" in readme
     assert "until 14 days after it rules on a preliminary injunction motion" in readme and "signed on 14 May 2026" in readme
@@ -1429,3 +1433,29 @@ def test_pictures_and_readme_after_the_diagram_check():
         for word in ("MoD", "NHS", "council"):
             assert word not in text, (path, word)
     assert "gpt-4o" not in open("src/llm_gateway.py", encoding="utf-8").read()
+
+
+def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
+    """7 Dec 2026: the answer checker changed the lab's totals and the test count. Every picture and the README must
+    carry the scorecard's own numbers and the real number of tests, so a count can never go stale unnoticed."""
+    import glob
+    import re as _re
+    card = open("attack_lab/SCORECARD.md", encoding="utf-8").read()
+    held, total = map(int, _re.search(r"In all: (\d+) of (\d+) held", card).groups())
+    kinds = int(_re.search(r"of (\d+) attacks held in every wording", card).group(1))
+    tests = sum(len(_re.findall(r"^def test_", open(f, encoding="utf-8").read(), _re.M)) for f in glob.glob("tests/test_*.py"))
+    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five"}
+    readme = open("README.md", encoding="utf-8").read()
+    assert f"with {held} of {total} attack tries and checks held" in readme
+    assert f"Across all {numbers[kinds]} attacks the scorecard counts {total} tries and checks, and {held} held" in readme
+    assert f"{numbers[kinds].capitalize()} attacks on the platform's own agents" in readme
+    for page in ("architecture-overview", "journey", "architecture-detailed", "attacklab", "architecture"):
+        html = open(f"docs/source/{page}.html", encoding="utf-8").read()
+        for n in _re.findall(r"(\d+) of (\d+) tries and checks held|: (\d+) of (\d+)</span>", html):
+            got = [int(x) for x in n if x]
+            assert got == [held, total], (page, got)
+        for n in _re.findall(r"(\d+) kinds of attack", html):
+            assert int(n) == kinds, (page, n)
+        for n in _re.findall(r"(\d+) tests (?:in CI|on GitHub|passing)", html):
+            assert int(n) == tests, (page, n, tests)
+    assert numbers[kinds].capitalize() + " kinds of attack" in open("docs/source/attacklab.html", encoding="utf-8").read()

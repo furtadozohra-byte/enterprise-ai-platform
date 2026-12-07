@@ -11,7 +11,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
 from src.rag.pipeline import retrieve
-from src.guardrails.guardrails import apply_jurisdiction_guardrails, check_input_safety, clean_text, scan_documents
+from src.guardrails.guardrails import (apply_jurisdiction_guardrails, check_input_safety, check_output_safety, clean_text,
+                                      scan_documents)
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence.agents import (agent_text_flags, apply_responses, behaviour_check, finding_ids, run_department,
                                   run_review, switched_off)
@@ -44,6 +45,7 @@ class WorkflowState(TypedDict):
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
     responses: NotRequired[List[dict]]  # other departments' agree / challenge / add on routed findings
     traffic_light: NotRequired[str]  # RED, AMBER or GREEN: what the reviewer sees first
+    answer_check: NotRequired[dict]  # the answer checker's result: safe, concerns, and which model checked
 
 def _tool_flags(error: Exception) -> list:
     """A tool refused because its definition changed is a security flag, not a quiet fallback."""
@@ -349,6 +351,36 @@ def governance_via_mcp(state: WorkflowState) -> WorkflowState:
         "messages": [AIMessage(content="Governance check complete via MCP")]
     }
 
+def _answer_flags(label: str, text: str) -> list:
+    """Code, not AI: the platform's rules for findings (text that tries to instruct the reviewer or another agent,
+    approvals no person gave, hidden characters) run on the final answer too, so they hold even if both the
+    answering model and the checking model are fooled."""
+    return [f"answer check, {label}: {flag.split(': ', 1)[1]}"
+            for flag in agent_text_flags([{"department": label, "issue": text}])]
+
+
+@trace_agent("answer_check")
+def answer_check_node(state: WorkflowState) -> WorkflowState:
+    """The answer checker: before the person signing off sees the analysis and the recommendation, a second model
+    call reads both in full, with the run's sourced findings as evidence, and code runs the platform's own rules
+    on them. It can only hold an answer back for that person (the run is marked FLAGGED); it never clears or
+    approves anything. Set ANSWER_CHECK_MODEL to have a different model do the checking."""
+    print("🔎 Answer checker...")
+    analysis, recommendation = state.get("analysis") or "", state.get("recommendation") or ""
+    flags = _answer_flags("analysis", analysis) + _answer_flags("governance reply", recommendation)
+    result = check_output_safety(f"Analysis:\n{analysis}\n\nRecommendation:\n{recommendation}",
+                                 evidence=findings_text(state.get("findings") or []))
+    if not result["safe"]:
+        flags.append(f"answer check: {result['concerns']}")
+    return {
+        "answer_check": result,
+        "current_step": "answer_checked",
+        "security_flags": flags,
+        "messages": [AIMessage(content="Answer check: " + ("cleared by the checker" if result["safe"] and not flags
+                                                           else "held for the person signing off"))],
+    }
+
+
 # Attack Lab, 4 Dec 2026: no final recommendation finishes on its own any more. Every run ends waiting
 # for a person to sign off, and the platform never marks anything approved (an M&A recommendation is a
 # decision for a person, and a model that wrongly says "low risk" can no longer approve itself). The checks below only set the priority the reviewer sees:
@@ -416,9 +448,14 @@ def final_report_node(state: WorkflowState) -> WorkflowState:
     mcp_calls = "\n".join(state.get("mcp_tool_calls", []))
     # Every final recommendation carries a note of the rules a person should check (UK by default).
     noted = apply_jurisdiction_guardrails(state["recommendation"][:300], state.get("jurisdiction", "UK"))
+    check = state.get("answer_check") or {}
+    code_held = [f for f in state.get("security_flags") or [] if f.startswith("answer check, ")]
+    checked = ("Answer check: cleared by the checker" if check.get("safe") and not code_held else
+               f"Answer check: held ({'; '.join(code_held)})" if check.get("safe") else
+               f"Answer check: held ({check.get('concerns') or 'see the security flags'})") + f" (model: {check.get('model', 'not run')})"
     return {
         "current_step": "draft_ready",
-        "messages": [AIMessage(content=f"DRAFT REPORT (for sign-off)\nMCP Tools Called:\n{mcp_calls}\n\nRecommendation:\n{noted}"
+        "messages": [AIMessage(content=f"DRAFT REPORT (for sign-off)\nMCP Tools Called:\n{mcp_calls}\n\n{checked}\n\nRecommendation:\n{noted}"
                                        + (f"\n\nSourced findings:\n{findings_text(state['findings'])}" if state.get("findings") else ""))]
     }
 
@@ -430,6 +467,7 @@ def build_mcp_workflow():
     workflow.add_node("analysis_node", analysis_via_mcp)
     workflow.add_node("department_node", department_diligence_node)
     workflow.add_node("governance_node", governance_via_mcp)
+    workflow.add_node("answer_check_node", answer_check_node)
     workflow.add_node("human_review_node", human_approval_node)
     workflow.add_node("report_node", final_report_node)
     
@@ -440,8 +478,10 @@ def build_mcp_workflow():
     workflow.add_conditional_edges("analysis_node", diligence_gate,
                                    {"data_room": "department_node", "no_data_room": "governance_node"})
     workflow.add_edge("department_node", "governance_node")
-    # Every cleared run: draft report, then it waits for a person to sign off. Nothing finishes on its own.
-    workflow.add_edge("governance_node", "report_node")
+    # Every cleared run: the answer checker, the draft report, then it waits for a person to sign off.
+    # Nothing finishes on its own.
+    workflow.add_edge("governance_node", "answer_check_node")
+    workflow.add_edge("answer_check_node", "report_node")
     workflow.add_edge("report_node", "human_review_node")
     workflow.add_edge("human_review_node", END)
     

@@ -20,7 +20,8 @@ def main() -> int:
         "documents": [], "analysis": "", "risks": [], "recommendation": "", "human_approved": False,
         "current_step": "starting", "mcp_tool_calls": [], "data_room": True})
     record = {k: out.get(k) for k in ("findings", "rejected_findings", "security_flags", "diligence_meter",
-                                      "review_priority", "current_step", "mcp_tool_calls", "documents_read", "change", "value", "routing")}
+                                      "review_priority", "current_step", "mcp_tool_calls", "documents_read", "change", "value", "routing",
+                                      "answer_check")}
     with open("diligence_run.json", "w", encoding="utf-8") as f:
         json.dump(record, f, indent=2, ensure_ascii=False)
     previous = None

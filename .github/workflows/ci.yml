@@ -55,6 +55,13 @@ jobs:
         export PYTHONPATH=$PWD
         python3 -m attack_lab.run --strict
 
+    - name: Run the mutation check (fails if an attack still holds with its control switched off)
+      env:
+        CHROMA_PERSIST_DIR: ./data/test-vectors
+      run: |
+        export PYTHONPATH=$PWD
+        python3 -m attack_lab.mutation_check
+
     - name: Run RAG pipeline tests
       env:
         CHROMA_PERSIST_DIR: ./data/vectors
