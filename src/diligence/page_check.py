@@ -278,6 +278,9 @@ def _matches(words: list, ocr: list) -> list:
         # a figure is confirmed only by an OCR word drawn over it, never by a neighbour that happens to read the same
         single = [j for j in js if _same(words[i]["text"], ocr[j][0])
                   and (not figure or _overlap(words[i]["box"], ocr[j][2]) >= 0.5)]
+        if figure and single:  # and only by the OCR word drawn most squarely over it, in a tightly set row or cell
+            best = max(_overlap(words[i]["box"], ocr[j][2]) for j in single)
+            single = [j for j in single if _overlap(words[i]["box"], ocr[j][2]) >= best - 0.05]
         if not single and key:  # one machine word read by OCR as two or more pieces
             pieces = sorted((j for j in js if not figure or _overlap(words[i]["box"], ocr[j][2]) >= 0.5),
                             key=lambda j: ocr[j][2][0])
@@ -286,6 +289,12 @@ def _matches(words: list, ocr: list) -> list:
                 split.add(i)
         for j in single:
             claims.setdefault(j, []).append((_overlap(words[i]["box"], ocr[j][2]), i))
+    claimed, grouped = {i for fits in claims.values() for _, i in fits}, set()
+    for j, o in enumerate(ocr):  # digits set apart (spaced out, or letter-spaced) that OCR reads as one number
+        group = [i for i, key in enumerate(keys) if i not in claimed and any(ch.isdigit() for ch in key)
+                 and _overlap(words[i]["box"], o[2]) >= 0.3]  # a lone digit's box reaches past its ink
+        if len(group) > 1 and "".join(n for i in group for n in _numbers(words[i]["text"])) == "".join(_numbers(o[0])):
+            grouped.update(group)  # shown together, as one number
     for j, fits in list(claims.items()):  # several figures read from one OCR word: together, in reading order, they
         # must be a run of its numbers, so two figures swapped across a break the page does not show are not confirmed
         figures = sorted(i for f, i in fits if f >= 0.5 and i not in split  # words drawn inside it, not beside it
@@ -294,7 +303,7 @@ def _matches(words: list, ocr: list) -> list:
             joined, shown = [n for i in figures for n in _numbers(words[i]["text"])], _numbers(ocr[j][0])
             if not any(shown[k:k + len(joined)] == joined for k in range(len(shown) - len(joined) + 1)):
                 claims[j] = [(f, i) for f, i in fits if i not in figures]
-    kept = set()
+    kept = set(grouped)
     for j, fits in claims.items():
         if not fits:
             continue

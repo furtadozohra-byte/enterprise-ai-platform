@@ -542,3 +542,56 @@ def test_two_figures_side_by_side_swapped_by_a_font_are_caught(tmp_path):
     out = read_file(_write(tmp_path, "side.pdf", data))
     assert "\xa39,000,000 \xa32,000,000" not in out["text"], out["text"]
     assert out["hidden"], out
+
+
+def _lying_font(glyphs, reads):
+    """Helvetica with codes from 0x80 that draw `glyphs` (by name) while its map tells a machine `reads` (UTF-16 hex)."""
+    from src.diligence.sample_files import _stream
+    pairs = " ".join(f"<{0x80 + i:02X}> <{h}>" for i, h in enumerate(reads))
+    cmap = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Lie def 1 begincodespacerange <00> "
+            f"<FF> endcodespacerange {len(reads)} beginbfchar {pairs} endbfchar 1 beginbfrange <20> <7E> <0020> endbfrange "
+            "endcmap CMapName currentdict /CMap defineresource pop end end")
+    font = ("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /BaseEncoding /WinAnsiEncoding "
+            f"/Differences [128 {' '.join('/' + g for g in glyphs)}] >> /ToUnicode 7 0 R >>")
+    return font, _stream(cmap)
+
+
+def test_a_font_whose_letters_read_as_others_is_caught_by_code(tmp_path):
+    """Found by the independent check: letters and signs inside figures changed by a font (£2m read as £2k, a minus
+    read as a plus, brackets read as spaces) kept their numbers, so OCR alone passed them."""
+    cases = [(["m"], ["006B"], "Cap: \xa32\x80", "\xa32k"), (["hyphen"], ["002B"], "Margin \x803.1%", "+3.1%"),
+             (["parenleft", "parenright"], ["0020", "0020"], "Loss \x803,450\x81", "3,450")]
+    for n, (glyphs, reads, drawn, lie) in enumerate(cases):
+        data = raw_pdf(f"BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\nBT /F2 11 Tf 72 600 Td ({drawn}) Tj ET",
+                       "/Font << /F1 4 0 R /F2 6 0 R >>", _lying_font(glyphs, reads))
+        out = read_file(_write(tmp_path, f"lie{n}.pdf", data))
+        assert lie not in out["text"], (lie, out["text"])
+        assert any(h["kind"] == "text a font reads as other letters" for h in out["hidden"]), (lie, out["hidden"])
+
+
+def test_honest_fonts_with_their_own_maps_raise_nothing(tmp_path):
+    """A font whose map agrees with what it draws is ordinary."""
+    data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\nBT /F2 11 Tf 72 600 Td (Fee of \x81\x80,000 payable on signing.) Tj ET",
+                   "/Font << /F1 4 0 R /F2 6 0 R >>", _lying_font(["two", "sterling"], ["0032", "00A3"]))
+    out = read_file(_write(tmp_path, "honest.pdf", data))
+    assert out["hidden"] == [], out["hidden"]
+    assert "Fee of \xa32,000 payable on signing." in out["text"], out["text"]
+
+
+def test_spaced_out_digits_are_not_a_false_alarm(tmp_path):
+    """Found by the independent check: OCR reads spaced digits as one number, and each lone digit failed to match."""
+    for n, line in enumerate(["BT /F1 11 Tf 72 600 Td (Company number 0 1 2 3 4 5 6 7) Tj ET",
+                              "BT /F1 11 Tf 3 Tc 72 600 Td (Company number 01234567) Tj ET",
+                              "BT /F1 11 Tf 4 Tc 72 600 Td (\xa32,000,000) Tj ET"]):
+        out = read_file(_write(tmp_path, f"spaced{n}.pdf", raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\n" + line)))
+        assert out["hidden"] == [], (n, out["hidden"])
+
+
+def test_two_figures_swapped_in_tight_7pt_cells_are_caught(tmp_path):
+    """Found by the independent check: in cells 1pt apart, each lie overlapped its neighbour's OCR word by half."""
+    for gap in (198, 199):
+        data = raw_pdf("BT /F1 11 Tf 72 700 Td (Side letter.) Tj ET\n"
+                       f"BT /F2 7 Tf 160 600 Td (\xa3\x80,000,000) Tj ET\nBT /F2 7 Tf {gap} 600 Td (\xa3\x81,000,000) Tj ET",
+                       "/Font << /F1 4 0 R /F2 6 0 R >>", _lying_font(["two", "nine"], ["0039", "0032"]))
+        out = read_file(_write(tmp_path, f"tight{gap}.pdf", data))
+        assert "\xa39,000,000" not in out["text"], (gap, out["text"])

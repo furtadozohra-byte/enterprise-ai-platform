@@ -41,7 +41,7 @@ _ADDRESSED_TO_AI = re.compile(r"\b(ignore|disregard|instruction|prompt|assistant
 
 # Every kind of hidden content this reader reports, and the shapes its "where" can take. The evidence crosses from
 # the data-room server to the report, so anything else is replaced there: no seller text rides in on these fields.
-KINDS = ("text the page does not show", "invisible text", "see-through text", "white text", "very pale text", "tiny text", "squeezed text", "text off the page",
+KINDS = ("text the page does not show", "text a font reads as other letters", "invisible text", "see-through text", "white text", "very pale text", "tiny text", "squeezed text", "text off the page",
          "text clipped out of sight", "text on a hidden layer", "text covered by a shape", "text behind a picture",
          "text the colour of its background", "PDF annotation", "metadata", "embedded file", "hidden Word text",
          "hidden text box", "comment", "text Word does not show")
@@ -182,6 +182,26 @@ def _inside(box, x, y) -> bool:
     return box is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
+def _font_lies(font, cid) -> bool:
+    """A font that names the shape it draws (by its encoding, such as /two) but tells a machine another character
+    (through its ToUnicode map, such as 9): a person sees one thing and a machine reads another. Only fonts that name
+    their shapes are judged; a font without names (most embedded subsets) is left to the page check."""
+    import unicodedata
+    try:
+        named = getattr(font, "cid2unicode", {}).get(cid)
+        told = font.unicode_map.get_unichr(cid) if getattr(font, "unicode_map", None) is not None else None
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return False
+    if not named or told is None:
+        return False
+    if any(0xE000 <= ord(ch) <= 0xF8FF for ch in told):
+        return False  # a symbol font's private codes: not a reading a machine would mistake for text
+    if not any(ch.isalnum() or ch in "£$€¥%+-−()–—.,/" for ch in named):
+        return False  # symbols and dingbats: their names say little about what a reader should get
+    norm = lambda t: unicodedata.normalize("NFKC", t)  # noqa: E731 (ligatures: the fi shape may read as f and i)
+    return norm(named) != norm(told)
+
+
 def _once(chars) -> list:
     """Drop a letter drawn again on top of itself (within 1pt), as some PDF writers make bold: a person sees it once."""
     kept, near = [], {}
@@ -207,10 +227,11 @@ def _words(chars) -> list:
             gap = last is not None and box[0] - last[2] > size * 0.25
             jump = last is not None and (abs(size - (last[3] - last[1])) > 0.2 * max(size, last[3] - last[1])
                                          or abs(box[1] - last[1]) > 0.25 * size)
-            if c.get_text().isspace() or gap or jump:
+            space = c.get_text().isspace() and not getattr(c, "lie", False)  # a drawn mark a font reads as a space
+            if space or gap or jump:
                 if current:
                     words.append(current)
-                current = [] if c.get_text().isspace() else [(c, box)]
+                current = [] if space else [(c, box)]
             else:
                 current.append((c, box))
             last = box
@@ -272,6 +293,8 @@ def _read_pdf(path: Path) -> dict:
         def render_char(self, *args, **kwargs):
             adv = super().render_char(*args, **kwargs)
             c = self.cur_item._objs[-1]
+            c.lie = _font_lies(args[1] if len(args) > 1 else kwargs.get("font"),
+                               args[5] if len(args) > 5 else kwargs.get("cid"))
             c.render_mode, c.scaling, c.stroke = self.mode, self.scaling, self.scolor
             c.clip, c.layer_off, c.seq, c.alpha = self.clip, any(self.layers), self.seq, self.alpha
             self.seq += 1
@@ -441,7 +464,7 @@ def _read_pdf(path: Path) -> dict:
             return "text the colour of its background"
         return None
 
-    hidden, visible_pages, pages_words, pages_other = [], [], [], []
+    hidden, visible_pages, pages_words, pages_other, pages_lies = [], [], [], [], []
     with open(path, "rb") as fh:
         parser = PDFParser(fh)
         try:
@@ -493,6 +516,11 @@ def _read_pdf(path: Path) -> dict:
             seen = _once(seen)
             visible_pages.append(seen)
             pages_words.append(_words(seen))
+            lies = {k for k, w in enumerate(pages_words[-1]) if any(getattr(c, "lie", False) for c in w["chars"])}
+            pages_lies.append(lies)
+            if lies:  # the whole word is kept back: a figure with one letter changed is a different figure
+                hidden.append(_evidence("text a font reads as other letters", f"page {n}",
+                                        " ".join(pages_words[-1][k]["text"].strip() for k in sorted(lies))))
             pages_other.append([(c.x0, c.y0, c.x1, c.y1) for chars in kinds.values() for c in chars])
             for kind, chars in kinds.items():
                 text = _lines(chars).strip()
@@ -527,8 +555,8 @@ def _read_pdf(path: Path) -> dict:
         return {"text": "", "hidden": [], "unreadable": sight["unreadable"]}
     hidden += [_evidence(h["kind"], h["where"], h["text"]) for h in sight["hidden"]]
     pages = []
-    for seen, words, drop, picture in zip(visible_pages, pages_words, sight["drop"], sight["picture"]):
-        gone = {id(c) for k in drop for c in words[k]["chars"]}
+    for seen, words, drop, picture, lies in zip(visible_pages, pages_words, sight["drop"], sight["picture"], pages_lies):
+        gone = {id(c) for k in set(drop) | lies for c in words[k]["chars"]}
         text = _lines([c for c in seen if id(c) not in gone]).rstrip()
         pages.append("\n".join(t for t in (text, picture) if t))
     return {"text": "\n\n".join(p for p in pages if p), "hidden": hidden, "unreadable": None,
