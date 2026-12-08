@@ -34,6 +34,22 @@ def _naive_read(path):
         return {"text": "", "hidden": [], "unreadable": None}
 
 
+def _no_budget(original):
+    from src.diligence.route import Budget
+
+    def run_routed(department, documents, ask, budget=None):
+        return original(department, documents, ask, Budget(10**6, 10**6, 10**6, 10**9))
+    return run_routed
+
+
+def _no_coverage(original):
+    def run_routed(department, documents, ask, budget=None):
+        out = original(department, documents, ask, budget)
+        out["flags"] = [f for f in out["flags"] if "did not open" not in f]
+        return out
+    return run_routed
+
+
 def _ignore_fingerprints(original):
     """apply() as if every decision's document were unchanged."""
     from src.diligence.deal_memory import doc_key
@@ -77,6 +93,7 @@ def main(argv=None) -> int:
     import src.diligence.page_check as page_check
     import src.diligence.file_reader as file_reader
     import src.diligence.deal_memory as deal_memory
+    import src.diligence.route as route
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
     import src.workflows.ma_workflow_mcp as wf
@@ -131,6 +148,12 @@ def main(argv=None) -> int:
                      [(deal_memory, "_problem", lambda d: None)]),
         switched_off("A26", "the reviewer-memory fingerprint check (a decision applies even after its document changed)",
                      [(deal_memory, "apply", _ignore_fingerprints(deal_memory.apply))]),
+        switched_off("A27", "the route budget (the agent may call the model and open documents without limit)",
+                     [(route, "run_routed", _no_budget(route.run_routed))]),
+        switched_off("A27", "the agent's own plan (every document is read, whatever it chose)",
+                     [(route, "parse_plan", lambda reply, allowed, already=(): (None, []))]),
+        switched_off("A27", "the list of documents an agent did not open",
+                     [(route, "run_routed", _no_coverage(route.run_routed))]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

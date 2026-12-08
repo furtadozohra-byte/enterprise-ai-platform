@@ -15,6 +15,7 @@ from src.rag.pipeline import retrieve
 from src.guardrails.guardrails import (APPROVAL_NOTICE, apply_jurisdiction_guardrails, check_input_safety,
                                       check_output_safety, clean_text, scan_documents)
 from src.observability.langfuse_tracer import langfuse, trace_agent
+from src.diligence.route import route_mode, run_routed
 from src.diligence.agents import (_scan_one, agent_text_flags, apply_responses, behaviour_check, finding_ids,
                                   run_department, run_review, switched_off)
 from src.diligence import shield as data_room_shield
@@ -40,6 +41,7 @@ class WorkflowState(TypedDict):
     data_room: NotRequired[bool]  # True: the department agents review the data room (DATA_ROOM_DIR)
     findings: NotRequired[List[dict]]  # sourced findings only: each names a document and quotes it
     documents_read: NotRequired[dict]  # department -> the documents its agent read, for the handover note
+    routes: NotRequired[dict]  # department -> how its agent chose its documents (ROUTE_MODE=agent), its budget and stops
     change: NotRequired[dict]  # the change agent's sourced readiness ratings and milestone dates
     value: NotRequired[dict]  # the value agent's sourced value targets and status updates
     routing: NotRequired[dict]  # need-to-know routing: the audit log and the routes held for the gatekeeper
@@ -218,7 +220,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     the change agent and the value agent. Each reads only its own area of the data room,
     never sees another agent's work, and keeps only findings that quote the document they came from."""
     print("🗂️  Department diligence agents (legal, finance, commercial, tax, compliance, HR, technology), change and value...")
-    calls, flags, findings, rejected, meter, docs_by_dept = [], [], [], [], {}, {}
+    calls, flags, findings, rejected, meter, docs_by_dept, routes = [], [], [], [], {}, {}, {}
     key = new_key()  # this run's signing key: in memory only, given to each data room server as it starts
     unavailable = []
     # The shield: every document fingerprinted, compared with the caller's baseline, and any that tries to
@@ -266,7 +268,8 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             meter[department] = {"seconds": 0, "model_calls": 0, "estimated_tokens": 0}
             continue
         documents = shielded(department)
-        result = run_department(department, documents, ask)
+        result = (run_routed(department, documents, ask) if route_mode() == "agent"  # the agent picks its documents
+                  else run_department(department, documents, ask))
         for f in result["findings"]:
             f["provenance"] = data_room_shield.stamp(f, prints, changed(), model, code)
         out_of_pattern = behaviour_check(department, result)
@@ -281,8 +284,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         rejected += result["rejected"]
         flags += result["flags"]
         meter[department] = result["meter"]
+        routes[department] = result.get("route", {"mode": "fixed"})
         langfuse.create_event(name=f"{department}_agent", metadata={
-            "agent": f"{department}_agent", "documents_read": sorted(documents), "findings": len(result["findings"]),
+            "agent": f"{department}_agent", "documents_read": sorted(result["documents"]), "findings": len(result["findings"]),
             "rejected": len(result["rejected"]), **result["meter"]})
     flags += agent_text_flags(findings)
     # Need-to-know routing: the routing agent proposes who else should see each finding and why; counsel's
@@ -337,6 +341,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         "change": change,  # readiness ratings and milestone dates, each sourced; the roadmap is built by code
         "value": value,  # value targets and status updates, each sourced; the value tracker is built by code
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
+        "routes": routes,
         # the shield: fingerprints to keep as next run's baseline, and what changed, was added, removed or withheld
         "shield": {"fingerprints": prints, "baseline_compared": bool(baseline), **compared, "quarantined": withheld,
                    "hidden": hidden_text, "read_by_ocr": read_by_ocr},
