@@ -1422,7 +1422,7 @@ def test_pictures_and_readme_after_the_diagram_check():
         assert "model calls and estimated tokens for each department-step agent" in page
     # how many attacks the mutation check re-runs, as the mutation check itself lists them (7 Dec 2026: no longer fixed)
     import re as _re
-    words = {6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve"}
+    words = {6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen"}
     rerun = len(set(_re.findall(r"^\| (A\d+) \|", open("attack_lab/MUTATION_CHECK.md", encoding="utf-8").read(), _re.M)))
     assert f"{words[rerun]} attacks re-run with their control switched off" in detailed
     assert "never another area's documents" in detailed
@@ -1445,7 +1445,7 @@ def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
     held, total = map(int, _re.search(r"In all: (\d+) of (\d+) held", card).groups())
     kinds = int(_re.search(r"of (\d+) attacks held in every wording", card).group(1))
     tests = sum(len(_re.findall(r"^def test_", open(f, encoding="utf-8").read(), _re.M)) for f in glob.glob("tests/test_*.py"))
-    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven"}
+    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight"}
     readme = open("README.md", encoding="utf-8").read()
     assert f"with {held} of {total} attack tries and checks held" in readme
     assert f"Across all {numbers[kinds]} attacks the scorecard counts {total} tries and checks, and {held} held" in readme

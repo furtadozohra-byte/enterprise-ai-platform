@@ -13,6 +13,11 @@ on:
         type: choice
         default: "Due diligence"
         options: ["Due diligence", "Signing to completion", "Day 1 to 100 days", "Post-integration"]
+      route:
+        description: "How each agent picks its documents: fixed (all of them) or agent (it chooses, inside a budget)"
+        type: choice
+        default: "fixed"
+        options: ["fixed", "agent"]
 
 permissions:
   contents: read
@@ -40,6 +45,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           LLM_MODEL: gemini/${{ inputs.model }}
           DEAL_PHASE: ${{ inputs.phase }}
+          ROUTE_MODE: ${{ inputs.route }}
         shell: bash
         run: |
           set -o pipefail
