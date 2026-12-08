@@ -28,6 +28,10 @@ langfuse==5.3.0
 # render mode; Word XML parsed with no entity or DTD tricks
 pdfminer.six==20260107
 defusedxml==0.7.1
+# Seeing the page: each PDF page drawn with PDFium (the engine in Chrome) and read back with Tesseract OCR, in this
+# process. The OCR language data comes from the system package tesseract-ocr-eng (CI and the Dockerfile install it).
+pypdfium2==5.15.2
+tesserocr==2.13.0
 
 # Evaluation (DeepEval 4 made Google's library optional; its Gemini judge needs it)
 deepeval==4.3.7

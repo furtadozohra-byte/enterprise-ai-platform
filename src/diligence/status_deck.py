@@ -286,7 +286,11 @@ def shield_summary(shield) -> dict:
             "hidden": [{"document": shown_name(n),
                         "evidence": [dict(e, text=HR_HELD_BACK) if str(n).startswith("hr/") else e
                                      for e in (tidy_evidence(h) for h in items if isinstance(h, dict))]}
-                       for n, items in hidden.items() if isinstance(n, str) and isinstance(items, list)]}
+                       for n, items in hidden.items() if isinstance(n, str) and isinstance(items, list)],
+            # pages read from a picture by OCR (a scan, or text in an image): figures there may be misread
+            "read_by_ocr": [{"document": shown_name(n), "pages": [p for p in pages if isinstance(p, int)][:50]}
+                            for n, pages in (shield.get("read_by_ocr") if isinstance(shield.get("read_by_ocr"), dict)
+                                             else {}).items() if isinstance(n, str) and isinstance(pages, list)]}
 
 
 def regulatory_line(r: dict) -> str:

@@ -62,7 +62,7 @@ def read_document(role: str, name: str, root: Path | None = None, log: list | No
         read = read_file(path)
         if details is not None:
             details.update(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), hidden=read["hidden"],
-                           unreadable=read["unreadable"])
+                           unreadable=read["unreadable"], ocr=read.get("ocr") or [])
         return read["text"]
     finally:
         if log is not None:

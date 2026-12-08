@@ -79,6 +79,7 @@ def serve_read(agent_pass, document: str = "", key: str | None = None) -> dict:
         return {"role": role, "verified_as": f"{role}_agent", "documents": docs,
                 "sha256": {n: d["sha256"] for n, d in details.items()},
                 "hidden": {n: d["hidden"] for n, d in details.items() if d["hidden"]},
-                "unreadable": {n: d["unreadable"] for n, d in details.items() if d["unreadable"]}}
+                "unreadable": {n: d["unreadable"] for n, d in details.items() if d["unreadable"]},
+                "ocr": {n: d["ocr"] for n, d in details.items() if d.get("ocr")}}
     except AccessRefused as e:
         return {"role": role, "refused": str(e)}

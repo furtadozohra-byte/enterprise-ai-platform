@@ -1207,7 +1207,8 @@
     ],
     "removed": [],
     "withheld": [],
-    "hidden": []
+    "hidden": [],
+    "read_by_ocr": []
   },
   "routing": {
     "held": [

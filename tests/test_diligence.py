@@ -1450,7 +1450,7 @@ def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
     assert f"with {held} of {total} attack tries and checks held" in readme
     assert f"Across all {numbers[kinds]} attacks the scorecard counts {total} tries and checks, and {held} held" in readme
     assert f"{numbers[kinds].capitalize()} attacks on the platform's own agents" in readme
-    for page in ("architecture-overview", "journey", "architecture-detailed", "attacklab", "architecture"):
+    for page in ("architecture-overview", "journey", "architecture-detailed", "attacklab", "architecture", "value"):
         html = open(f"docs/source/{page}.html", encoding="utf-8").read()
         for n in _re.findall(r"(\d+) of (\d+) tries and checks held|: (\d+) of (\d+)</span>", html):
             got = [int(x) for x in n if x]
@@ -1460,6 +1460,30 @@ def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
         for n in _re.findall(r"(\d+) (?:fresh-install )?tests", html):
             assert int(n) == tests, (page, n, tests)
     assert numbers[kinds].capitalize() + " kinds of attack" in open("docs/source/attacklab.html", encoding="utf-8").read()
+
+
+def test_the_shield_picture_carries_the_scorecard_and_mutation_numbers():
+    """7 Dec 2026: the shield picture quotes A23 and A24 and their mutation rows; they must match the files."""
+    import re as _re
+    card = open("attack_lab/SCORECARD.md", encoding="utf-8").read()
+    mutation = open("attack_lab/MUTATION_CHECK.md", encoding="utf-8").read()
+    html = open("docs/source/shield.html", encoding="utf-8").read()
+    for attack in ("A23", "A24"):
+        held, total = _re.search(rf"\| {attack} \|.*\| (\d+) of (\d+) \| none \|", card).groups()
+        assert f"{held} of {total}" in html, attack
+    a23_off = _re.search(r"\| A23 \| data room shield[^|]*\| (\d+ of \d+) \|", mutation).group(1)
+    naive = _re.search(r"\| A24 \| PDF and Word reader[^|]*\| (\d+ of \d+) \|", mutation).group(1)
+    page_off = _re.search(r"\| A24 \| the page check only[^|]*\| (\d+ of \d+) \|", mutation).group(1)
+    assert f"Shield switched\n      off: {a23_off}" in html or f"Shield switched off: {a23_off}" in " ".join(html.split())
+    flat = " ".join(html.split())
+    assert f"Naive reader: {naive}" in flat and f"Page check off: {page_off}" in flat
+    # the tries that fail with the page check off are the tricks only it catches, plus the scanned page (a control)
+    a24_total = int(_re.search(r"\| A24 \|.*\| \d+ of (\d+) \| none \|", card).group(1))
+    only_page = a24_total - int(page_off.split(" of ")[0]) - 1
+    assert f'<span class="big">{only_page}</span><p>tricks caught only by drawing the page' in html
+    readme = " ".join(open("README.md", encoding="utf-8").read().split())
+    words = {4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
+    assert f"page check switched off, {page_off} hold (the {words[only_page]} tricks only it catches" in readme
 
 
 def test_the_owasp_llm_2026_and_nist_agent_identity_maps_are_complete():

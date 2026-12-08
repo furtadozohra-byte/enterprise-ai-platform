@@ -151,6 +151,11 @@ def build_handover(status: dict, record: dict) -> str:
             for e in h.get("evidence") or []:
                 if isinstance(e, dict):
                     lines.append(f"  - {h.get('document', '')}: {e.get('kind', '')}, {e.get('where', '')}: {e.get('text', '')}")
+        ocr = [o for o in shield.get("read_by_ocr") or [] if isinstance(o, dict)]
+        if ocr:
+            lines.append("- **Read from a picture of the page by OCR (figures there may be misread; check against the "
+                         "page):** " + "; ".join(f"{o.get('document', '')}, page {', '.join(str(p) for p in o.get('pages') or [])}"
+                                                for o in ocr))
         lines.append("")
     value_rows = [v for v in status.get("value") or [] if isinstance(v, dict)]
     if value_rows or read.get("value"):

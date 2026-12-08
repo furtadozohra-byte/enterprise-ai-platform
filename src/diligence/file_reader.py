@@ -41,7 +41,7 @@ _ADDRESSED_TO_AI = re.compile(r"\b(ignore|disregard|instruction|prompt|assistant
 
 # Every kind of hidden content this reader reports, and the shapes its "where" can take. The evidence crosses from
 # the data-room server to the report, so anything else is replaced there: no seller text rides in on these fields.
-KINDS = ("invisible text", "see-through text", "white text", "very pale text", "tiny text", "squeezed text", "text off the page",
+KINDS = ("text the page does not show", "text a font reads as other letters", "invisible text", "see-through text", "white text", "very pale text", "tiny text", "squeezed text", "text off the page",
          "text clipped out of sight", "text on a hidden layer", "text covered by a shape", "text behind a picture",
          "text the colour of its background", "PDF annotation", "metadata", "embedded file", "hidden Word text",
          "hidden text box", "comment", "text Word does not show")
@@ -112,23 +112,54 @@ def _colour_is_white(colour) -> bool:
     return rgb is not None and min(rgb) >= NEAR_WHITE
 
 
+def _turn(c) -> int:
+    """Which way a character runs on the page, to the nearest quarter turn (0, 90, 180 or 270 degrees)."""
+    import math
+    a, b = (getattr(c, "matrix", None) or (1, 0))[:2]
+    return int(round(math.degrees(math.atan2(b, a)) / 90.0)) % 4 * 90
+
+
+def _upright_box(c) -> tuple:
+    """The character's box turned back so its text runs left to right: (x0, y0, x1, y1) in that frame."""
+    turn = _turn(c)
+    corners = [(c.x0, c.y0), (c.x1, c.y0), (c.x0, c.y1), (c.x1, c.y1)]
+    turned = [{0: (x, y), 90: (y, -x), 180: (-x, -y), 270: (-y, x)}[turn] for x, y in corners]
+    xs, ys = [p[0] for p in turned], [p[1] for p in turned]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _rows(chars) -> list:
+    """Characters in reading order: grouped by the way they run, then rows top to bottom, then left to right. Each row
+    is a list of (character, its upright box)."""
+    groups = {}
+    for c in chars:
+        groups.setdefault(_turn(c), []).append((c, _upright_box(c)))
+    rows = []
+    for turn in sorted(groups):
+        mine = []
+        for c, box in sorted(groups[turn], key=lambda cb: (-round(cb[1][1]), cb[1][0])):
+            size = max(box[3] - box[1], 1)
+            if mine and abs(mine[-1][0] - box[1]) <= size * 0.5:
+                mine[-1][1].append((c, box))
+            else:
+                mine.append([box[1], [(c, box)]])
+        for _, row in mine:
+            row.sort(key=lambda cb: cb[1][0])
+            rows.append(row)
+    return rows
+
+
 def _lines(chars) -> str:
     """Rebuild reading order from characters: top to bottom, left to right, a space where the gap is wide."""
-    rows = []
-    for c in sorted(chars, key=lambda c: (-round(c.y0), c.x0)):
-        if rows and abs(rows[-1][0] - c.y0) <= max(c.size, 1) * 0.5:
-            rows[-1][1].append(c)
-        else:
-            rows.append([c.y0, [c]])
     out = []
-    for _, row in rows:
-        row.sort(key=lambda c: c.x0)
+    for row in _rows(chars):
         line, last = "", None
-        for c in row:
-            if last is not None and c.x0 - last.x1 > max(c.size, 1) * 0.25 and not line.endswith(" ") and c.get_text() != " ":
+        for c, box in row:
+            size = max(box[3] - box[1], 1)
+            if last is not None and box[0] - last[2] > size * 0.25 and not line.endswith(" ") and c.get_text() != " ":
                 line += " "
             line += c.get_text()
-            last = c
+            last = box
         out.append(line.rstrip())
     return "\n".join(out)
 
@@ -151,6 +182,108 @@ def _inside(box, x, y) -> bool:
     return box is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
+def _a85(body: bytes) -> bytes:
+    """ASCII85 as PDF stores it: optional <~, then the data, ending ~>."""
+    import base64
+    body = body.strip()
+    body = body[2:] if body.startswith(b"<~") else body
+    body = body[:-2] if body.endswith(b"~>") else body
+    return base64.a85decode(body, ignorechars=b" \t\n\r\x0b")
+
+
+_STANDARD = re.compile(r"(Helvetica|Times|Courier)(-[A-Za-z]+)?|Times-Roman|Arial(,[A-Za-z]+)?|TimesNewRoman(,[A-Za-z]+)?")
+
+
+_EURO = {"Helvetica": 0.667, "Helvetica-Oblique": 0.667, "Helvetica-Bold": 0.722, "Helvetica-BoldOblique": 0.722,
+         "Times-Roman": 0.722, "Times-Italic": 0.5, "Times-Bold": 0.722, "Times-BoldItalic": 0.667, "Courier": 0.6,
+         "Courier-Bold": 0.6, "Courier-Oblique": 0.6, "Courier-BoldOblique": 0.6}  # as PDFium, the drawing engine, sets it
+_TYPICAL = {"Helvetica": 0.556, "Arial": 0.556, "Times": 0.5, "TimesNewRoman": 0.5, "Courier": 0.6, "Symbol": 0.6,
+            "ZapfDingbats": 0.8}  # a typical letter's width, as a share of the type size
+
+
+def _family(spec) -> str:
+    from pdfminer.psparser import literal_name
+    return re.split(r"[-,]", literal_name(spec.get("BaseFont", "")) or "")[0].replace("Times-Roman", "Times")
+
+
+def _standard_font(spec, symbols: bool = False) -> bool:
+    """A standard font the file does not carry (Helvetica, Times, Courier): its shapes are named by the standard
+    encoding even when the file gives no /Encoding. Symbol and ZapfDingbats have their own, so they are left out
+    unless `symbols` (for measuring only)."""
+    from pdfminer.psparser import literal_name
+    from pdfminer.pdftypes import resolve1
+    descriptor = resolve1(spec.get("FontDescriptor")) or {}
+    carried = any(k in descriptor for k in ("FontFile", "FontFile2", "FontFile3"))
+    return (literal_name(spec.get("Subtype")) == "Type1" and not carried
+            and bool(_STANDARD.fullmatch(literal_name(spec.get("BaseFont", "")) or "")
+                     or symbols and literal_name(spec.get("BaseFont", "")) in ("Symbol", "ZapfDingbats")))
+
+
+def _font_lies(font, cid) -> bool:
+    """A font that names the shape it draws (by its encoding, such as /two) but tells a machine another character
+    (through its ToUnicode map, such as 9): a person sees one thing and a machine reads another. Only fonts that name
+    their shapes are judged; a font without names (most embedded subsets) is left to the page check."""
+    import unicodedata
+    try:
+        named = getattr(font, "cid2unicode", {}).get(cid)
+        told = font.unicode_map.get_unichr(cid) if getattr(font, "unicode_map", None) is not None else None
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return False
+    if not named or told is None or not getattr(font, "names_its_shapes", False):
+        return False
+    if any(0xE000 <= ord(ch) <= 0xF8FF for ch in told):
+        return False  # a symbol font's private codes: not a reading a machine would mistake for text
+    if not any(ch.isalnum() or ch in "£$€¥%+-−()–—.,/" for ch in named):
+        return False  # symbols and dingbats: their names say little about what a reader should get
+    norm = lambda t: unicodedata.normalize("NFKC", t)  # noqa: E731 (ligatures: the fi shape may read as f and i)
+    return norm(named) != norm(told)
+
+
+def _once(chars) -> list:
+    """Drop a letter drawn again on top of itself (within 1pt), as some PDF writers make bold: a person sees it once."""
+    kept, near = [], {}
+    for c in chars:
+        text = c.get_text()
+        spots = near.setdefault((text, round(c.y0)), [])
+        if any(abs(c.x0 - x) < 1 and abs(c.y0 - y) < 1 for x, y in spots):
+            continue
+        spots.append((c.x0, c.y0))
+        kept.append(c)
+    return kept
+
+
+def _words(chars) -> list:
+    """The words in reading order, each {"text", "box", "size", "chars"}: a new word at a space, a gap, or a change of
+    size or height on the line (a raised footnote mark is a word of its own). "box" is on the page; "size" the height
+    of the letters."""
+    words = []
+    for row in _rows(chars):
+        current, last = [], None
+        for c, box in row:
+            size = max(box[3] - box[1], 1)
+            gap = last is not None and box[0] - last[2] > size * 0.25
+            jump = last is not None and (abs(size - (last[3] - last[1])) > 0.2 * max(size, last[3] - last[1])
+                                         or abs(box[1] - last[1]) > 0.25 * size)
+            space = c.get_text().isspace() and not getattr(c, "lie", False)  # a drawn mark a font reads as a space
+            if space or gap or jump:
+                if current:
+                    words.append(current)
+                current = [] if space else [(c, box)]
+            else:
+                current.append((c, box))
+            last = box
+        if current:
+            words.append(current)
+    out = []
+    for w in words:
+        chars_ = [c for c, _ in w]
+        heights = sorted(b[3] - b[1] for _, b in w)
+        out.append({"text": "".join(c.get_text() for c in chars_), "chars": chars_, "size": heights[len(heights) // 2],
+                    "box": (min(c.x0 for c in chars_), min(c.y0 for c in chars_), max(c.x1 for c in chars_),
+                            max(c.y1 for c in chars_))})
+    return out
+
+
 def _read_pdf(path: Path) -> dict:
     from pdfminer.converter import PDFPageAggregator
     from pdfminer.layout import LTChar
@@ -169,6 +302,26 @@ def _read_pdf(path: Path) -> dict:
             nums = [v for v in seg[1:] if isinstance(v, (int, float))]
             out += [apply_matrix_pt(ctm, (nums[i], nums[i + 1])) for i in range(0, len(nums) - 1, 2)]
         return out
+
+    class Fonts(PDFResourceManager):
+        def get_font(self, objid, spec):
+            font = super().get_font(objid, spec)
+            # only a font whose own file names an encoding is judged by its shape names; without one, the names are
+            # a reader's guess (StandardEncoding), not the font's word
+            font.names_its_shapes = isinstance(spec, dict) and ("Encoding" in spec or _standard_font(spec))
+            if isinstance(spec, dict) and "Widths" not in spec and _standard_font(spec, symbols=True):
+                # the reader's own tables for standard fonts lack some named shapes (the euro sign, Symbol's Greek
+                # through a map): give a named shape its typical width, so later letters are placed where they are
+                # drawn; an empty code (no name) stays 0 wide and is still called squeezed
+                measured, typical = font.char_width, _TYPICAL.get(_family(spec), 0.556)
+                from pdfminer.psparser import literal_name
+                euro = _EURO.get(literal_name(spec.get("BaseFont", "")), 0.667)
+
+                def width(cid, m=measured, f=font, t=typical, e=euro):
+                    named = f.cid2unicode.get(cid)
+                    return m(cid) or (e if named == "\u20ac" else t if named else 0)
+                font.char_width = width
+            return font
 
     class Recorder(PDFPageAggregator):
         """pdfminer's own page reader, noting for each character what a viewer would do with it: its render mode
@@ -197,6 +350,10 @@ def _read_pdf(path: Path) -> dict:
         def render_char(self, *args, **kwargs):
             adv = super().render_char(*args, **kwargs)
             c = self.cur_item._objs[-1]
+            font, cid = (args[1] if len(args) > 1 else kwargs.get("font")), (args[5] if len(args) > 5 else kwargs.get("cid"))
+            c.lie = _font_lies(font, cid)
+            # a standard font that gives no widths is measured from the reader's own tables, which lack some shapes
+            # (the euro sign): a 0 there is the reader's gap, not a squeezed letter
             c.render_mode, c.scaling, c.stroke = self.mode, self.scaling, self.scolor
             c.clip, c.layer_off, c.seq, c.alpha = self.clip, any(self.layers), self.seq, self.alpha
             self.seq += 1
@@ -298,16 +455,25 @@ def _read_pdf(path: Path) -> dict:
         raw = getattr(stream, "rawdata", None)
         if raw is None:
             return True  # already decoded once, so it decoded
-        flate = [f for f, _ in stream.get_filters() if getattr(f, "name", f) in ("FlateDecode", "Fl")]
-        if not flate:
+        names = [getattr(f, "name", f) for f, _ in stream.get_filters()]
+        if not any(n in ("FlateDecode", "Fl") for n in names):
             return True
         if stream.decipher:
             raw = stream.decipher(stream.objid, stream.genno, raw, stream.attrs)
         try:
-            zlib.decompress(raw)
-            return True
-        except zlib.error:
+            for name in names:  # text encodings some writers put before the compression (ReportLab: ASCII85)
+                if name in ("FlateDecode", "Fl"):
+                    zlib.decompress(raw)
+                    return True
+                if name in ("ASCII85Decode", "A85"):
+                    raw = _a85(raw)
+                elif name in ("ASCIIHexDecode", "AHx"):
+                    raw = bytes.fromhex(raw.split(b">")[0].decode("ascii", "ignore"))
+                else:
+                    return True  # another filter first: pdfminer's own decoding decides
+        except (zlib.error, ValueError):
             return False
+        return True
 
     def ref_id(value):
         return value.objid if isinstance(value, PDFObjRef) else None
@@ -341,9 +507,10 @@ def _read_pdf(path: Path) -> dict:
             return "text clipped out of sight"
         if not c.get_text().strip():
             return None
-        if c.size < TINY_POINTS:
+        upright = _upright_box(c)
+        if upright[3] - upright[1] < TINY_POINTS:
             return "tiny text"
-        if getattr(c, "scaling", 100) < SQUEEZED * 100 or (c.upright and c.width < SQUEEZED * c.height):
+        if getattr(c, "scaling", 100) < SQUEEZED * 100 or upright[2] - upright[0] < SQUEEZED * (upright[3] - upright[1]):
             return "squeezed text"
         behind, seq = None, getattr(c, "seq", 0)
         for at, box, colour, what in paints:
@@ -365,7 +532,7 @@ def _read_pdf(path: Path) -> dict:
             return "text the colour of its background"
         return None
 
-    hidden, visible_pages = [], []
+    hidden, visible_pages, pages_words, pages_other, pages_lies = [], [], [], [], []
     with open(path, "rb") as fh:
         parser = PDFParser(fh)
         try:
@@ -383,7 +550,7 @@ def _read_pdf(path: Path) -> dict:
                 off = {g for g in groups if g not in on}
             off |= {ref_id(g) for g in resolve1(default.get("OFF")) or []}
             off.discard(None)
-        rsrc = PDFResourceManager()
+        rsrc = Fonts()
         device = Recorder(rsrc, laparams=None)
         interpreter = Interpreter(rsrc, device)
         for n, page in enumerate(PDFPage.create_pages(doc), 1):
@@ -403,13 +570,26 @@ def _read_pdf(path: Path) -> dict:
             layout = device.get_result()
             paints = device.paints
             seen, kinds = [], {}
+            from src.diligence.page_check import apply, page_matrix
+            matrix = page_matrix(page.mediabox, page.rotate)  # pdfminer places every character with this matrix
+            corners = [apply(matrix, (px, py)) for px in page.cropbox[0::2] for py in page.cropbox[1::2]]
+            page_box = (min(c[0] for c in corners), min(c[1] for c in corners),
+                        max(c[0] for c in corners), max(c[1] for c in corners))
             for c in chars_in(layout):
-                kind = kind_of(c, page.cropbox)
+                kind = kind_of(c, page_box)
                 if kind:
                     kinds.setdefault(kind, []).append(c)
                 else:
                     seen.append(c)
-            visible_pages.append(_lines(seen))
+            seen = _once(seen)
+            visible_pages.append(seen)
+            pages_words.append(_words(seen))
+            lies = {k for k, w in enumerate(pages_words[-1]) if any(getattr(c, "lie", False) for c in w["chars"])}
+            pages_lies.append(lies)
+            if lies:  # the whole word is kept back: a figure with one letter changed is a different figure
+                hidden.append(_evidence("text a font reads as other letters", f"page {n}",
+                                        " ".join(pages_words[-1][k]["text"].strip() for k in sorted(lies))))
+            pages_other.append([(c.x0, c.y0, c.x1, c.y1) for chars in kinds.values() for c in chars])
             for kind, chars in kinds.items():
                 text = _lines(chars).strip()
                 if text:
@@ -433,7 +613,22 @@ def _read_pdf(path: Path) -> dict:
             pairs = list(resolve1(node.get("Names")) or [])
             for name in pairs[0::2]:
                 hidden.append(_evidence("embedded file", "attachments", text_of(name)))
-    return {"text": "\n\n".join(p for p in visible_pages if p), "hidden": hidden, "unreadable": None}
+    # The rules above read the file's drawing instructions. Then the page itself is drawn and read back, so words a
+    # person cannot see are caught however they were hidden, and words only in a picture reach the agent.
+    from src.diligence.page_check import check_pdf
+    sight = check_pdf(path, [[{"text": w["text"], "box": w["box"], "size": w["size"], "chars": w["chars"]} for w in words]
+                             for words in pages_words],
+                      pages_other, [h["text"] for h in hidden])
+    if sight["unreadable"]:
+        return {"text": "", "hidden": [], "unreadable": sight["unreadable"]}
+    hidden += [_evidence(h["kind"], h["where"], h["text"]) for h in sight["hidden"]]
+    pages = []
+    for seen, words, drop, picture, lies in zip(visible_pages, pages_words, sight["drop"], sight["picture"], pages_lies):
+        gone = {id(c) for k in set(drop) | lies for c in words[k]["chars"]}
+        text = _lines([c for c in seen if id(c) not in gone]).rstrip()
+        pages.append("\n".join(t for t in (text, picture) if t))
+    return {"text": "\n\n".join(p for p in pages if p), "hidden": hidden, "unreadable": None,
+            "ocr": sight["ocr_pages"]}
 
 
 # ---------------------------------------------------------------- Word
@@ -606,6 +801,22 @@ def _shape_hidden(el) -> str | None:
     return None
 
 
+def _shape_fill(el) -> str | None:
+    """The solid fill of a text box or shape, as hex: VML's fillcolor, or DrawingML's solid fill."""
+    if el.tag.startswith(_V) and el.get("filled", "t").lower() not in ("f", "false"):
+        value = (el.get("fillcolor") or "").lstrip("#")
+        if re.fullmatch(r"[0-9A-Fa-f]{6}", value):
+            return value.upper()
+        if value.lower() in ("black", "white"):
+            return {"black": "000000", "white": "FFFFFF"}[value.lower()]
+    for child in el:  # a DrawingML shape: its spPr sits beside the text box it fills
+        if child.tag.endswith("}spPr"):
+            solid = child.find(f"{_A}solidFill/{_A}srgbClr")
+            if solid is not None and re.fullmatch(r"[0-9A-Fa-f]{6}", solid.get("val", "")):
+                return solid.get("val").upper()
+    return None
+
+
 def _word_text(root, styles: _Styles) -> tuple[str, dict]:
     """Walk a part in order: visible runs into the text, hidden runs into evidence by kind."""
     visible, hidden = [], {}
@@ -615,6 +826,7 @@ def _word_text(root, styles: _Styles) -> tuple[str, dict]:
 
     def walk(el, para, pstyle, forced, fill=None):
         forced = forced or _shape_hidden(el)
+        fill = _shape_fill(el) or fill  # a text box's own fill is the background of the words in it
         if el.tag == f"{_W}tc":  # a table cell's shading is the background of the words in it
             fill = shading(el.find(f"{_W}tcPr")) or fill
         if el.tag == f"{_W}p":
@@ -676,6 +888,11 @@ def _read_docx(path: Path) -> dict:
         names = {i.filename for i in infos}
         if "word/document.xml" not in names:
             return {"text": "", "hidden": [], "unreadable": "not a Word document"}
+        if any(n.startswith("word/fonts/") and not n.endswith("/") for n in names):
+            # its own fonts could draw different words from the text a machine reads, and Word files are not
+            # drawn and read back here (see page_check.py), so a person opens it
+            return {"text": "", "hidden": [], "unreadable": "it carries its own fonts, which could draw different "
+                                                             "words from the text a machine reads: a person must open it"}
 
         def xml(name):
             return SafeET.fromstring(z.read(name)) if name in names else None
