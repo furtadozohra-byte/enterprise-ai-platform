@@ -131,7 +131,9 @@ def sniff(data: bytes, suffix: str = "") -> str:
     if re.match(r"\s*<(!doctype\s+html|html\b)", text[:2000], re.I):
         return "web page"
     first = text[:4000].split("\n\n", 1)[0]
-    if suffix in (".eml", "") and len(set(m.lower() for m in _EMAIL_HEAD.findall(first))) >= 2:
+    heads = set(m.lower() for m in _EMAIL_HEAD.findall(first))
+    if len(heads) >= 2 and (suffix in (".eml", "") or (  # under any other name, only a real MIME message counts,
+            "mime-version" in heads and re.search(r"(?im)^content-type:", first))):  # so a memo stays text
         return "email"
     return "text"
 

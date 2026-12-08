@@ -99,5 +99,5 @@ types:
 # table of named staff with their pay.
 personal_data_marks:
   national_insurance: '\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b'
-  date_of_birth: '(?i)\b(date of birth|d\.o\.b\.?|dob)\b'
+  date_of_birth: '(?i)\b(date of birth|d\.o\.b\.?|dob)\b[^\n\d]{0,12}(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}(st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{4})'
   named_pay: '(?im)^[^\n]{0,60}\b[A-Z][a-z]+ [A-Z][a-z]+\b[^\n]{0,80}\b(salary|base pay|pay|wage)\b[^\n]{0,40}£\s?\d'

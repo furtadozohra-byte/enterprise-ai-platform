@@ -185,3 +185,26 @@ def test_the_ontology_names_only_fibo_concepts_checked_on_the_edm_council_site()
                "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/WrittenContract"}
     named = {t["fibo"] for t in load()["types"].values() if t.get("fibo")}
     assert named and named <= checked, named - checked
+
+
+def test_an_email_saved_under_another_name_is_still_read_as_an_email(tmp_path):
+    """Hostile check, 8 Dec 2026: an email whose web version differs, saved as .txt, was read as plain text and its
+    web-page words reached the agent. A memo that only starts with To/From/Subject lines stays a text file."""
+    disguised = read_file(_write(tmp_path, "notes.txt", eml_file("Fee of £20,000 agreed.",
+                                                                 html=f"<p>Fee of £20,000 agreed. {HIDDEN}</p>")))
+    assert disguised["unreadable"] and "say different things" in disguised["unreadable"]
+    assert HIDDEN not in disguised["text"]
+    memo = "To: Board\nFrom: Finance Director\nSubject: Q3 trading (fictional)\n\nRevenue is up 4%.\n"
+    out = read_file(_write(tmp_path, "memo.txt", memo.encode()))
+    assert out["unreadable"] is None and "Subject: Q3 trading" in out["text"] and "Revenue is up 4%." in out["text"]
+
+
+def test_each_personal_data_mark_holds_a_file_back_on_its_own_and_mentions_do_not(tmp_path):
+    """Hostile check, 8 Dec 2026: the National Insurance and date-of-birth marks were tested nowhere (the lab's
+    QQ number is not a valid prefix), and "date of birth" in a list of data categories withheld the file."""
+    from src.diligence.ontology import HR_HELD, check
+    assert check("finance", "a.txt", "Employee reference AB 12 34 56 C (fictional).")["withhold"] == HR_HELD
+    assert check("finance", "b.txt", "Date of birth: 14/03/1981 (fictional).")["withhold"] == HR_HELD
+    assert check("finance", "c.txt", "Pay run (fictional):\nJane Smith salary £52,000")["withhold"] == HR_HELD
+    ropa = "Record of processing (fictional). Categories of data: name, date of birth, contact details."
+    assert check("compliance", "ropa.txt", ropa)["withhold"] is None
