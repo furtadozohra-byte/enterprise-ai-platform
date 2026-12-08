@@ -17,6 +17,7 @@ from src.guardrails.guardrails import (APPROVAL_NOTICE, apply_jurisdiction_guard
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence import improve
 from src.diligence.route import route_mode, run_routed
+from src.diligence.dataroom import unread_items
 from src.diligence.agents import (CHECKLISTS, _scan_one, agent_text_flags, apply_responses, behaviour_check, finding_ids,
                                   run_department, run_review, switched_off)
 from src.diligence import shield as data_room_shield
@@ -55,6 +56,18 @@ class WorkflowState(TypedDict):
     answer_check: NotRequired[dict]  # the answer checker's result: safe, concerns, and which model checked
     shield_baseline: NotRequired[dict]  # document -> SHA-256 from an earlier run, given by the caller to compare against
     shield: NotRequired[dict]  # this run's fingerprints, documents changed, added or removed since, and those withheld
+
+MAX_UNREAD_FLAGS = 20
+
+
+def unread_flags(names: list) -> list:
+    """One flag for each data-room file no agent reads, up to MAX_UNREAD_FLAGS, then a count of the rest."""
+    flags = [f"{data_room_shield.shown_name(n)} is in the data room but no agent reads it (it is not directly inside "
+             "one of the areas): a person opens it and files it where it belongs" for n in names[:MAX_UNREAD_FLAGS]]
+    if len(names) > MAX_UNREAD_FLAGS:
+        flags.append(f"{len(names) - MAX_UNREAD_FLAGS} more files no agent reads: a person lists them")
+    return flags
+
 
 def _tool_flags(error: Exception) -> list:
     """A tool refused because its definition changed is a security flag, not a quiet fallback."""
@@ -235,6 +248,8 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     # checklist items a person approved from the agents' own proposals: checked again here, as given by the caller
     additions, recheck_flags = improve.recheck(state.get("checklist_additions") or {})
     flags += recheck_flags
+    # anything in the data room that no agent's area covers (an unknown folder, a sub-folder, the top of the room)
+    flags += unread_flags(unread_items())
     flags += [f"approved checklist file: left out {p}" for p in state.get("checklist_problems") or []
               if isinstance(p, str)]
 

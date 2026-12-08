@@ -141,8 +141,9 @@ def duplicate_flags(prints: dict) -> list:
     same = {}
     for name, sha in sorted(prints.items()):
         same.setdefault(sha, []).append(name)
-    return [f"the same file is filed {len(names)} times: {', '.join(shown_name(n) for n in names)}: a person "
-            "checks which copy is meant to be there" for names in same.values() if len(names) > 1]
+    return [f"the same file is filed {len(names)} times: {', '.join(shown_name(n) for n in names)}: each copy went "
+            "to its own area's agent, unless a flag says it was withheld or not opened; a person checks whether every "
+            "copy is meant to be there" for names in same.values() if len(names) > 1]
 
 
 def removed_flags(removed: list) -> list:

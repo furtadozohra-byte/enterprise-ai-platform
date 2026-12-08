@@ -32,6 +32,27 @@ def _check_role(role: str) -> None:
         raise AccessRefused(f"unknown role '{role}'")
 
 
+def unread_items(root: Path | None = None) -> list[str]:
+    """Files in the data room that no agent reads: in a folder that is not an area (such as "product"), in a
+    sub-folder of an area (hidden folders included), in a folder linked from elsewhere, or at the top of the room.
+    Each is named for a person to open, never skipped in silence (Zee's question, 8 Dec 2026). Hidden system files
+    (a name starting with ".") and the room's own README.md at the top are left out."""
+    root = root or data_room_root()
+    out = []
+    for p in sorted(root.rglob("*")):
+        parts = p.relative_to(root).parts
+        if p.is_symlink() and p.is_dir():  # a folder linked from elsewhere: named, never followed
+            out.append("/".join(parts) + " (a link to a folder: not followed)")
+            continue
+        if not p.is_file() or parts[-1].startswith("."):  # a hidden system file such as .DS_Store
+            continue
+        if len(parts) == 1 and parts[0] == "README.md":
+            continue
+        if len(parts) != 2 or parts[0] not in AREAS:
+            out.append("/".join(parts))
+    return out
+
+
 def list_documents(role: str, root: Path | None = None) -> list[str]:
     """Document names the role may read, as '<department>/<file>'. Every file is listed, hidden system files (a name
     starting with ".") aside: one the reader does not check (file_reader.SUPPORTED) is withheld and named when read, so a

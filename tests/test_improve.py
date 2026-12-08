@@ -33,7 +33,8 @@ def test_proposals_are_checked_by_code():
                dict(GOOD, item="x" * 200),
                dict(GOOD, item="change of control clauses and termination rights")]  # already on the checklist
     out = improve.propose(RECORD, lambda m: json.dumps(replies))
-    assert out["proposals"] == [GOOD] and len(out["refused"]) == 5 and out["flags"]
+    assert [{k: v for k, v in p.items() if k != "based_on"} for p in out["proposals"]] == [GOOD]
+    assert len(out["refused"]) == 5 and out["flags"]
     many = improve.propose(RECORD, lambda m: json.dumps([dict(GOOD, item=f"check item {i}") for i in range(8)]))
     assert len(many["proposals"]) == 5
     def down(m):
@@ -118,3 +119,13 @@ def test_hostile_check_findings_on_improvements(tmp_path):
     removal = improve.propose(RECORD, lambda m: json.dumps([dict(GOOD, remove="change of control clauses and termination rights")]))
     assert all("remove" not in p for p in removal["proposals"])
     assert "change of control clauses and termination rights" in improve.CHECKLISTS["legal"]
+
+
+def test_each_proposal_carries_what_it_is_based_on_set_by_code():
+    """Zee's question, 8 Dec 2026: can a reviewer judge a suggestion? Each one now shows the finding or rejection it
+    rests on, copied by code from the run, so the reviewer need not look it up."""
+    out = improve.propose(RECORD, lambda m: json.dumps([dict(GOOD, based_on="made up by the model")]))
+    based = out["proposals"][0]["based_on"]
+    assert based == {"finding": "Change of control termination right", "severity": "HIGH", "document": "legal/a.txt"}
+    text = improve.template(out["proposals"])
+    assert "Change of control termination right" in text and "made up by the model" not in text

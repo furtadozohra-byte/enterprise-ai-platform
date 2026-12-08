@@ -119,13 +119,20 @@ def propose(record: dict, ask) -> dict:
     if not isinstance(items, list):
         return {"proposals": [], "refused": [], "flags": ["improvement proposals: the reply was not a list; none this run"]}
     kept, refused = [], []
+    basis = {f["id"]: {"finding": f["headline"], "severity": f["severity"]} for d in ev.values() for f in d["findings"]}
+    basis.update({r["id"]: {"rejection": r["reason"]} for d in ev.values() for r in d["rejections"]})
+    documents = {f.get("id"): ("hr/[held back]" if f.get("department") == "hr" else str(f.get("document", "")))
+                 for f in record.get("findings") or [] if isinstance(f, dict)}
     for p in items:
         problem = _proposal_problem(p, ev) if len(kept) < MAX_PROPOSALS else f"more than {MAX_PROPOSALS} proposals"
         if problem:
             refused.append(problem)
         else:
             kept.append({"department": p["department"], "item": p["item"].strip(), "because_of": p["because_of"],
-                         "why": str(p.get("why", "")).strip()[:240]})
+                         "why": str(p.get("why", "")).strip()[:240],
+                         # what it rests on, copied by code from this run so the reviewer can judge it
+                         "based_on": dict(basis.get(p["because_of"], {}), **({"document": documents[p["because_of"]]}
+                                                                            if p["because_of"] in documents else {}))})
     flags = [f"improvement proposals: {len(refused)} refused ({'; '.join(sorted(set(refused)))})"] if refused else []
     return {"proposals": kept, "refused": refused, "flags": flags}
 
