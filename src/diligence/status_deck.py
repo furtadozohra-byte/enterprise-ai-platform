@@ -18,6 +18,7 @@ from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_ro
 from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
+from src.diligence import deal_memory
 from src.diligence.dataroom import DEPARTMENTS
 from src.diligence.file_reader import tidy_evidence
 from src.diligence.shield import HR_HELD_BACK, NOT_IN_DOCUMENTS, ORIGIN_FIELDS, origin_line, seller_questions, shown_name
@@ -127,15 +128,22 @@ PHASES = ("Due diligence", "Signing to completion", "Day 1 to 100 days", "Post-i
 
 
 def build_status(record: dict, previous: dict | None = None, deal: str = "Kestrel Bay Analytics (fictional)",
-                 source_label: str = "", run_date: str | None = None, phase: str = "Due diligence") -> dict:
-    """Everything the deck shows, as plain data (also saved as JSON for next week's comparison)."""
+                 source_label: str = "", run_date: str | None = None, phase: str = "Due diligence",
+                 decisions: tuple | None = None) -> dict:
+    """Everything the deck shows, as plain data (also saved as JSON for next week's comparison). `decisions` is the
+    reviewer's memory from earlier runs, as (decisions, problems) from deal_memory.load: applied by code here,
+    after the agents have finished, so it never reaches a model."""
     # Only the four known severities are shown; anything else (a hand-edited record) is left out, as the agents' own
     # source check would have rejected it.
     valid = [f for f in (record.get("findings") or []) if isinstance(f, dict)
              and all(isinstance(f.get(k), str) and f.get(k) for k in ("department", "issue", "severity", "document"))
              and f["severity"] in SEVERITY_ORDER]
     before_completion = (phase if phase in PHASES else PHASES[0]) in PHASES[:2]
-    findings = sorted((_safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in valid),
+    remembered, decision_problems = decisions if isinstance(decisions, tuple) and len(decisions) == 2 else ([], [])
+    shield_prints = (record.get("shield") or {}).get("fingerprints") if isinstance(record.get("shield"), dict) else {}
+    memory = deal_memory.apply(valid, remembered, shield_prints if isinstance(shield_prints, dict) else {})
+    closed = [_safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in memory["closed"]]
+    findings = sorted((_safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in memory["findings"]),
                       key=lambda f: (SEVERITY_ORDER.get(f["severity"], 3), f["department"]))
     # The AI-law register reads each finding's own quote (rules need the document's words), but shows only what
     # the pack may show: HR wording held back and competitively sensitive quotes kept in the clean team as above.
@@ -191,7 +199,9 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                        "urgency": f["urgency"], "workstream": ws_name(f["department"]),
                        "owner": "Steering committee" if f.get("status") == "DISPUTED" else PROPOSED_OWNER.get(f["department"], "Steering committee"),
                        "status": "Quarantined" if f.get("quarantined") else "Disputed" if f.get("status") == "DISPUTED"
-                       else "Overdue" if now >= PAST_FROM.get(f["needed_by"], 99) else "Open",
+                       else ("Overdue" + (f" (accepted {f['memory']['decided_on']})" if (f.get("memory") or {}).get("applied") else ""))
+                       if now >= PAST_FROM.get(f["needed_by"], 99)
+                       else f"Accepted {f['memory']['decided_on']}" if (f.get("memory") or {}).get("applied") else "Open",
                        "integration_note": f["integration_note"]} for f in findings),
                      key=lambda t: (-t["urgency"], SEVERITY_ORDER.get(t["severity"], 3)))
     disputes = [{"id": f.get("id", ""), "finding": f["issue"], "raised_by": f["department"],
@@ -206,6 +216,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                                    ("strength ", [f for f in old if f.get("severity") == "GOOD"], strengths)):
             before = {f"{f.get('department')}|{f.get('issue')}" for f in was}
             now = {_key(f) for f in is_now}
+            before -= {_key(f) for f in closed}  # a finding the reviewer closed has its own line, below
             changes += [f"New{' strength' if label else ''}: {k.split('|', 1)[1]} ({k.split('|')[0]})" for k in sorted(now - before)]
             changes += [f"No longer reported{' as a strength' if label else ''}: {k.split('|', 1)[1]} ({k.split('|')[0]})"
                         for k in sorted(before - now)]
@@ -228,6 +239,15 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                    "emotions at work is prohibited there" for r in ai_law
                    if any(x["status"] == "prohibited" for x in r["rules"])]
     next_steps += [f"Reviewer to check last week's status file: left out {p}" for p in memory_problems]
+    next_steps += [f"Reviewer to look again at {'an HR finding' if x['finding'].get('department') == 'hr' else x['finding'].get('issue')}: "
+                   f"its document or severity has changed since the {'HR reviewer' if x['finding'].get('department') == 'hr' else x['memory']['decided_by']} decided \"{x['memory']['decision']}\" on "
+                   f"{x['memory']['decided_on']}" for x in memory["look_again"]]
+    next_steps += [f"Reviewer to check the decisions file: left out {p}" for p in decision_problems]
+    if memory["unmatched"]:
+        next_steps.append(f"Reviewer to check {len(memory['unmatched'])} decision(s) that matched no finding this run "
+                          "(kept in the next decisions file)")
+    if closed:
+        changes.append(f"Closed by the reviewer in an earlier run and still closed: {len(closed)} finding(s), listed in the handover notes")
     routing = record.get("routing") if isinstance(record.get("routing"), dict) else {}
     held = {}
     for h in routing.get("held") or []:
@@ -270,7 +290,17 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
             "regulatory": [dict(r) for r in REGULATORY_DATES],
-            "findings": findings + strengths, "flags": len(flags)}
+            "findings": findings + strengths, "flags": len(flags),
+            # the reviewer's memory: findings closed in an earlier run (with who, when and why) and decisions that
+            # matched nothing this run, kept for the next decisions file
+            "closed_by_reviewer": [{"id": f.get("id", ""), "issue": f["issue"], "severity": f["severity"],
+                                    "workstream": ws_name(f["department"]), "decision": f["memory"]["decision"],
+                                    "decided_on": f["memory"]["decided_on"],
+                                    # an HR reviewer's words and role stay in the HR clean team, as everywhere else
+                                    **({"reason": HR_HELD_BACK, "decided_by": HR_HELD_BACK} if f["department"] == "hr"
+                                       else {k: f["memory"][k] for k in ("reason", "decided_by")})} for f in closed],
+            "memory": {"decisions_used": len(remembered) - len(memory["unmatched"]),
+                       "matched_nothing": len(memory["unmatched"]), "look_again": len(memory["look_again"])}}
 
 
 def shield_summary(shield) -> dict:

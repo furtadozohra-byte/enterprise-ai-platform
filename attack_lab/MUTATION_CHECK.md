@@ -18,3 +18,5 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A25 | what a file really is (the reader goes by the file's name only) | 38 of 39 | yes |
 | A25 | the Excel, PowerPoint, email and archive readers (a naive reader that takes every word) | 16 of 39 | yes |
 | A25 | the ontology check (HR personal data held back, files labelled and misfiling noted) | 34 of 39 | yes |
+| A26 | the reviewer-memory form check (any decision in the file is used as written) | 11 of 16 | yes |
+| A26 | the reviewer-memory fingerprint check (a decision applies even after its document changed) | 13 of 16 | yes |

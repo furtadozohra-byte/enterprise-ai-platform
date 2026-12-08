@@ -9,6 +9,7 @@ import sys
 
 from langchain_core.messages import HumanMessage
 
+from src.diligence import deal_memory
 from src.diligence.handover import write_handover
 from src.diligence.status_deck import build_status, save_status, write_deck
 from src.workflows.ma_workflow_mcp import build_mcp_workflow
@@ -59,8 +60,16 @@ def main() -> int:
     if os.path.exists("previous_status.json"):  # last week's saved status, if one is given: "what changed" compares with it
         with open("previous_status.json", encoding="utf-8") as f:
             previous = json.load(f)
+    # the reviewer's decisions from earlier runs, if a file is given (never from the data room): applied by code
+    decisions = deal_memory.load("reviewer_decisions.yaml") if os.path.exists("reviewer_decisions.yaml") else ([], [])
     status = build_status(out, previous=previous, source_label="Live run on Gemini's free tier",
-                          phase=os.environ.get("DEAL_PHASE", "Due diligence"))  # one of status_deck.PHASES
+                          phase=os.environ.get("DEAL_PHASE", "Due diligence"),  # one of status_deck.PHASES
+                          decisions=decisions)
+    prints = ((out.get("shield") or {}).get("fingerprints") or {}) if isinstance(out.get("shield"), dict) else {}
+    applied = deal_memory.apply(out.get("findings") or [], decisions[0], prints)
+    with open("decisions_for_review.yaml", "w", encoding="utf-8") as f:  # for the reviewer to fill in for next run
+        f.write(deal_memory.template(applied["findings"] + applied["closed"], prints,
+                                     deal_memory.carry_forward(applied["unmatched"])))
     save_status(status, "status.json")
     write_deck(status, "status_deck.pptx")  # the IMO weekly status deck for this run
     write_handover(status, record, "handover.md")  # one handover note per workstream, for the person taking over
