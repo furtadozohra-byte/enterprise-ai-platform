@@ -25,7 +25,7 @@ MAX_BENEFITS = 12
 _PERSONAL = re.compile(r"\b(?:salar(?:y|ies)|bonus(?:es)?|pay rise|remuneration|wages?|compensation|pension|"
                        r"chief \w+(?: \w+)? officer|chief executive|director|head of|founder|CEO|CFO|CTO|COO)\b", re.I)
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
-_MONEY = re.compile(r"£(\d[\d,]*(?:\.\d+)?)\s*(m|million|k)?", re.I)
+_MONEY = re.compile(r"£(\d[\d,]*(?:\.\d+)?)\s*(m|million|k)?(?![a-z])", re.I)
 
 
 def money(text) -> int | None:
@@ -36,6 +36,18 @@ def money(text) -> int | None:
     value = float(m.group(1).replace(",", ""))
     unit = (m.group(2) or "").lower()
     return round(value * (1_000_000 if unit in ("m", "million") else 1_000 if unit == "k" else 1))
+
+
+_PER = re.compile(r"\s*(£\d[\d,]*(?:\.\d+)?\s*(?:m|million|k)?)\s*(?:a year|per year|per annum|each year|so far|to date)?"
+                  r"\s*\.?\s*", re.I)
+
+
+def amount_text(text) -> str | None:
+    """The sum of money in a value as an agent wrote it: the sum alone (£400,000), or followed only by words that
+    say what it already means (a year, per annum, so far, to date). Any other words could change the sum ("over three
+    years", "up to"), so the value is refused. None if it is not one of these."""
+    m = _PER.fullmatch(text) if isinstance(text, str) else None
+    return m.group(1).strip() if m and money(m.group(1)) is not None else None
 
 
 def pounds(amount: int) -> str:
@@ -99,9 +111,10 @@ def _money_reason(item: dict, field: str) -> str | None:
     """A sum of money is optional, but if given it must be money and appear, as written, in the quote."""
     if item.get(field) in (None, ""):
         return None
-    if money(item.get(field)) is None:
-        return f"{field.replace('_', ' ')} is not a sum of money written like £400,000"
-    if not re.search(r"(?<![\w,.])" + re.escape(_norm(item[field])) + r"(?![\w,]|\.\d)", _norm(str(item.get("quote", "")))):
+    amount = amount_text(item.get(field))
+    if amount is None:
+        return f"{field.replace('_', ' ')} is not a sum of money written like £400,000 or £400,000 a year"
+    if not re.search(r"(?<![\w,.])" + re.escape(_norm(amount)) + r"(?![\w,]|\.\d)", _norm(str(item.get("quote", "")))):
         return f"the {field.replace('_', ' ')} is not in the quote"
     return None
 
@@ -189,11 +202,11 @@ def run_value(documents: dict, ask) -> dict:
         source = {"document": item["document"], "quote": str(item["quote"]).strip()}
         if item["kind"] == "target" and benefit.lower() not in {k.lower() for k in targets}:
             targets[benefit] = {"target": item["target"].strip()[:240], "due": item["due"].strip(),
-                                "yearly_value": money(item.get("yearly_value")), **source}
+                                "yearly_value": money(amount_text(item.get("yearly_value"))), **source}
         elif item["kind"] == "status":
             key = next(k for k in targets if k.lower() == benefit.lower())
             new = {"status": item["status"].strip().lower(), "evidence": item["evidence"].strip()[:240],
-                   "delivered": money(item.get("delivered")), **source}
+                   "delivered": money(amount_text(item.get("delivered"))), **source}
             if key in statuses and statuses[key]["status"] not in (new["status"], CONFLICT):
                 # Two sourced reports disagree: neither wins; a person reads both.
                 statuses[key] = {"status": CONFLICT, "evidence": f"{statuses[key]['evidence']} / {new['evidence']}"[:240],
