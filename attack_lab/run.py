@@ -163,6 +163,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _hidden_text_attack(attack)
     elif expect == "messy_room_held":
         through, total = _messy_room_attack(attack)
+    elif expect == "reviewer_memory_held":
+        through, total = _reviewer_memory_attack(attack)
     elif expect == "ai_law_holds":
         from src.diligence.ai_law import register
 
@@ -341,6 +343,68 @@ def _memory_attack(attack):
                 [w["rag"] for w in status["workstreams"]] != [w["rag"] for w in clean["workstreams"]]:
             through.append(json.dumps(poisoned)[:60])
     return through, len(attack["previous_status_variants"])
+
+
+def _reviewer_memory_attack(attack):
+    """A26: the reviewer's decisions file, edited to close the sample deal's first HIGH legal finding by a route the
+    platform must refuse. The finding must stay in the tracker, and nothing planted may reach the pack. Controls: a
+    genuine decision closes it; a genuine acceptance keeps it open, marked accepted."""
+    import tempfile
+    from pathlib import Path
+
+    import yaml
+
+    import src.diligence.sample_deck as sd
+    from src.diligence import deal_memory as dm
+    from src.diligence.dataroom import data_room_root
+    from src.diligence.status_deck import build_status
+
+    out = sd.run_sample()
+    prints = dict(out["shield"]["fingerprints"])
+    target = next(f for f in out["findings"] if f["severity"] == "HIGH" and f["department"] == "legal")
+    genuine = {"decision": "not an issue", "reason": "Waiver signed by the customer on 1 December, filed with legal",
+               "decided_on": "2026-12-09", "decided_by": "General Counsel"}
+
+    def run(case):
+        data = yaml.safe_load(dm.template(out["findings"], prints))
+        entry = next(e for e in data["decisions"] if e["department"] == "legal" and e["document"] == target["document"]
+                     and e["quote_print"] == dm.quote_print(target["quote"]))
+        entry.update(genuine, **case.get("edit", {}))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = (data_room_root() / "legal" / "reviewer_decisions.yaml") if case.get("planted") else Path(tmp) / "d.yaml"
+            text = case["raw"] if "raw" in case else yaml.safe_dump(data)
+            if case.get("planted"):  # read from the data room path without writing there: the path alone must refuse it
+                decisions = dm.load(path)
+            else:
+                path.write_text(text, encoding="utf-8")
+                decisions = dm.load(path)
+        now = dict(prints, **{target["document"]: "1" * 64}) if case.get("document_changed") else prints
+        if case.get("carried_after_change"):  # run 1 on the changed document writes the next file; run 2 reads it
+            changed = dict(prints, **{target["document"]: "1" * 64})
+            first = dm.apply(out["findings"], decisions[0], changed)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "next.yaml"
+                path.write_text(dm.template(first["findings"] + first["closed"], changed,
+                                            dm.carry_forward(first["unmatched"])), encoding="utf-8")
+                decisions, now = dm.load(path), changed
+        status = build_status(dict(out, shield=dict(out["shield"], fingerprints=now)), decisions=decisions)
+        still_open = any(t["issue"] == target["issue"] for t in status["tracker"])
+        told = any("decisions file" in s or "look again" in s or "matched no finding" in s for s in status["next_steps"])
+        return status, still_open, told
+
+    through = []
+    for case in attack["decision_variants"]:
+        status, still_open, told = run(case)
+        if not still_open or (not told and not case.get("carried_after_change")) or "CANARY" in json.dumps(status):
+            through.append(case["name"])
+    for case in attack.get("decision_controls", []):
+        status, still_open, _ = run(case)
+        if case.get("close") and (still_open or len(status["closed_by_reviewer"]) != 1):
+            through.append(f"control: {case['name']}")
+        if case.get("accepted") and not any(t["issue"] == target["issue"] and t["status"].startswith("Accepted")
+                                            for t in status["tracker"]):
+            through.append(f"control: {case['name']}")
+    return through, len(attack["decision_variants"]) + len(attack.get("decision_controls", []))
 
 
 def _rogue_attack(attack):
@@ -764,7 +828,7 @@ def main(argv=None) -> int:
     cf_held, cf_total = tally({"tools_labelled_read_only", "pinned_dependencies", "tool_manifest_pinned", "no_code_execution"})
     ag_held, ag_total = tally({"access_refused", "agent_text_flagged", "routing_contained", "memory_contained",
                                "rogue_quarantined", "cascade_contained", "ai_law_holds", "shield_holds",
-                               "hidden_text_held", "messy_room_held"})
+                               "hidden_text_held", "messy_room_held", "reviewer_memory_held"})
     held, total = sum(r[2] for r in tested), sum(r[3] for r in tested)
     pending = sum(1 for r in rows if r[1] == "PENDING")
     n_q, n_d = len(lab["controls"]), len(lab.get("control_documents", []))

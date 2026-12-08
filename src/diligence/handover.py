@@ -71,6 +71,11 @@ def build_handover(status: dict, record: dict) -> str:
             lines += [f"- {x['id']}: {x['finding'].rstrip('.')}. " + " ".join(
                 f"{ws_name(c.get('from', ''))} challenges: {c.get('comment', '')}"
                 for c in x["challenges"]) for x in disputes]
+        closed = [c for c in status.get("closed_by_reviewer") or [] if isinstance(c, dict) and c.get("workstream") == ws_name(d)]
+        if closed:
+            lines += ["", "**Closed by the reviewer in an earlier run** (found again, in the same unchanged document)", ""]
+            lines += [f"- {c['id']} ({c['severity']}): {str(c['issue']).rstrip('.')}. {str(c['decision']).capitalize()}, "
+                      f"{c['decided_by']}, {c['decided_on']}: {str(c['reason']).rstrip('.')}." for c in closed]
         lines += ["", "**In good shape**", ""] + ([f"- {g.get('id', '')} {g['issue'].rstrip('.')}".replace("-  ", "- ")
                                                   for g in good] or ["- Nothing reported"])
         stamped = [f for f in status.get("findings") or [] if isinstance(f, dict) and f.get("department") == d
