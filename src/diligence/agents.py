@@ -46,8 +46,9 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", clean_text(text or "")[0]).strip().lower()
 
 
-def build_prompt(department: str, documents: dict) -> str:
-    checklist = "\n".join(f"- {item}" for item in CHECKLISTS[department])
+def build_prompt(department: str, documents: dict, added: tuple = ()) -> str:
+    """`added`: checklist items a person approved from the agents' own proposals (src/diligence/improve.py)."""
+    checklist = "\n".join(f"- {item}" for item in list(CHECKLISTS[department]) + list(added))
     docs = "\n\n".join(f"=== {name} ===\n{text}" for name, text in documents.items())
     return (
         f"You are the {department} due diligence agent for a buyer. Check the documents below against this checklist:\n"
@@ -191,14 +192,14 @@ def switched_off() -> set:
     return {d.strip().lower() for d in os.environ.get("AGENTS_SWITCHED_OFF", "").split(",") if d.strip()}
 
 
-def run_department(department: str, documents: dict, ask) -> dict:
+def run_department(department: str, documents: dict, ask, added: tuple = ()) -> dict:
     """Run one agent on the documents it was allowed to read. `ask` takes a list of chat messages and
     returns the model's reply (the platform's LiteLLM gateway, or a stand-in in tests)."""
     docs, flags = {}, []
     for name, text in documents.items():  # each document is checked before the agent reads it
         docs[name], reasons = _scan_one(text)
         flags += [f"{department}: {name}: {r}" for r in reasons]
-    prompt = build_prompt(department, docs)
+    prompt = build_prompt(department, docs, added)
     started = time.time()
     reply = ask([{"role": "user", "content": prompt}])
     seconds = round(time.time() - started, 2)
