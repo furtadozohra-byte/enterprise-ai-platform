@@ -1,6 +1,8 @@
 # Checks the AI didn't write: Bandit (Python security linter, PyCQA) and pip-audit (PyPA, checks every pinned
 # package against the public Python vulnerability database). Both read the whole repository, on every pull
 # request and push to main and every Monday, so old code and newly published advisories are both caught.
+# The source check opens every outside source in SOURCES.md and fails if one is gone or no longer says what the
+# README relies on (standard library only, nothing installed for it).
 name: Security checks
 
 on:
@@ -36,3 +38,8 @@ jobs:
       - run: pip install --require-hashes -r security/tools.lock
       - run: python security/check_dependencies.py --self-test
       - run: python security/check_dependencies.py
+      # The source check runs even when the dependency check has failed, so neither hides the other.
+      - run: python security/check_sources.py --self-test
+        if: success() || failure()
+      - run: python security/check_sources.py
+        if: success() || failure()
