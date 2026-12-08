@@ -27,16 +27,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REGISTER = ROOT / "SOURCES.md"
 AGENT = "Mozilla/5.0 (compatible; source-check; +https://github.com/furtadozohra-byte/enterprise-ai-platform)"
-GONE, BLOCKED = (404, 410), (401, 403, 406, 429)
+GONE, BLOCKED = (404, 410), (202, 401, 403, 406, 429)  # 202: a bot challenge page, not the page
 _ROW = re.compile(r"^\|\s*\d+\s*\|\s*\[[^\]]+\]\((https://[^)\s]+)\)\s*\|[^|]*\|([^|]*)\|([^|]*)\|\s*$", re.M)
 
 
 def register(text: str) -> list:
-    """[{"url", "phrases", "pdf"}] from the SOURCES.md table: phrases are the `backticked` parts of the check
-    column; a check column that says "still a PDF" means the phrases were checked by hand."""
+    """[{"url", "phrases", "pdf", "there"}] from the SOURCES.md table: phrases are the `backticked` parts of the
+    check column. "still a PDF" or "still there" (a page that builds its words in the browser) means the words were
+    checked by hand, and the weekly check confirms only that the source is still there."""
     rows = []
     for url, check, _hand in _ROW.findall(text):
-        rows.append({"url": url, "phrases": re.findall(r"`([^`]+)`", check), "pdf": "still a PDF" in check})
+        rows.append({"url": url, "phrases": re.findall(r"`([^`]+)`", check), "pdf": "still a PDF" in check,
+                     "there": "still there" in check})
     return rows
 
 
@@ -94,6 +96,9 @@ def where(url: str) -> str:
     """Where a source is read from: a DOI from its Crossref record, anything else from itself."""
     if url.startswith("https://doi.org/"):
         return "https://api.crossref.org/works/" + urllib.parse.quote(url[len("https://doi.org/"):], safe="/")
+    project = re.fullmatch(r"https://pypi\.org/project/([A-Za-z0-9._-]+)/?", url)
+    if project:  # PyPI's page needs a browser; its JSON record carries the same description
+        return f"https://pypi.org/pypi/{project.group(1)}/json"
     return url
 
 
@@ -107,6 +112,8 @@ def judge(row: dict, status, body: bytes) -> tuple:
         return "blocked", f"the site refused an automated reader ({status})"
     if status != 200:
         return "fail", f"unexpected reply ({status})"
+    if row.get("there"):
+        return "ok", "still there"
     if row["pdf"]:
         return ("ok", "still a PDF") if body[:1024].find(b"%PDF-") >= 0 else ("fail", "no longer a PDF")
     if row["url"].startswith("https://doi.org/"):
@@ -135,7 +142,8 @@ def self_test():
                .encode())[0] == "ok", "a DOI is read from its Crossref title"),
         (where("https://doi.org/10.1/x") == "https://api.crossref.org/works/10.1/x", "a DOI goes to Crossref"),
         (judge(pdf, 200, b"%PDF-1.7 ...")[0] == "ok" and judge(pdf, 200, b"<html>")[0] == "fail", "a PDF stays a PDF"),
-        (register(table) == [{"url": "https://example.org/a", "phrases": ["one", "two"], "pdf": False}], "the table parses"),
+        (register(table) == [{"url": "https://example.org/a", "phrases": ["one", "two"], "pdf": False,
+                                 "there": False}], "the table parses"),
     ]
     for ok, what in cases:
         if not ok:

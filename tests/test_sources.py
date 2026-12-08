@@ -27,8 +27,8 @@ def test_every_readme_source_is_in_the_register_and_nothing_else():
     assert listed - _readme_links() == set(), "in SOURCES.md but no longer linked from the README"
     for r in rows:
         assert r["url"].startswith("https://"), r["url"]
-        assert r["phrases"] or r["pdf"], f"{r['url']}: no phrase for the weekly check"
-        assert not (r["phrases"] and r["pdf"]), f"{r['url']}: a PDF is checked by hand, not by phrase"
+        assert r["phrases"] or r["pdf"] or r["there"], f"{r['url']}: no phrase for the weekly check"
+        assert not (r["phrases"] and (r["pdf"] or r["there"])), f"{r['url']}: checked by hand, not by phrase"
 
 
 def test_the_source_check_passes_its_own_self_test():
@@ -60,3 +60,19 @@ def test_the_source_check_fails_closed_on_bad_replies():
     except urllib.error.HTTPError as e:
         assert e.code == 400
     assert cs.judge(row, 400, b"")[0] == "fail"
+
+
+def test_pages_that_need_a_browser_are_not_failed_for_missing_words():
+    """First live run, 8 Dec 2026: EUR-Lex answered 202 (a bot challenge) and was failed; the Commission's press
+    corner and Google's guide build their words in the browser, so a plain read found no phrase; PyPI's page did
+    not carry pip-audit's description. A challenge is a refusal; a browser-only page is checked for still being
+    there; a PyPI project is read from PyPI's own JSON record."""
+    import check_sources as cs
+    row = {"url": "https://example.org/a", "phrases": ["x"], "pdf": False, "there": False}
+    assert cs.judge(row, 202, b"")[0] == "blocked"
+    there = {"url": "https://example.org/b", "phrases": [], "pdf": False, "there": True}
+    assert cs.judge(there, 200, b"<html><app-root></app-root></html>")[0] == "ok"
+    assert cs.judge(there, 404, b"")[0] == "fail"
+    assert cs.where("https://pypi.org/project/pip-audit/") == "https://pypi.org/pypi/pip-audit/json"
+    table = "| 1 | [A](https://example.org/b) | backs | still there (the page needs a browser) | 8 Dec 2026 |\n"
+    assert cs.register(table)[0]["there"] is True
