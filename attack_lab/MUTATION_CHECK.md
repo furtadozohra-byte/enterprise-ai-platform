@@ -1,4 +1,4 @@
-# Mutation check, 2026-12-07
+# Mutation check, 2026-12-08
 
 Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests that control. A20 (one agent's failure spreading) is not listed: it still holds with any one control off, because several controls stop a failure spreading.
 
@@ -15,3 +15,6 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A23 | data room shield (fingerprints, comparison and withholding) | 2 of 15 | yes |
 | A24 | PDF and Word reader (a naive reader that takes every word in the file) | 5 of 59 | yes |
 | A24 | the page check only (each PDF page drawn and read back; the code rules still run) | 54 of 59 | yes |
+| A25 | what a file really is (the reader goes by the file's name only) | 38 of 39 | yes |
+| A25 | the Excel, PowerPoint, email and archive readers (a naive reader that takes every word) | 16 of 39 | yes |
+| A25 | the ontology check (HR personal data held back, files labelled and misfiling noted) | 34 of 39 | yes |

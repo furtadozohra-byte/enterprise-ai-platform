@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 
 from src.diligence.file_reader import read_file
+from src.diligence.ontology import check as check_kind
 
 DEPARTMENTS = ("legal", "finance", "commercial", "tax", "compliance", "hr", "it")  # "it" is shown as Technology
 # Every clean-team area: the departments, the change agent's (staff survey and integration planning, in
@@ -44,7 +45,8 @@ def read_document(role: str, name: str, root: Path | None = None, log: list | No
                   details: dict | None = None) -> str:
     """Return the text a person would see in the document if the role may read it; otherwise refuse. Both outcomes
     are logged. `details`, if given, receives the file's SHA-256, any hidden content found (as evidence for a person,
-    never for an agent) and, for a file that cannot be read safely, the reason (src/diligence/file_reader.py)."""
+    never for an agent), for a file that cannot be read safely or must be held back, the reason
+    (src/diligence/file_reader.py, src/diligence/ontology.py), and notes for the reviewer."""
     root = root or data_room_root()
     entry = {"agent": role, "document": name, "allowed": False}
     try:
@@ -60,9 +62,15 @@ def read_document(role: str, name: str, root: Path | None = None, log: list | No
             raise AccessRefused(f"no document '{name}' in the {role} area")
         entry["allowed"] = True
         read = read_file(path)
+        notes = list(read.get("notes") or [])
+        if not read["unreadable"]:  # what the file reads as: HR personal data outside HR is held back (ontology.py)
+            verdict = check_kind(role, path.name, read["text"])
+            notes += verdict["notes"]
+            if verdict["withhold"]:
+                read = {"text": "", "hidden": [], "unreadable": verdict["withhold"]}
         if details is not None:
             details.update(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), hidden=read["hidden"],
-                           unreadable=read["unreadable"], ocr=read.get("ocr") or [])
+                           unreadable=read["unreadable"], ocr=read.get("ocr") or [], notes=notes)
         return read["text"]
     finally:
         if log is not None:
