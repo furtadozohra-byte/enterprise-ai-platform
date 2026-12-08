@@ -1,0 +1,140 @@
+"""Re-checks every outside source the README links to, from the register in SOURCES.md. Standard library only.
+
+For each source it fetches the page and looks for the phrases the register lists, so a page that moves, disappears
+or stops saying what the README relies on fails the check. A paper's DOI is checked against its Crossref record
+(its title), because publishers often refuse automated readers. A PDF is checked only for being there and still
+a PDF: its phrases were checked by hand, on the date the register gives.
+
+FAIL (exit 1): the page is gone (404 or 410), its site no longer exists, or the page loads but a phrase is missing.
+BLOCKED (reported, not a failure): the site refused an automated reader (401, 403, 429, a server error, a timeout).
+Run: python security/check_sources.py   Offline self-test: python security/check_sources.py --self-test"""
+# Bandit B310 reviewed 8 Dec 2026: urlopen is only given https URLs read from the register, checked below.
+import html
+import json
+import re
+import socket
+import sys
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REGISTER = ROOT / "SOURCES.md"
+AGENT = "Mozilla/5.0 (compatible; source-check; +https://github.com/furtadozohra-byte/enterprise-ai-platform)"
+GONE, BLOCKED = (404, 410), (401, 403, 406, 429)
+_ROW = re.compile(r"^\|\s*\d+\s*\|\s*\[[^\]]+\]\((https://[^)\s]+)\)\s*\|[^|]*\|([^|]*)\|([^|]*)\|\s*$", re.M)
+
+
+def register(text: str) -> list:
+    """[{"url", "phrases", "pdf"}] from the SOURCES.md table: phrases are the `backticked` parts of the check
+    column; a check column that says "still a PDF" means the phrases were checked by hand."""
+    rows = []
+    for url, check, _hand in _ROW.findall(text):
+        rows.append({"url": url, "phrases": re.findall(r"`([^`]+)`", check), "pdf": "still a PDF" in check})
+    return rows
+
+
+def norm(text: str) -> str:
+    """Lower case, every kind of space made one space, curly quotes and dashes made plain, accents kept."""
+    text = unicodedata.normalize("NFKC", html.unescape(text))
+    text = text.translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"', 0x2010: "-", 0x2011: "-",
+                           0x2013: "-", 0x2014: "-", 0x00AD: None})
+    return re.sub(r"\s+", " ", text).lower().strip()
+
+
+def page_text(body: bytes) -> str:
+    """The words of an HTML page or JSON record, tags and scripts left out."""
+    text = body.decode("utf-8", "replace")
+    text = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", text)
+    return norm(re.sub(r"(?s)<[^>]+>", " ", text))
+
+
+def fetch(url: str, timeout: int = 30):
+    """(status, body). status is an HTTP code, or "dns" when the site no longer exists, or "timeout"."""
+    if not url.startswith("https://"):
+        raise ValueError(f"only https sources are checked: {url}")
+    request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "text/html,application/pdf,*/*"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as reply:  # nosec B310
+            return reply.status, reply.read(20_000_000)
+    except urllib.error.HTTPError as e:
+        return e.code, b""
+    except urllib.error.URLError as e:
+        return ("dns" if isinstance(e.reason, socket.gaierror) else "timeout"), b""
+    except (TimeoutError, socket.timeout, ConnectionError):
+        return "timeout", b""
+
+
+def where(url: str) -> str:
+    """Where a source is read from: a DOI from its Crossref record, anything else from itself."""
+    if url.startswith("https://doi.org/"):
+        return "https://api.crossref.org/works/" + urllib.parse.quote(url[len("https://doi.org/"):], safe="/")
+    return url
+
+
+def judge(row: dict, status, body: bytes) -> tuple:
+    """("ok" | "fail" | "blocked", why) for one source."""
+    if status in GONE or status == "dns":
+        return "fail", f"gone ({status})"
+    if status in BLOCKED or status == "timeout" or (isinstance(status, int) and status >= 500):
+        return "blocked", f"the site refused an automated reader ({status})"
+    if status != 200:
+        return "fail", f"unexpected reply ({status})"
+    if row["pdf"]:
+        return ("ok", "still a PDF") if body[:1024].find(b"%PDF-") >= 0 else ("fail", "no longer a PDF")
+    if row["url"].startswith("https://doi.org/"):
+        try:
+            text = norm(" ".join(json.loads(body)["message"].get("title", [])))
+        except (ValueError, KeyError, TypeError):
+            return "fail", "no Crossref record"
+    else:
+        text = page_text(body)
+    missing = [p for p in row["phrases"] if norm(p) not in text]
+    return ("fail", "missing: " + "; ".join(missing)) if missing else ("ok", f"{len(row['phrases'])} phrase(s) found")
+
+
+def self_test():
+    row = {"url": "https://example.org/a", "phrases": ["£18.4 million", "Not what you've signed up for"], "pdf": False}
+    page = "<p>A fine of £18.4&nbsp;million.</p><script>x</script><h1>Not what you’ve signed up for</h1>".encode()
+    doi = {"url": "https://doi.org/10.1/x", "phrases": ["Readiness for Organizational Change"], "pdf": False}
+    pdf = {"url": "https://example.org/a.pdf", "phrases": [], "pdf": True}
+    table = "| 1 | [A](https://example.org/a) | backs | `one` and `two` | 8 Dec 2026 |\n"
+    cases = [
+        (judge(row, 200, page)[0] == "ok", "phrases found through entities, curly quotes and spaces"),
+        (judge(row, 200, "<p>A fine of £9 million.</p>".encode())[0] == "fail", "a phrase missing fails"),
+        (judge(row, 404, b"")[0] == "fail" and judge(row, "dns", b"")[0] == "fail", "a page or site gone fails"),
+        (judge(row, 403, b"")[0] == "blocked" and judge(row, 503, b"")[0] == "blocked", "a refusal is reported"),
+        (judge(doi, 200, json.dumps({"message": {"title": ["Creating Readiness for Organizational Change"]}})
+               .encode())[0] == "ok", "a DOI is read from its Crossref title"),
+        (where("https://doi.org/10.1/x") == "https://api.crossref.org/works/10.1/x", "a DOI goes to Crossref"),
+        (judge(pdf, 200, b"%PDF-1.7 ...")[0] == "ok" and judge(pdf, 200, b"<html>")[0] == "fail", "a PDF stays a PDF"),
+        (register(table) == [{"url": "https://example.org/a", "phrases": ["one", "two"], "pdf": False}], "the table parses"),
+    ]
+    for ok, what in cases:
+        if not ok:
+            sys.exit(f"self-test failed: {what}")
+    print(f"self-test: {len(cases)} of {len(cases)} passed")
+
+
+def main() -> int:
+    rows = register(REGISTER.read_text(encoding="utf-8"))
+    results = {"ok": [], "fail": [], "blocked": []}
+    for row in rows:
+        status, body = fetch(where(row["url"]))
+        verdict, why = judge(row, status, body)
+        results[verdict].append(f"{row['url']}: {why}")
+    for verdict in ("fail", "blocked"):
+        for line in results[verdict]:
+            print(f"{verdict.upper()}  {line}")
+    print(f"Sources: {len(rows)} checked; {len(results['ok'])} as the register says, {len(results['blocked'])} "
+          f"refused an automated reader, {len(results['fail'])} failed")
+    return 1 if results["fail"] else 0
+
+
+if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        self_test()
+        sys.exit(0)
+    sys.exit(main())
