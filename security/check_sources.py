@@ -5,14 +5,18 @@ or stops saying what the README relies on fails the check. A paper's DOI is chec
 (its title), because publishers often refuse automated readers. A PDF is checked only for being there and still
 a PDF: its phrases were checked by hand, on the date the register gives.
 
-FAIL (exit 1): the page is gone (404 or 410), its site no longer exists, or the page loads but a phrase is missing.
-BLOCKED (reported, not a failure): the site refused an automated reader (401, 403, 429, a server error, a timeout).
+FAIL (exit 1): the page is gone (404 or 410), its site no longer exists, its certificate fails, it redirects away
+from https, or the page loads but a phrase is missing.
+BLOCKED (reported, not a failure): the site refused an automated reader (401, 403, 429, a server error, a timeout,
+a passing network fault).
 Run: python security/check_sources.py   Offline self-test: python security/check_sources.py --self-test"""
-# Bandit B310 reviewed 8 Dec 2026: urlopen is only given https URLs read from the register, checked below.
+# Bandit B310 reviewed 8 Dec 2026: the opener is only given https URLs, checked below, and follows only https redirects.
 import html
+import http.client
 import json
 import re
 import socket
+import ssl
 import sys
 import unicodedata
 import urllib.error
@@ -48,23 +52,42 @@ def page_text(body: bytes) -> str:
     """The words of an HTML page or JSON record, tags and scripts left out."""
     text = body.decode("utf-8", "replace")
     text = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", text)
+    text = re.sub(r"(?i)</?(a|abbr|b|code|em|i|mark|small|span|strong|sub|sup|u)\b[^>]*>", "", text)  # inside a word
     return norm(re.sub(r"(?s)<[^>]+>", " ", text))
 
 
+class _HttpsOnly(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only to another https address; anything else is refused and counts as a failure."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith("https://"):
+            raise urllib.error.HTTPError(newurl, 400, "redirect away from https", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def reason(error: Exception) -> str:
+    """Why a request got no reply: "dns" only when the name is confirmed not to exist, "tls" for a certificate or
+    encryption problem (both fail), otherwise "timeout" (reported, not failed)."""
+    cause = getattr(error, "reason", error)
+    if isinstance(cause, socket.gaierror) and cause.errno in (socket.EAI_NONAME, getattr(socket, "EAI_NODATA", -5)):
+        return "dns"
+    if isinstance(cause, ssl.SSLError):
+        return "tls"
+    return "timeout"
+
+
 def fetch(url: str, timeout: int = 30):
-    """(status, body). status is an HTTP code, or "dns" when the site no longer exists, or "timeout"."""
+    """(status, body). status is an HTTP code, or "dns" when the site no longer exists, "tls", or "timeout"."""
     if not url.startswith("https://"):
         raise ValueError(f"only https sources are checked: {url}")
     request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "text/html,application/pdf,*/*"})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as reply:  # nosec B310
+        with urllib.request.build_opener(_HttpsOnly()).open(request, timeout=timeout) as reply:  # nosec B310
             return reply.status, reply.read(20_000_000)
     except urllib.error.HTTPError as e:
         return e.code, b""
-    except urllib.error.URLError as e:
-        return ("dns" if isinstance(e.reason, socket.gaierror) else "timeout"), b""
-    except (TimeoutError, socket.timeout, ConnectionError):
-        return "timeout", b""
+    except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError, http.client.HTTPException,
+            ssl.SSLError) as e:
+        return reason(e), b""
 
 
 def where(url: str) -> str:
@@ -78,6 +101,8 @@ def judge(row: dict, status, body: bytes) -> tuple:
     """("ok" | "fail" | "blocked", why) for one source."""
     if status in GONE or status == "dns":
         return "fail", f"gone ({status})"
+    if status == "tls":
+        return "fail", "its certificate or encryption failed"
     if status in BLOCKED or status == "timeout" or (isinstance(status, int) and status >= 500):
         return "blocked", f"the site refused an automated reader ({status})"
     if status != 200:
