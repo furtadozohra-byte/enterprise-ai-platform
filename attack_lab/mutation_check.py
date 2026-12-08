@@ -94,6 +94,7 @@ def main(argv=None) -> int:
     import src.diligence.file_reader as file_reader
     import src.diligence.deal_memory as deal_memory
     import src.diligence.route as route
+    import src.diligence.improve as improve
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
     import src.workflows.ma_workflow_mcp as wf
@@ -154,6 +155,11 @@ def main(argv=None) -> int:
                      [(route, "parse_plan", lambda reply, allowed, already=(): (None, []))]),
         switched_off("A27", "the list of documents an agent did not open",
                      [(route, "run_routed", _no_coverage(route.run_routed))]),
+        switched_off("A28", "the checks on the agents' proposals (every proposal is kept as written)",
+                     [(improve, "_proposal_problem", lambda p, ev: None)]),
+        switched_off("A28", "the checks on approvals (any entry marked approved is used, with or without a reason, role, date or plain words)",
+                     [(improve, "_approval_problem", lambda p: None),
+                      (improve, "approved_item_ok", lambda d, a: True)]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

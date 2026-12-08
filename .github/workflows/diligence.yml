@@ -18,6 +18,11 @@ on:
         type: choice
         default: "fixed"
         options: ["fixed", "agent"]
+      improve:
+        description: "Let the agents propose checklist improvements for a person to approve (one extra model call)"
+        type: choice
+        default: "yes"
+        options: ["yes", "no"]
 
 permissions:
   contents: read
@@ -46,6 +51,7 @@ jobs:
           LLM_MODEL: gemini/${{ inputs.model }}
           DEAL_PHASE: ${{ inputs.phase }}
           ROUTE_MODE: ${{ inputs.route }}
+          PROPOSE_IMPROVEMENTS: ${{ inputs.improve }}
         shell: bash
         run: |
           set -o pipefail
@@ -61,3 +67,4 @@ jobs:
             status_deck.pptx
             handover.md
             decisions_for_review.yaml
+            proposals_for_review.yaml

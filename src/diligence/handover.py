@@ -59,7 +59,9 @@ def build_handover(status: dict, record: dict) -> str:
         lines += [f"## {w['name']}: {w['rag']}", "",
                   f"- **Proposed owner:** {PROPOSED_OWNER.get(d, 'Steering committee')}",
                   "- **What the agent read:** " + ("; ".join(docs) if docs else "no documents recorded for this run"),
-                  "- **What the agent was asked to check:** " + "; ".join(CHECKLISTS.get(d, [])),
+                  "- **What the agent was asked to check:** " + "; ".join(CHECKLISTS.get(d, []) + [
+                      f"{a.get('item')} (added {a.get('decided_on')}, approved by {a.get('decided_by')})"
+                      for a in ((record.get("checklist_additions") or {}).get(d) or []) if isinstance(a, dict)]),
                   "- **Still to confirm:** the agent read only the documents above. A checklist item with no finding "
                   "may simply not be covered by them, so a person should confirm each one."]
         lines += ["", "**Open items, most urgent first**", ""]

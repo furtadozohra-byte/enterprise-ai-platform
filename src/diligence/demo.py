@@ -9,7 +9,8 @@ import sys
 
 from langchain_core.messages import HumanMessage
 
-from src.diligence import deal_memory
+from src.diligence import deal_memory, improve
+from src.llm_gateway import chat
 from src.diligence.handover import write_handover
 from src.diligence.status_deck import build_status, save_status, write_deck
 from src.workflows.ma_workflow_mcp import build_mcp_workflow
@@ -47,12 +48,17 @@ def summary_lines(out: dict) -> list:
 
 
 def main() -> int:
+    # checklist items a person approved from earlier proposals, if a file is given (never from the data room)
+    additions, problems = (improve.load_approved("approved_checklist.yaml") if os.path.exists("approved_checklist.yaml")
+                           else ({}, []))
     out = build_mcp_workflow().invoke({
         "messages": [HumanMessage(content="Review the Kestrel Bay Analytics data room for the buyer")],
         "documents": [], "analysis": "", "risks": [], "recommendation": "", "human_approved": False,
-        "current_step": "starting", "mcp_tool_calls": [], "data_room": True})
+        "current_step": "starting", "mcp_tool_calls": [], "data_room": True,
+        "checklist_additions": additions, "checklist_problems": problems})
     record = {k: out.get(k) for k in ("findings", "rejected_findings", "security_flags", "diligence_meter",
-                                      "review_priority", "current_step", "mcp_tool_calls", "documents_read", "routes", "change", "value", "routing",
+                                      "review_priority", "current_step", "mcp_tool_calls", "documents_read", "routes", "checklist_additions",
+                                      "change", "value", "routing",
                                       "answer_check")}
     with open("diligence_run.json", "w", encoding="utf-8") as f:
         json.dump(record, f, indent=2, ensure_ascii=False)
@@ -73,6 +79,16 @@ def main() -> int:
     save_status(status, "status.json")
     write_deck(status, "status_deck.pptx")  # the IMO weekly status deck for this run
     write_handover(status, record, "handover.md")  # one handover note per workstream, for the person taking over
+    # the agents' proposals to improve their own checklists: one model call; nothing changes until a person approves
+    if os.environ.get("PROPOSE_IMPROVEMENTS", "yes").strip().lower() != "no":
+        try:
+            proposed = improve.propose(out, chat)
+        except Exception as e:  # the run's results stand without proposals
+            proposed = {"proposals": [], "flags": [f"improvement proposals failed ({type(e).__name__}): none this run"]}
+        with open("proposals_for_review.yaml", "w", encoding="utf-8") as f:
+            f.write(improve.template(proposed["proposals"]))
+        out["security_flags"] = list(out.get("security_flags") or []) + proposed["flags"]
+        print(f"Checklist improvements proposed for a person to approve: {len(proposed['proposals'])}")
     for line in summary_lines(out):
         print(line)
     return 0 if out.get("current_step") == "awaiting_human_approval" else 1

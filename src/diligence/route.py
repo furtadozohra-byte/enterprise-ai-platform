@@ -97,7 +97,7 @@ def parse_plan(reply, allowed: list, already: tuple = ()) -> tuple[list | None, 
     return names, problems
 
 
-def run_routed(department: str, documents: dict, ask, budget: Budget | None = None) -> dict:
+def run_routed(department: str, documents: dict, ask, budget: Budget | None = None, added: tuple = ()) -> dict:
     """run_department, with the agent choosing which documents to open, inside the budget."""
     budget = budget or budget_from_env()
     entries, refused_names = catalogue(documents)
@@ -143,14 +143,14 @@ def run_routed(department: str, documents: dict, ask, budget: Budget | None = No
             break  # the agent says it has read enough
         batch = {n: documents[n] for n in names}
         while batch:  # the documents chosen must also fit the token budget; any that do not are left unopened
-            probe = build_prompt(department, batch)
+            probe = build_prompt(department, batch, added)
             if not room(probe):
                 break
             batch.pop(next(reversed(batch)))
         if not batch:
-            stopped = room(build_prompt(department, {names[0]: documents[names[0]]})) or "its budget"
+            stopped = room(build_prompt(department, {names[0]: documents[names[0]]}, added)) or "its budget"
             break
-        result = run_department(department, batch, ask)
+        result = run_department(department, batch, ask, added)
         calls += result["meter"]["model_calls"]
         tokens += result["meter"]["estimated_tokens"]
         opened += list(batch)
