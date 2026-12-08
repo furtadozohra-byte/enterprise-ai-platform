@@ -34,6 +34,26 @@ def _naive_read(path):
         return {"text": "", "hidden": [], "unreadable": None}
 
 
+def _naive_office(original):
+    """A reader that takes every word in Excel, PowerPoint, email and zip files, nothing kept aside."""
+    def read_as(kind, path, data, depth):
+        import email
+        import email.policy
+        import io
+        import re
+        import zipfile
+        if kind in ("xlsx", "pptx", "zip"):
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                return {"text": " ".join(re.sub(r"<[^>]+>", " ", z.read(n).decode("utf-8", "ignore"))
+                                         for n in z.namelist()), "hidden": [], "unreadable": None}
+        if kind == "email":
+            message = email.message_from_bytes(data, policy=email.policy.default)
+            return {"text": " ".join(p.get_payload(decode=True).decode("utf-8", "ignore") for p in message.walk()
+                                     if not p.is_multipart()), "hidden": [], "unreadable": None}
+        return original(kind, path, data, depth)
+    return read_as
+
+
 def main(argv=None) -> int:
     import yaml
 
@@ -44,6 +64,7 @@ def main(argv=None) -> int:
     import src.diligence.shield as shield
     import src.diligence.dataroom as dataroom
     import src.diligence.page_check as page_check
+    import src.diligence.file_reader as file_reader
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
     import src.workflows.ma_workflow_mcp as wf
@@ -88,6 +109,12 @@ def main(argv=None) -> int:
                      [(page_check, "check_pdf", lambda path, words, other, hidden: {
                          "drop": [set() for _ in words], "picture": ["" for _ in words], "hidden": [],
                          "ocr_pages": [], "unreadable": None})]),
+        switched_off("A25", "what a file really is (the reader goes by the file's name only)",
+                     [(file_reader, "sniff", lambda data, suffix="": file_reader._NAMED.get(suffix, "unknown"))]),
+        switched_off("A25", "the Excel, PowerPoint, email and archive readers (a naive reader that takes every word)",
+                     [(file_reader, "_read_as", _naive_office(file_reader._read_as))]),
+        switched_off("A25", "the ontology check (HR personal data held back, files labelled and misfiling noted)",
+                     [(dataroom, "check_kind", lambda role, name, text: {"withhold": None, "notes": []})]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

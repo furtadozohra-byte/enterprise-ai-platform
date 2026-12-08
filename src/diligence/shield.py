@@ -28,6 +28,7 @@ _GENERIC = frozenset("""a an and the of to in on for with by from at as or is ar
     software service services platform provider providers vendor vendors supplier suppliers licence license terms
     use used using plan january february march april may june july august september october november december""".split())
 ORIGIN_FIELDS = ("vendor", "model", "licence")
+MAX_NOTES = 5
 MAX_ORIGIN_CHARS = 80
 _SHA = re.compile(r"[0-9a-f]{64}")
 _COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
@@ -107,6 +108,12 @@ def guard(department: str, documents: dict, baseline: dict, prints: dict, quaran
             kinds = ", ".join(dict.fromkeys(tidy_evidence(h)["kind"] for h in evidence))
             flags.append(f"{shown_name(name)} holds text a person would not see on the page ({kinds}): the "
                          f"{department} agent read only the visible text; the hidden text is shown to the reviewer")
+        notes = (details.get("notes") or {}).get(name)
+        if isinstance(notes, list):  # what the file really is, where it may belong, what an archive or email held
+            shown = [n[:300] for n in notes if isinstance(n, str)]
+            flags += [f"{shown_name(name)}: {n}" for n in shown[:MAX_NOTES]]
+            if len(shown) > MAX_NOTES:
+                flags.append(f"{shown_name(name)}: {len(shown) - MAX_NOTES} more note(s) for the reviewer")
         pages = (details.get("ocr") or {}).get(name)
         if ocr is not None and isinstance(pages, list) and pages:  # a note for the reviewer, not a flag
             ocr[name] = [p for p in pages if isinstance(p, int)][:50]
@@ -127,6 +134,15 @@ def compare(baseline: dict, prints: dict, areas_read: set) -> dict:
     return {"changed": sorted(n for n in prints if n in baseline and baseline[n] != prints[n]),
             "added": sorted(n for n in prints if baseline and n not in baseline),
             "removed": sorted(n for n in in_scope if n not in prints)}
+
+
+def duplicate_flags(prints: dict) -> list:
+    """Files with the same fingerprint, filed more than once (within an area or across areas)."""
+    same = {}
+    for name, sha in sorted(prints.items()):
+        same.setdefault(sha, []).append(name)
+    return [f"the same file is filed {len(names)} times: {', '.join(shown_name(n) for n in names)}: a person "
+            "checks which copy is meant to be there" for names in same.values() if len(names) > 1]
 
 
 def removed_flags(removed: list) -> list:

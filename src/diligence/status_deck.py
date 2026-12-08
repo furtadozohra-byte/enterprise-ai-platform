@@ -304,8 +304,8 @@ def regulatory_line(r: dict) -> str:
 
 NAVY, TEAL, GOLD, INK, GREY, RULE = "0B1F3A", "2BB3A6", "B8913A", "1B2533", "6B7280", "D9DEE5"
 PAPER, BAND, ZEBRA = "FFFFFF", "EEF1F5", "F7F8FA"
-RAG_COLOUR = {"RED": "B3261E", "AMBER": "C77700", "GREEN": "2E7D32"}
-RAG_TINT = {"RED": "F8E1DF", "AMBER": "FCEBD3", "GREEN": "E3F1E4"}
+RAG_COLOUR = {"RED": "B3261E", "AMBER": "A38800", "GREEN": "2E7D32"}  # amber drawn as a deep yellow
+RAG_TINT = {"RED": "F8E1DF", "AMBER": "FBF3CF", "GREEN": "E3F1E4"}
 SEVERITY_RAG = {"HIGH": "RED", "MEDIUM": "AMBER", "LOW": "GREEN", "GOOD": "GREEN"}
 CONTENT_BOTTOM = 6.62  # inches: tables and lists stop here so the "+N more" line and the footer stay clear
 

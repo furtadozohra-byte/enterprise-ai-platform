@@ -184,7 +184,7 @@ def _department_documents(department: str, calls: list, flags: list, key: str | 
         # Independent check, 7 Dec 2026: this fallback reads without a pass, so it is flagged, never silent.
         flags.append(f"the {department} agent's documents were read without a pass: the data-room server could not "
                      f"be reached ({type(tool_error).__name__}); the area fence held, the identity check did not run")
-        data, route = {"documents": {}, "sha256": {}, "hidden": {}, "unreadable": {}, "ocr": {}}, "MCP::fallback_direct_data_room"
+        data, route = {"documents": {}, "sha256": {}, "hidden": {}, "unreadable": {}, "ocr": {}, "notes": {}}, "MCP::fallback_direct_data_room"
         for name in list_documents(department):
             try:
                 found = {}
@@ -196,13 +196,15 @@ def _department_documents(department: str, calls: list, flags: list, key: str | 
                     data["unreadable"][name] = found["unreadable"]
                 if found.get("ocr"):
                     data["ocr"][name] = found["ocr"]
+                if found.get("notes"):
+                    data["notes"][name] = found["notes"]
             except AccessRefused as e:
                 data["refused"] = str(e)
     if data.get("refused"):
         flags.append(f"access refused for the {department} agent: {data['refused']}")
     docs = data.get("documents") if isinstance(data.get("documents"), dict) else {}
     if details is not None:  # the shield's evidence, kept only for documents this agent actually received
-        for part in ("sha256", "hidden", "unreadable", "ocr"):
+        for part in ("sha256", "hidden", "unreadable", "ocr", "notes"):
             value = data.get(part) if isinstance(data.get(part), dict) else {}
             details[part] = {n: v for n, v in value.items() if n in docs}
     verified = f"verified {data['verified_as']}; " if data.get("verified_as") else ""
@@ -323,6 +325,7 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
                                                         "benefits": len(value["targets"]), **meter["value"]})
     compared = data_room_shield.compare(baseline, prints, areas_read)
     flags += data_room_shield.removed_flags(compared["removed"])
+    flags += data_room_shield.duplicate_flags(prints)
     if unavailable:
         flags.append(f"the model could not be reached for {len(unavailable)} agent call(s) ({', '.join(sorted(set(unavailable)))}): "
                      "those agents' work is missing, not clean")

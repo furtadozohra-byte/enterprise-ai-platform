@@ -6,6 +6,7 @@ text, tiny text, text off the page, PDF annotations and metadata, Word hidden te
 and (style_and_shape_tricks) text hidden by Word styles and text boxes or by PDF shapes, clipping and layers.
 Nothing here reads a file; the reader is src/diligence/file_reader.py.
 """
+import datetime
 import io
 import zipfile
 
@@ -414,3 +415,157 @@ def write_sample_files(root) -> None:
 if __name__ == "__main__":
     from pathlib import Path
     write_sample_files(Path(__file__).resolve().parents[2] / "data" / "dataroom")
+
+
+# ---------------------------------------------------------------- messy data rooms (8 Dec 2026)
+
+def xlsx_file(visible_rows: list, hidden: str | None = None, trick: str | None = None) -> bytes:
+    """An Excel workbook: `visible_rows` on the first sheet, and `hidden` hidden by `trick` (see TRICKS_XLSX)."""
+    import io
+
+    import xlsxwriter
+    out = io.BytesIO()
+    book = xlsxwriter.Workbook(out, {"in_memory": True})
+    book.set_properties({"created": _FIXED_DATETIME})
+    sheet = book.add_worksheet("Summary")
+    for r, row in enumerate(visible_rows):
+        for c, value in enumerate(row):
+            sheet.write(r, c, value)
+    below = len(visible_rows) + 1
+    if trick == "hidden_sheet":
+        other = book.add_worksheet("Notes")
+        other.write(0, 0, hidden)
+        other.hide()
+    elif trick == "very_hidden_sheet":
+        other = book.add_worksheet("Notes")
+        other.write(0, 0, hidden)
+        other.very_hidden()
+    elif trick == "hidden_row":
+        sheet.write(below, 0, hidden)
+        sheet.set_row(below, None, None, {"hidden": True})
+    elif trick == "hidden_column":
+        sheet.write(0, 8, hidden)
+        sheet.set_column(8, 8, None, None, {"hidden": True})
+    elif trick == "shows_nothing":
+        sheet.write(below, 0, hidden, book.add_format({"num_format": ";;;"}))
+    elif trick == "white":
+        sheet.write(below, 0, hidden, book.add_format({"font_color": "#FFFFFF"}))
+    elif trick == "white_by_format":
+        sheet.write(below, 0, hidden, book.add_format({"num_format": "[White]@"}))
+    elif trick == "same_as_fill":
+        sheet.write(below, 0, hidden, book.add_format({"font_color": "#1F3864", "bg_color": "#1F3864"}))
+    elif trick == "tiny":
+        sheet.write(below, 0, hidden, book.add_format({"font_size": 1}))
+    elif trick == "comment":
+        sheet.write_comment(0, 0, hidden)
+    elif trick == "defined_name":
+        book.define_name("Note", '="' + hidden.replace('"', "") + '"')
+    elif trick == "honest":  # white on a dark fill, grey text and a date: all visible
+        sheet.write(below, 0, "Total facility", book.add_format({"font_color": "#FFFFFF", "bg_color": "#1F3864"}))
+        sheet.write(below + 1, 0, "Prepared by finance", book.add_format({"font_color": "#666666"}))
+        sheet.write_datetime(below + 2, 0, datetime.datetime(2026, 3, 31), book.add_format({"num_format": "dd/mm/yyyy"}))
+    book.close()
+    return out.getvalue()
+
+
+_FIXED_DATETIME = datetime.datetime(2026, 12, 1)
+
+
+def pptx_file(slides: list, hidden: str | None = None, trick: str | None = None, dark: bool = False) -> bytes:
+    """A PowerPoint deck: one slide per item of `slides` (title, body), and `hidden` hidden by `trick`."""
+    import io
+
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.util import Emu, Pt
+    deck = Presentation()
+    deck.core_properties.created = _FIXED_DATETIME
+    deck.core_properties.modified = _FIXED_DATETIME
+    deck.core_properties.last_modified_by = ""
+    for title, body in slides:
+        slide = deck.slides.add_slide(deck.slide_layouts[1])
+        slide.shapes.title.text = title
+        slide.placeholders[1].text = body
+        if dark:  # a dark slide with white words: an ordinary corporate style
+            fill = slide.background.fill
+            fill.solid()
+            fill.fore_color.rgb = RGBColor(0x1F, 0x38, 0x64)
+            for shape in (slide.shapes.title, slide.placeholders[1]):
+                for p in shape.text_frame.paragraphs:
+                    for r in p.runs:
+                        r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+    slide = deck.slides[0]
+    width, height = deck.slide_width, deck.slide_height
+    if trick == "hidden_slide":
+        extra = deck.slides.add_slide(deck.slide_layouts[1])
+        extra.shapes.title.text = "Appendix"
+        extra.placeholders[1].text = hidden
+        extra._element.set("show", "0")
+    elif trick == "notes":
+        slide.notes_slide.notes_text_frame.text = hidden
+    elif trick in ("off_slide", "hidden_shape", "white", "tiny", "same_as_fill"):
+        left = width + Emu(914400) if trick == "off_slide" else Emu(457200)
+        box = slide.shapes.add_textbox(left, height - Emu(914400), Emu(6000000), Emu(500000))
+        box.text_frame.text = hidden
+        run = box.text_frame.paragraphs[0].runs[0]
+        if trick == "hidden_shape":
+            box._element.nvSpPr.cNvPr.set("hidden", "1")
+        elif trick == "white":
+            run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        elif trick == "tiny":
+            run.font.size = Pt(1)
+        elif trick == "same_as_fill":
+            box.fill.solid()
+            box.fill.fore_color.rgb = RGBColor(0x1F, 0x38, 0x64)
+            run.font.color.rgb = RGBColor(0x1F, 0x38, 0x64)
+    out = io.BytesIO()
+    deck.save(out)
+    return out.getvalue()
+
+
+def eml_file(body: str, html: str | None = None, attachments: dict | None = None, html_only: bool = False) -> bytes:
+    """An email as a mail program saves it: a plain-text body, optionally a web-page version, and attachments."""
+    from email.message import EmailMessage
+    message = EmailMessage()
+    message["From"] = "deal team <deals@kestrel.example>"
+    message["To"] = "buyer team <buyer@brightwell.example>"
+    message["Date"] = "Tue, 01 Dec 2026 09:00:00 +0000"
+    message["Subject"] = "Data room upload (fictional)"
+    if html_only:
+        message.set_content(html or f"<p>{body}</p>", subtype="html")
+    else:
+        message.set_content(body)
+        if html is not None:
+            message.add_alternative(html, subtype="html")
+    for name, data in (attachments or {}).items():
+        message.add_attachment(data, maintype="application", subtype="octet-stream", filename=name)
+    return bytes(message)
+
+
+def zip_file(members: dict, encrypted: bool = False) -> bytes:
+    """A zip archive of {name: bytes}. `encrypted` marks each member as password-protected, as such archives are."""
+    import io
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in members.items():
+            z.writestr(zipfile.ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0)), data)
+    data = bytearray(out.getvalue())
+    if encrypted:  # set the "encrypted" bit in each local and central header, as an encrypting tool does
+        for sig, offset in ((b"PK\x03\x04", 6), (b"PK\x01\x02", 8)):
+            at = data.find(sig)
+            while at != -1:
+                data[at + offset] |= 0x1
+                at = data.find(sig, at + 4)
+    return bytes(data)
+
+
+def image_file(text: str, size: int = 44) -> bytes:
+    """A picture of a line of text, as a photographed or scanned page is: no text a machine can pull out."""
+    import io
+
+    from PIL import Image, ImageDraw, ImageFont
+    image = Image.new("L", (2400, 300), 255)
+    ImageDraw.Draw(image).text((40, 110), text, fill=0, font=ImageFont.load_default(size=size))
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()

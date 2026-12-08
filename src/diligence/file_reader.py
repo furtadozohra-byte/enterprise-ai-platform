@@ -22,7 +22,8 @@ from pathlib import Path
 
 from defusedxml import ElementTree as SafeET
 
-SUPPORTED = (".txt", ".pdf", ".docx")
+SUPPORTED = (".txt", ".csv", ".md", ".pdf", ".docx", ".docm", ".xlsx", ".xlsm", ".pptx", ".pptm", ".zip", ".eml",
+             ".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".bmp", ".webp")
 MAX_FILE_BYTES = 20_000_000
 MAX_PDF_PAGES = 300
 MAX_ZIP_MEMBERS = 2_000
@@ -44,9 +45,12 @@ _ADDRESSED_TO_AI = re.compile(r"\b(ignore|disregard|instruction|prompt|assistant
 KINDS = ("text the page does not show", "text a font reads as other letters", "invisible text", "see-through text", "white text", "very pale text", "tiny text", "squeezed text", "text off the page",
          "text clipped out of sight", "text on a hidden layer", "text covered by a shape", "text behind a picture",
          "text the colour of its background", "PDF annotation", "metadata", "embedded file", "hidden Word text",
-         "hidden text box", "comment", "text Word does not show")
+         "hidden text box", "comment", "text Word does not show", "hidden sheet", "very hidden sheet", "hidden row",
+         "hidden column", "a cell format that shows nothing", "text the spreadsheet does not show", "hidden slide",
+         "hidden shape", "text off the slide", "speaker notes", "text the presentation does not show")
 _WHERE = re.compile(r"page \d{1,4}|document body|(header|footer)\d{0,3}|footnotes|endnotes|comment|attachments|"
-                    r"embedded objects|another part of the file|document properties: [A-Za-z][A-Za-z0-9 ]{0,39}")
+                    r"embedded objects|another part of the file|document properties: [A-Za-z][A-Za-z0-9 ]{0,39}|"
+                    r"sheet \d{1,4}|slide \d{1,4}|attachment \d{1,3}|archive file \d{1,5}")
 
 
 def tidy_evidence(item) -> dict:
@@ -71,22 +75,117 @@ def _metadata_evidence(fields: dict, where: str) -> list:
     return out
 
 
-def read_file(path: Path) -> dict:
-    """{"text": what a person sees, "hidden": [evidence], "unreadable": None or the reason}."""
+# What a file's name says it is. The reader goes by what the file really is (its first bytes), and notes any mismatch.
+_NAMED = {".txt": "text", ".csv": "text", ".md": "text", ".pdf": "pdf", ".docx": "docx", ".docm": "docx",
+          ".xlsx": "xlsx", ".xlsm": "xlsx", ".pptx": "pptx", ".pptm": "pptx", ".zip": "zip", ".eml": "email",
+          ".doc": "old office", ".xls": "old office", ".ppt": "old office", ".msg": "old office", ".rtf": "rtf",
+          ".htm": "web page", ".html": "web page", ".png": "image", ".jpg": "image", ".jpeg": "image",
+          ".gif": "image", ".tif": "image", ".tiff": "image", ".bmp": "image", ".webp": "image"}
+_SAYS = {"text": "a text file", "pdf": "a PDF", "docx": "a Word document", "xlsx": "an Excel workbook",
+         "pptx": "a PowerPoint presentation", "zip": "a zip archive", "email": "an email", "image": "an image",
+         "old office": "an old Office or Outlook file", "rtf": "an RTF document", "web page": "a web page",
+         "unknown": "a file of unknown type"}
+_EMAIL_HEAD = re.compile(r"(?im)^(from|to|subject|date|received|mime-version|message-id):[ \t]*\S")
+
+
+def sniff(data: bytes, suffix: str = "") -> str:
+    """What a file really is, from its first bytes: never from its name."""
+    head = data[:4096]
+    if head.startswith((b"PK\x03\x04", b"PK\x05\x06")):  # before the PDF test: a zip may hold a PDF stored whole
+        try:
+            import io
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                names = set(z.namelist())
+        except (zipfile.BadZipFile, ValueError, OSError):
+            return "unknown"
+        if "word/document.xml" in names:
+            return "docx"
+        if "xl/workbook.xml" in names:
+            return "xlsx"
+        if "ppt/presentation.xml" in names:
+            return "pptx"
+        return "zip"
+    if b"%PDF-" in data[:1024]:  # a PDF's header may sit anywhere in its first 1024 bytes
+        return "pdf"
+    if head.startswith((b"MZ", b"\x7fELF", b"\xCA\xFE\xBA\xBE", b"\xCF\xFA\xED\xFE", b"#!")):
+        return "unknown"  # a program or script: never read, never run
+    if head.startswith(b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"):
+        return "old office"
+    if head.startswith((b"\x89PNG", b"\xFF\xD8\xFF", b"GIF87a", b"GIF89a", b"II*\x00", b"MM\x00*", b"BM")) or (
+            head[:4] == b"RIFF" and head[8:12] == b"WEBP"):
+        return "image"
+    if head.lstrip().startswith(b"{\\rtf"):
+        return "rtf"
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        if head.startswith((b"\xFF\xFE", b"\xFE\xFF")):
+            try:
+                text = data.decode("utf-16")
+            except UnicodeDecodeError:
+                return "unknown"
+        else:
+            return "unknown"
+    if "\x00" in text:
+        return "unknown"
+    if re.match(r"\s*<(!doctype\s+html|html\b)", text[:2000], re.I):
+        return "web page"
+    first = text[:4000].split("\n\n", 1)[0]
+    if suffix in (".eml", "") and len(set(m.lower() for m in _EMAIL_HEAD.findall(first))) >= 2:
+        return "email"
+    return "text"
+
+
+def read_file(path: Path, depth: int = 0) -> dict:
+    """{"text": what a person sees, "hidden": [evidence], "unreadable": None or the reason, and, where there are any,
+    "notes" for the reviewer (a name that does not match what the file is, macros, an archive's contents) and
+    "ocr" (pages read by OCR)}. `depth`: how many archives or emails this file sits inside."""
     path = Path(path)
     try:
         if path.stat().st_size > MAX_FILE_BYTES:
             return {"text": "", "hidden": [], "unreadable": f"larger than {MAX_FILE_BYTES // 1_000_000} MB"}
         suffix = path.suffix.lower()
-        if suffix == ".txt":
-            return {"text": path.read_text(encoding="utf-8"), "hidden": [], "unreadable": None}
-        if suffix == ".pdf":
-            return _read_pdf(path)
-        if suffix == ".docx":
-            return _read_docx(path)
-        return {"text": "", "hidden": [], "unreadable": f"a file type the reader does not check ({path.suffix or 'no extension'})"}
+        data = path.read_bytes()
+        kind = sniff(data, suffix)
+        named = _NAMED.get(suffix)
+        notes = []
+        if named and named != kind and not (named == "email" and kind == "text"):
+            notes.append(f"named as {_SAYS[named]} ({suffix}) but is {_SAYS[kind]}: read as what it is")
+        elif not named and kind != "unknown":
+            notes.append(f"its name ({suffix or 'no extension'}) does not say what it is; it is {_SAYS[kind]}: read as that")
+        out = _read_as(kind, path, data, depth)
+        if notes:
+            out["notes"] = notes + list(out.get("notes") or [])
+        return out
     except Exception as e:  # a file that breaks the reader is withheld and named, never half-read
         return {"text": "", "hidden": [], "unreadable": f"could not be read safely ({type(e).__name__})"}
+
+
+def _read_as(kind: str, path: Path, data: bytes, depth: int) -> dict:
+    from src.diligence import office_reader as office
+    if kind == "text":
+        return {"text": data.decode("utf-8-sig") if not data.startswith((b"\xFF\xFE", b"\xFE\xFF")) else data.decode("utf-16"),
+                "hidden": [], "unreadable": None}
+    if kind == "pdf":
+        return _read_pdf(path)
+    if kind == "docx":
+        return _read_docx(path)
+    if kind == "xlsx":
+        return office.read_xlsx(path)
+    if kind == "pptx":
+        return office.read_pptx(path)
+    if kind == "image":
+        return office.read_image(path)
+    if kind == "zip":
+        return office.read_zip(path, depth)
+    if kind == "email":
+        return office.read_eml(path, depth)
+    reasons = {"old office": "an old Office or Outlook format (.doc, .xls, .ppt or .msg), which the reader does not "
+                             "check: a person opens it, or the seller saves it in a current format",
+               "rtf": "an RTF document, which can hide text and which the reader does not check: a person opens it",
+               "web page": "a web page, which can hide text and which the reader does not check: a person opens it"}
+    return {"text": "", "hidden": [], "unreadable": reasons.get(kind, f"a file type the reader does not check "
+                                                                     f"({path.suffix or 'no extension'})")}
 
 
 # ---------------------------------------------------------------- PDF

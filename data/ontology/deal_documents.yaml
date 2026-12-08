@@ -1,0 +1,103 @@
+# Deal-document ontology (8 Dec 2026): the kinds of document a data room holds, which clean-team area each belongs
+# to, whether it holds personal data about individual employees, and the words that mark it. Code reads this file
+# (src/diligence/ontology.py) to label files whose names say nothing, to spot files filed in the wrong area, and to
+# keep HR personal data away from every agent but HR's. It is a plain, reviewable list, not a model.
+#
+# Where the Financial Industry Business Ontology (FIBO, EDM Council) has a matching concept, its IRI is recorded,
+# so the labels line up with the industry's own terms. Only concepts checked on spec.edmcouncil.org are listed.
+#
+# Fields: label (as a person would say it), areas (the clean-team areas it may properly sit in, the first being its
+# home), personal_data (true when it
+# names individual employees), title_words (words that, in a file name, say what it is), cues (words and phrases in
+# the text that mark it; a document is labelled only when at least `min_cues` distinct cues are found).
+
+min_cues: 3
+
+types:
+  loan_facility:
+    label: a loan or credit facility agreement
+    areas: [finance, legal]
+    fibo: https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan
+    title_words: [loan, facility, credit, rcf, debt, borrowing, lender]
+    cues: [facility agreement, borrower, lender, interest, repay, drawdown, covenant, revolving credit, margin,
+           change of control, security, prepayment, event of default]
+  management_accounts:
+    label: management or statutory accounts
+    areas: [finance]
+    title_words: [accounts, financials, management, p&l, pnl, budget, forecast, statements]
+    cues: [revenue, ebitda, gross margin, operating profit, balance sheet, cash flow, profit and loss, deferred revenue,
+           year to, unaudited, audited, net assets, turnover]
+  investor_presentation:
+    label: an investor or management presentation
+    areas: [finance]
+    title_words: [investor, presentation, deck, im, teaser, cim]
+    cues: [investment highlights, growth, market, customers, pipeline, recurring revenue, management team,
+           opportunity, valuation, arr]
+  customer_contract:
+    label: a customer contract
+    areas: [commercial, legal]
+    fibo: https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/WrittenContract
+    title_words: [customer, contract, agreement, msa, order, sow, subscription, client]
+    cues: [customer, services, term, termination, renewal, service levels, fees, order form, subscription,
+           liability, governing law, notice]
+  supplier_terms:
+    label: supplier terms
+    areas: [commercial, legal]
+    fibo: https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/WrittenContract
+    title_words: [supplier, vendor, procurement, purchase, terms]
+    cues: [supplier, purchase, supply, hosting, price increase, minimum commitment, termination, invoice, delivery]
+  tax:
+    label: a tax return, computation or tax authority letter
+    areas: [tax]
+    title_words: [tax, hmrc, vat, ct600, corporation]
+    cues: [corporation tax, vat, hmrc, tax return, computation, r&d, tax credit, enquiry, transfer pricing, paye,
+           deferred tax, tax losses]
+  compliance_policy:
+    label: a compliance policy or record
+    areas: [compliance, legal]
+    title_words: [policy, compliance, bribery, gdpr, privacy, register, ropa, dpia, sanctions]
+    cues: [anti-bribery, bribery act, data protection, personal data, gdpr, lawful basis, processing, sanctions,
+           whistleblowing, dpia, retention period, controller]
+  it_security:
+    label: a technology or security record
+    areas: [it]
+    title_words: [it, security, systems, inventory, pentest, encryption, cyber, technology, infrastructure]
+    cues: [penetration test, vulnerability, encryption, systems, inventory, security review, patch, access control,
+           backup, iso 27001, soc 2, end of life, firewall]
+  legal_record:
+    label: a legal record (IP, licences, corporate or litigation)
+    areas: [legal]
+    title_words: [legal, ip, assignment, licence, license, minutes, articles, shareholders, litigation, terms]
+    cues: [intellectual property, assignment, licence, license, board, shareholders, articles of association,
+           litigation, claim, warranty, indemnity, governing law, founders]
+  hr_employment:
+    label: employment records about individual staff
+    areas: [hr]
+    personal_data: true
+    title_words: [hr, employee, employment, staff, payroll, salary, people, contracts, bonus, retention, personnel]
+    cues: [employee, employment, salary, notice period, contract of employment, bonus, pension contribution,
+           start date, national insurance, date of birth, payroll, sickness, disciplinary, grievance, home address,
+           annual leave, job title, line manager]
+  staff_survey:
+    label: a staff survey (in aggregate)
+    areas: [change, hr]
+    title_words: [survey, pulse, engagement, staff]
+    cues: [survey, respondents, answered, concern, understood, engagement, morale]
+  integration_plan:
+    label: an integration plan
+    areas: [change, value]
+    title_words: [integration, plan, planning, day 1, day one, 100 day, tsa]
+    cues: [integration, day 1, day one, 100 days, milestone, transitional services, workstream, cutover]
+  value_case:
+    label: a deal value case or integration status report
+    areas: [value, change]
+    title_words: [value, synergy, synergies, status, report, case, benefits]
+    cues: [synergy, synergies, benefit, value case, target, saving, on track, behind, achieved, cross-selling]
+
+# Personal data about individual employees, on any area but HR's, is held back for the HR clean team. These marks
+# are enough on their own, wherever they appear: an employee's National Insurance number or date of birth, or a
+# table of named staff with their pay.
+personal_data_marks:
+  national_insurance: '\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b'
+  date_of_birth: '(?i)\b(date of birth|d\.o\.b\.?|dob)\b'
+  named_pay: '(?im)^[^\n]{0,60}\b[A-Z][a-z]+ [A-Z][a-z]+\b[^\n]{0,80}\b(salary|base pay|pay|wage)\b[^\n]{0,40}£\s?\d'
