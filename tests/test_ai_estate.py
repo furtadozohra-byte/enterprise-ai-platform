@@ -126,7 +126,8 @@ def test_hr_ai_stays_in_the_hr_clean_team_and_hr_documents_are_never_read():
 def test_ai_in_the_data_room_that_no_finding_quotes_is_listed_and_quoted_ai_is_not():
     texts = {"it": {"it/inv.txt": "SYSTEMS INVENTORY, Example Ltd. Fictional sample about AI.\n"
                                   "The support chatbot answers customers directly. AI tools in use: a code assistant."}}
-    out = build([_f("TECH-1", "it", "The support chatbot answers customers directly.", "support chatbot")], texts, {})
+    out = build([_f("TECH-1", "it", "The support chatbot answers customers directly.", "support chatbot",
+                    document="it/inv.txt")], texts, {})
     assert [u["sentence"] for u in out["unreviewed"]] == ["AI tools in use: a code assistant."]
     many = {"it": {"it/inv.txt": " ".join(f"AI tool number {i} is used." for i in range(25))}}
     out = build([], many, {})
@@ -240,7 +241,7 @@ def test_impact_assessments_read_as_done_or_missing_by_their_own_words():
 def test_a_document_saying_there_are_no_terms_is_a_gap_not_terms():
     sentence = "The AI sales assistant is bought from a supplier."
     row = _one(sentence, "sales assistant", extra={"legal": {"legal/t.txt": "There is no contract or licence for the sales assistant."}})
-    assert any("no terms" in g.lower() for g in row["systems"][0]["gaps"])
+    assert any("no valid terms" in g for g in row["systems"][0]["gaps"])
 
 
 def test_ai_later_in_a_partly_quoted_sentence_is_still_listed_and_quarantined_quotes_cover_nothing():
@@ -313,3 +314,141 @@ def test_the_slide_says_how_a_part_came_in_not_just_its_name():
     text = "\n".join(c.text for s in Presentation(path).slides for sh in s.shapes if sh.has_table
                      for row in sh.table.rows for c in row.cells)
     assert "third-party language model bought from a supplier" in text
+
+
+# --- Second independent check, 9 Dec 2026: each failed before its fix ---------------------------------------------
+
+def _plan_row(plan, quote="The AI support chatbot answers customers directly.", system="support chatbot"):
+    return _one(quote, system, plans={"change/p.txt": plan})["systems"][0]
+
+
+def _flagged(row):
+    return [x for x in row["integration"] if "its provider" in x]
+
+
+def _shown(row):
+    return [x for x in row["integration"] if "a person reads it" in x]
+
+
+def test_a_chain_of_parts_does_not_crash():
+    texts = {"it": {"it/i.txt": "The GPT engine behind the support chatbot answers. The support chatbot behind the help "
+                                "portal is AI."}}
+    out = build([_f("A", "it", "The GPT engine behind the support chatbot answers.", "GPT engine"),
+                 _f("B", "it", "The GPT engine behind the support chatbot answers.", "support chatbot"),
+                 _f("C", "it", "The support chatbot behind the help portal is AI.", "help portal")], texts, {})
+    assert len(out["systems"]) == 1 and sorted(out["systems"][0]["parts"]) == ["GPT engine", "support chatbot"]
+
+
+def test_a_part_behind_two_systems_is_shown_for_a_person_not_dropped():
+    texts = {"it": {"it/i.txt": "The GPT engine behind the support chatbot is AI. The GPT engine behind the sales chatbot is AI."}}
+    out = build([_f("A", "it", "The GPT engine behind the support chatbot is AI.", "GPT engine"),
+                 _f("B", "it", "The GPT engine behind the support chatbot is AI.", "support chatbot"),
+                 _f("C", "it", "The GPT engine behind the sales chatbot is AI.", "sales chatbot")], texts, {})
+    engine = [r for r in out["systems"] if r["system"] == "GPT engine"][0]
+    assert any("more than one system" in g for g in engine["gaps"])
+
+
+def test_plans_are_never_dropped_and_flagged_only_when_the_use_sits_right_by_the_name():
+    clear = _plan_row("From Day 100 the buyer plans to use the support chatbot to screen job applicants.")
+    assert _flagged(clear)
+    for plan in ("The buyer will use the support chatbot and its AI model to screen job applicants.",
+                 "The buyer will use the support chatbot, once its data feeds from the group CRM are connected and "
+                 "fully tested, to screen job applicants.",
+                 "The buyer will keep the support chatbot while Workday screens job applicants.",
+                 "Alongside the support chatbot, HireRight will screen job applicants.",
+                 "The buyer will not use the support chatbot to screen job applicants."):
+        row = _plan_row(plan)
+        assert not _flagged(row) and _shown(row), plan
+    row = _plan_row("The buyer plans to use the support chatbot to screen job applicants, not to answer customers.")
+    assert _flagged(row), "a 'not' after the planned use does not cancel it"
+
+
+def test_a_shown_plan_is_never_escalated_as_making_the_buyer_the_provider():
+    from src.diligence.status_deck import build_status
+    estate = _one("The AI support chatbot answers customers directly.", "support chatbot",
+                  plans={"change/p.txt": "The buyer will not use the support chatbot to screen job applicants."})
+    steps = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})["next_steps"]
+    assert not any("its provider" in s for s in steps)
+    assert any("support chatbot" in s and "read" in s for s in steps)
+
+
+def test_rebrand_or_retrain_of_something_else_in_the_sentence_is_not_flagged():
+    hiring = "The AI screening chatbot screens job applicants and ranks candidates."
+    for plan in ("The buyer will rebrand the website and keep the screening chatbot.",
+                 "The screening chatbot stays as it is and the data team will retrain the pricing model."):
+        assert not _flagged(_plan_row(plan, hiring, "screening chatbot")), plan
+    assert _flagged(_plan_row("The screening chatbot will be relaunched under the buyer's brand.", hiring, "screening chatbot"))
+
+
+def test_a_plan_for_a_part_is_read_on_its_system():
+    texts = {"it": {"it/i.txt": "The GPT engine behind the support chatbot is AI."}}
+    out = build([_f("A", "it", "The GPT engine behind the support chatbot is AI.", "GPT engine"),
+                 _f("B", "it", "The GPT engine behind the support chatbot is AI.", "support chatbot")], texts,
+                {"change/p.txt": "The buyer plans to use the GPT engine to screen job applicants."})
+    assert _flagged(out["systems"][0])
+
+
+def test_a_one_word_name_joins_but_never_reads_other_systems_sentences():
+    texts = {"it": {"it/i.txt": "The AI support chatbot answers customers. The sales chatbot was bought and is used on "
+                                "personal accounts."}}
+    out = build([_f("A", "it", "The AI support chatbot answers customers.", "support chatbot"),
+                 _f("B", "it", "The chatbot is AI.", "chatbot")], texts,
+                {"change/p.txt": "The buyer plans to use the sales chatbot to screen job applicants."})
+    row = out["systems"][0]
+    assert not any("shadow" in c or "bought" in c for c in row["came_in"]) and not row["integration"]
+
+
+def test_a_shared_short_name_reads_no_sentences_and_joins_its_own_ai_form():
+    texts = {"it": {"it/i.txt": "The in-house language model was built in-house. The third-party language model was bought."}}
+    out = build([_f("A", "it", "The in-house language model was built in-house.", "in-house language model"),
+                 _f("B", "it", "The third-party language model was bought.", "third-party language model"),
+                 _f("C", "it", "The language model is AI.", "language model"),
+                 _f("D", "it", "The AI language model is AI.", "AI language model")], texts,
+                {"change/p.txt": "The buyer plans to use the third-party language model to screen job applicants."})
+    short = [r for r in out["systems"] if r["system"] in ("language model", "AI language model")]
+    assert len(short) == 1 and short[0]["came_in"] == [] and not short[0]["integration"]
+
+
+def test_a_part_and_its_system_each_keep_how_they_came_in():
+    texts = {"it": {"it/i.txt": "The GPT engine behind the support chatbot is AI. The support chatbot was built in-house "
+                                "and the GPT engine was bought from a supplier."}}
+    out = build([_f("A", "it", "The GPT engine behind the support chatbot is AI.", "GPT engine"),
+                 _f("B", "it", "The GPT engine behind the support chatbot is AI.", "support chatbot")], texts, {})
+    came_in = out["systems"][0]["came_in"]
+    assert "built by the company" in came_in and "GPT engine: bought from a supplier" in came_in
+    assert "GPT engine: built by the company" not in came_in
+
+
+def test_an_assessment_never_carried_out_is_missing():
+    gaps = _one("The AI hiring assistant screens job applicants. The hiring assistant's DPIA was never carried out.",
+                "hiring assistant", dept="compliance")["systems"][0]["gaps"]
+    assert any("missing or not done" in g for g in gaps)
+
+
+def test_terms_that_are_unsigned_expired_or_lost_are_a_gap():
+    for legal in ("The contract for the sales assistant has not been signed.",
+                  "The licence for the sales assistant expired and was never renewed.",
+                  "Nobody could find a contract for the sales assistant."):
+        row = _one("The AI sales assistant is bought from a supplier.", "sales assistant",
+                   extra={"legal": {"legal/t.txt": legal}})["systems"][0]
+        assert any("no valid terms" in g for g in row["gaps"]), legal
+
+
+def test_a_first_line_is_skipped_as_a_title_only_when_a_finding_quotes_that_document():
+    for text in ("CRM, ERP AND LLM tools: staff use ChatGPT, an AI assistant.\nMore.",
+                 "CEO AND CFO approved the AI pricing engine."):
+        assert build([], {"it": {"it/c.txt": text}}, {})["unreviewed"], text
+
+
+def test_a_quote_covers_only_its_own_document():
+    out = build([_f("F-1", "finance", "Staff use the AI tool daily", document="finance/a.txt")],
+                {"finance": {"finance/a.txt": "Staff use the AI tool daily."},
+                 "it": {"it/b.txt": "Staff use the AI tool daily to screen job applicants on personal accounts."}}, {})
+    assert [u["document"] for u in out["unreviewed"]] == ["it/b.txt"]
+
+
+def test_ai_built_on_a_suppliers_model_is_not_called_bought():
+    for sentence, expected in (("The AI sales assistant is built on a supplier's model.", ["built on a supplier's model or service"]),
+                               ("The AI sales assistant was built in-house on a third-party language model.",
+                                ["built on a supplier's model or service", "built by the company"])):
+        assert sorted(_one(sentence, "sales assistant")["systems"][0]["came_in"]) == sorted(expected), sentence

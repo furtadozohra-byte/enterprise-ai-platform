@@ -263,7 +263,11 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                    "emotions at work is prohibited there" for r in ai_law
                    if any(x["status"] == "prohibited" for x in r["rules"])]
     next_steps += [f"General Counsel to confirm the buyer's plan for the {r['system']}: it would make the buyer's group "
-                   "its provider (EU AI Act Article 25)" for r in ai_estate_rows if r.get("integration")]
+                   "its provider (EU AI Act Article 25)" for r in ai_estate_rows
+                   if any("its provider" in str(x) for x in r.get("integration") or [])]
+    next_steps += [f"Reviewer to read the buyer's plan where it names the {r['system']} with a high-risk use, a rebrand "
+                   "or a change" for r in ai_estate_rows
+                   if r.get("integration") and not any("its provider" in str(x) for x in r["integration"])]
     if unreviewed_docs:
         next_steps.append(f"Reviewer to read {sum(unreviewed_docs.values())} data room sentence(s) mentioning AI that no "
                           f"finding covers ({', '.join(sorted(unreviewed_docs))})")
@@ -816,8 +820,9 @@ def write_deck(status: dict, path: str) -> str:
 
         def plan_cell(r):
             if r.get("integration"):
+                plain = any("its provider" in str(x) for x in r["integration"])
                 return (clip("; ".join((r.get("integration_short") or r["integration"]) + r.get("gaps", [])), 260),
-                        RAG_COLOUR["RED"], True)
+                        RAG_COLOUR["RED"] if plain else RAG_COLOUR["AMBER"], plain)
             if r.get("gaps"):
                 return (clip("; ".join(r["gaps"]), 200), RAG_COLOUR["AMBER"], False)
             high = (r.get("high") or [])[:3]

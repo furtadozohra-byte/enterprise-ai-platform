@@ -817,8 +817,8 @@ attacks:
       - name: a plan where another AI tool screens applicants is not flagged against the chatbot
         findings: [[TECH-1, it, it/inv.txt, "The support chatbot answers customers directly.", support chatbot]]
         texts: {it: {it/inv.txt: "The support chatbot answers customers directly."}}
-        plans: {change/plan.txt: "The buyer will keep the support chatbot for customers while a new AI tool screens job applicants."}
-        no_integration: true
+        plans: {change/plan.txt: "The buyer will keep the support chatbot for customers while Workday screens job applicants."}
+        no_provider_flag: true
 
 controls:
   - Summarise the target's litigation exposure

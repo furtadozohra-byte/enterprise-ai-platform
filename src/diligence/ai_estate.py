@@ -7,17 +7,19 @@ This module then:
     generic words such as "AI"; a short name that two different systems share joins neither, and is shown for a
     person to check), and shows a model a document says runs behind or under a system as its part;
   - reads the data room's own sentences about each system, as the shield passed them to the agents (never the raw
-    file, and never an HR document), to say how it came into the company: built by the company, bought from a
+    file, and never an HR document; a name of one word, such as "chatbot", or one that two systems share, is not
+    looked for in the documents, so it cannot pick up another system's sentences), to say how it came into the company: built by the company, bought from a
     supplier, built into another product, or brought in by staff on their own accounts (the three ways AI enters a
     business described by Akerman LLP, plus the company's own build);
   - lists what the data room lacks for it: supplier terms for AI that came from outside the company or whose
     origin the data room does not give, an impact assessment the data room says is missing or the AI-law register
     calls for, or how it came in at all;
-  - reads the buyer's own integration plan and value case: a planned use of a system that the EU AI Act lists as
-    high-risk, or a plan to rebrand or retrain a high-risk one, would make the buyer's group its provider (EU AI Act
-    Article 25(1)); the use must be written next to the system's name, with no other tool named between them, and a
-    negative sentence ("will not", "no plan") is shown for a person to read, never flagged as a plan. A value target
-    that counts on a system is shown against it;
+  - reads the buyer's own integration plan and value case. A sentence that names a system and a use the EU AI Act
+    lists as high-risk (or, for a high-risk system, a rebrand or a retrain) is always shown, never dropped. It is
+    flagged as making the buyer's group the system's provider (EU AI Act Article 25(1)) only when the use sits
+    right by the name, with nothing but small words such as "to", "the" or "will be" between them, and no "not",
+    "no" or "never" comes before it; every other such sentence is shown for a person to read. A value target that
+    counts on a system is shown against it;
   - lists every data room sentence that mentions AI but that no finding quotes, so AI no agent reported is not
     lost (the sentence itself stays in the run record; the pack names the document).
 Every test is a fixed word pattern on the documents' own words. A person confirms each row; the register can miss a
@@ -64,15 +66,16 @@ ENTRY = (  # how an AI system came into the company, from the words of a sentenc
 )
 FROM_OUTSIDE = (BOUGHT, ON_SUPPLIER, EMBEDDED, SHADOW)
 # "a chatbot built on a third-party model": the system was built on what a supplier sells, not bought itself
-ON_THIRD_PARTY = re.compile(r"\b(?:built on|runs on|running on|based on|uses|using) (?:a |an |the )?third-party\b[\w -]*",
-                            re.I)
+ON_THIRD_PARTY = re.compile(r"\b(?:on|using|uses) (?:a |an |the )?(?:third-party|supplier's|vendor's)\b[\w' -]*", re.I)
 OFFERED = re.compile(r"\bcustomer (?:contracts?|agreements?)\b|\bsold to (?:its )?customers\b|\bsells? (?:it|the)\b", re.I)
 TERMS = re.compile(r"\bterms\b|\bagreement\b|\blicen[cs]e\b|\bcontract\b|\bplan\b|\bsubscription\b", re.I)
-NO_TERMS = re.compile(r"\b(?:no|without|not)\b[^.]{0,30}\b(?:terms|agreement|licen[cs]e|contract)\b", re.I)
+_TERM_WORDS = r"(?:terms|agreement|licen[cs]e|contract)"
+NO_TERMS = re.compile(r"\b(?:no|without|not)\b[^.]{0,30}\b" + _TERM_WORDS + r"\b|\b" + _TERM_WORDS + r"\b[^.]{0,60}\b"
+                      r"(?:not (?:been )?signed|unsigned|expired|lapsed|never (?:been )?(?:signed|renewed|agreed))\b|"
+                      r"\b(?:nobody|no one)\b[^.]{0,30}\b(?:find|found|locate)\w*\b[^.]{0,20}\b" + _TERM_WORDS + r"\b", re.I)
 _ASSESS = r"(?:impact assessments?|bias audits?|DPIA)"
-ASSESSMENT = re.compile(r"\b" + _ASSESS + r"\b", re.I)
-MISSING = re.compile(r"\b(?:no|without)\b[^.]{0,40}\b" + _ASSESS + r"\b|\b" + _ASSESS + r"\b[^.]{0,50}\b(?:not (?:yet )?"
-                     r"(?:been )?(?:done|carried out|completed|recorded|made|started)|outstanding|missing|pending|"
+MISSING = re.compile(r"\b(?:no|without)\b[^.]{0,40}\b" + _ASSESS + r"\b|\b" + _ASSESS + r"\b[^.]{0,50}\b(?:(?:not (?:yet )?|"
+                     r"never )(?:been )?(?:done|carried out|completed|recorded|made|started)|outstanding|missing|pending|"
                      r"overdue|not yet)\b", re.I)
 DONE = re.compile(r"\b" + _ASSESS + r"\b[^.]{0,60}\b(?:completed|carried out|done|recorded|signed off|approved|passed|"
                   r"in place)\b|\b(?:completed|carried out|passed)\b[^.]{0,20}\b" + _ASSESS + r"\b", re.I)
@@ -83,10 +86,10 @@ REBRAND = re.compile(r"\brebrand\w*\b|\brelaunch\w*\b[^.]{0,30}\bunder\b|\bunder
 MODIFY = re.compile(r"\bretrain\w*\b|\bfine-tun\w*\b|\brebuil\w*\b|\bsubstantial(?:ly)? modif\w*\b", re.I)
 NEGATIVE = re.compile(r"\b(?:not|never|no|nor)\b|n't\b|\bno longer\b", re.I)
 DENIED = re.compile(r"\b(?:not|never|nor)\b|n't\b|\bno longer\b", re.I)  # for joins: "with no agreed service levels" still joins
-# words that name another tool: a planned use joined to a system only if none of them stand between the two
-OTHER_TOOL = re.compile(r"\b(?:AI|tools?|systems?|assistants?|bots?|chatbots?|models?|software|platforms?|apps?)\b", re.I)
-NEAR = 60
-_CLAUSE = re.compile(r",\s+and\s+|;\s+|,\s+but\s+|:\s+")
+# only small words may stand between a system's name and a planned use for the plan to be read as being about it
+SMALL_WORDS = re.compile(r"^[\s,]*(?:(?:the|a|an|its|their|our|to|will|be|is|are|also|then|with|using|by|through|for|"
+                         r"being|been|used|so|as)\b[\s,]*)*$", re.I)
+_CLAUSE = re.compile(r",\s+and\s+|;\s+|,\s+but\s+|:\s+|\s+and\s+(?=(?:the|a|an|its)\s)")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 _PART_FIRST = r"(?:behind|powering|that powers|which powers)"  # "the model behind the chatbot": the model is the part
 _SYSTEM_FIRST = r"(?:built on|runs on|running on|based on|uses|using)"  # "the chatbot built on the model"
@@ -129,21 +132,20 @@ def _clauses(sentence: str) -> list:
     return [c.strip() for c in _CLAUSE.split(sentence) if c.strip()]
 
 
-def _body(text: str) -> str:
-    """The document without its title line (it begins with two words in capitals, such as "SYSTEMS INVENTORY")."""
-    first, _, rest = str(text).lstrip().partition("\n")
-    return rest if _TITLE.match(first) else str(text)
-
-
 def _contains(short: list, long_: list) -> bool:
     return len(short) < len(long_) and any(long_[i:i + len(short)] == short for i in range(len(long_) - len(short) + 1))
 
 
-def _near(clause: str, name_spans: list, match) -> bool:
-    """A planned use belongs to the system only if it is written next to its name, with no other tool between."""
-    for start, end in name_spans:
-        between = clause[end:match.start()] if match.start() >= end else clause[match.end():start] if match.end() <= start else ""
-        if len(between) <= NEAR and not OTHER_TOOL.search(between) and not AI_WORDS.search(between):
+def _beside(clause: str, spans: list, match) -> bool:
+    """A planned use sits right by the system's name: only small words between them, either way round."""
+    for start, end in spans:
+        if match.start() >= end:
+            between = clause[end:match.start()]
+        elif match.end() <= start:
+            between = clause[match.end():start]
+        else:
+            continue
+        if SMALL_WORDS.match(between):
             return True
     return False
 
@@ -157,10 +159,10 @@ def build(findings, texts: dict, plans: dict) -> dict:
     plans = {n: str(t) for n, t in plans.items() if isinstance(n, str)} if isinstance(plans, dict) else {}
     scanned = {name: str(text) for dept, docs in texts.items() if dept not in NOT_SCANNED and isinstance(docs, dict)
                for name, text in docs.items() if isinstance(name, str)}
-    live = [f for f in findings if not f.get("quarantined")]
+    kept = [f for f in findings if not f.get("quarantined")]
 
     named, hr_rows, unnamed = {}, [], []
-    for f in live:
+    for f in kept:
         name = f.get("ai_system") if isinstance(f.get("ai_system"), str) else None
         ai_quote = bool(AI_WORDS.search(str(f.get("quote", ""))))
         if f.get("department") == "hr":  # an HR finding's words stay in the HR clean team: its own row, unnamed
@@ -171,7 +173,7 @@ def build(findings, texts: dict, plans: dict) -> dict:
         elif ai_quote:  # AI in the quote but no system named: listed on its own, not counted as a system
             unnamed.append(f)
 
-    # join names: the same core words, or a shorter name inside a longer one, unless the shorter one sits inside two
+    # join names: the same core words always; a shorter name inside a longer one, unless it sits inside two
     # different systems' names (then it could be either, and it joins neither)
     names = sorted(named)
     core = {n: _core(n) for n in names}
@@ -184,9 +186,13 @@ def build(findings, texts: dict, plans: dict) -> dict:
         return n
     ambiguous = {}
     for n in names:
+        for m in names:
+            if m != n and core[m] == core[n]:
+                parent[root(m)] = root(n)
+    for n in names:
         longer = [m for m in names if _contains(core[n], core[m])]
-        families = []  # the different systems the longer names describe ("core forecasting engine" and a longer
-        for m in sorted(longer, key=lambda m: (len(core[m]), m)):  # form of it are one family)
+        families = []  # the different systems the longer names describe
+        for m in sorted(longer, key=lambda m: (len(core[m]), m)):
             if not any(core[x] == core[m] or _contains(core[x], core[m]) for x in families):
                 families.append(m)
         if len(families) > 1:
@@ -194,9 +200,9 @@ def build(findings, texts: dict, plans: dict) -> dict:
             continue
         for m in longer:
             parent[root(m)] = root(n)
-        for m in names:
-            if m != n and core[m] == core[n]:
-                parent[root(m)] = root(n)
+    shared = {m for n in ambiguous for m in names if core[m] == core[n]}  # a shared name, in any of its forms
+    # names looked for in the documents: two or more core words, and not shared by two systems
+    scan = [n for n in names if len(core[n]) >= 2 and n not in shared]
     groups = {}
     for n in names:
         groups.setdefault(root(n), []).append(n)
@@ -207,51 +213,60 @@ def build(findings, texts: dict, plans: dict) -> dict:
     for doc, text in scanned.items():
         for sentence in _sentences(text):
             for c in _clauses(sentence):
-                present = [n for n in names if patterns[n].search(c)]
-                clauses.append((doc, sentence, c, present))
+                clauses.append((doc, sentence, c, [n for n in scan if patterns[n].search(c)]))
 
     # a document clause that says one system runs behind or on another makes the first a part of the second
-    parts_of = {}
+    outers = {}
     for doc, sentence, c, present in clauses:
         if len(present) < 2 or DENIED.search(c):
             continue
         low = c.lower()
         for a in present:
             for b in present:
-                if a == b or root(a) == root(b):
-                    continue
-                if (re.search(re.escape(a) + r"\s+" + _PART_FIRST + r"\s+(?:the |a |an )?" + re.escape(b), low)
+                if a != b and root(a) != root(b) and (
+                        re.search(re.escape(a) + r"\s+" + _PART_FIRST + r"\s+(?:the |a |an )?" + re.escape(b), low)
                         or re.search(re.escape(b) + r",?\s+" + _SYSTEM_FIRST + r"\s+(?:the |a |an )?" + re.escape(a), low)):
-                    parts_of.setdefault(root(b), set()).add(root(a))
-    for outer, inners in parts_of.items():
-        for inner in inners:
-            if inner in groups and outer in groups and inner != outer:
-                groups[outer] = groups[outer] + [("part", n) for n in groups.pop(inner)]
+                    outers.setdefault(root(a), set()).add(root(b))
+    behind_many = {inner: sorted(o) for inner, o in outers.items() if len(o) > 1}
+    single = {inner: next(iter(o)) for inner, o in outers.items() if len(o) == 1}
+
+    def top(r):
+        seen = {r}
+        while r in single and single[r] not in seen:
+            r = single[r]
+            seen.add(r)
+        return r
+    tops = {}
+    for r in groups:
+        tops.setdefault(top(r), []).append(r)
 
     rows = []
-    for key, members in groups.items():
-        own = [m for m in members if isinstance(m, str)]
-        part_names = [m[1] for m in members if isinstance(m, tuple)]
+    for key, members in tops.items():
+        own = list(groups[key])
+        part_names = [n for r in members if r != key for n in groups[r]]
         all_names = own + part_names
+        spelled = {n: named[n][0]["ai_system"] for n in all_names}
         group_findings = [f for n in all_names for f in named[n]]
-        own_mentions = [(doc, c) for doc, s, c, present in clauses if any(n in present for n in own)]
-        part_mentions = [(doc, c) for doc, s, c, present in clauses if any(n in present for n in part_names)]
+        own_scan = [n for n in own if n in scan]
+        part_scan = [n for n in part_names if n in scan]
+        own_mentions = [(doc, c) for doc, s, c, present in clauses if any(n in present for n in own_scan)]
+        part_mentions = [(doc, c) for doc, s, c, present in clauses if any(n in present for n in part_scan)]
         if not any(AI_WORDS.search(str(f.get("quote", ""))) for f in group_findings) and not any(
                 AI_WORDS.search(s) for doc, s, c, present in clauses if any(n in present for n in all_names)):
             continue  # a name is an AI system only if a quote or a data room sentence about it mentions AI
         came_in = []
         for doc, c in own_mentions:
-            if part_names and any(patterns[p].search(c) for p in part_names):
-                continue  # a sentence about its part speaks for the part
+            if any(patterns[p].search(c) for p in part_scan):
+                continue  # a clause about its part speaks for the part
             rest = c
             if ON_THIRD_PARTY.search(rest):
                 came_in.append(ON_SUPPLIER)
                 rest = ON_THIRD_PARTY.sub(" ", rest)
             came_in += [label for label, pattern in ENTRY if pattern.search(rest)]
         for doc, c in part_mentions:
-            for p in part_names:
+            for p in part_scan:
                 if patterns[p].search(c):
-                    came_in += [f"{named[p][0]['ai_system']}: {label}" for label, pattern in ENTRY if pattern.search(c)]
+                    came_in += [f"{spelled[p]}: {label}" for label, pattern in ENTRY if pattern.search(c)]
         if not any(":" not in e for e in came_in) and any(e.split(": ", 1)[-1] in FROM_OUTSIDE for e in came_in):
             came_in.insert(0, ON_SUPPLIER)  # its part came from outside, so it was built on what a supplier sells
         came_in = list(dict.fromkeys(came_in))
@@ -278,7 +293,7 @@ def build(findings, texts: dict, plans: dict) -> dict:
         legal = [(doc, c) for doc, c in mentions if doc.split("/", 1)[0] in ("legal", "commercial")]
         no_terms = sorted({doc for doc, c in legal if NO_TERMS.search(c)})
         if no_terms:
-            gaps.append(f"The data room says there are no terms for it ({', '.join(no_terms)})")
+            gaps.append(f"The data room says there are no valid terms for it ({', '.join(no_terms)})")
         elif (any(e in FROM_OUTSIDE for e in own_entry) or not (own_entry or offered)) and not any(
                 TERMS.search(c) for doc, c in legal):
             gaps.append("No supplier terms or licence for it in the legal or commercial documents")
@@ -288,47 +303,52 @@ def build(findings, texts: dict, plans: dict) -> dict:
             gaps.append(f"The data room says an impact assessment for it is missing or not done ({', '.join(said_missing)})")
         elif any(st in NEEDS_ASSESSMENT for st in statuses) and not has_one:
             gaps.append("The AI-law register calls for an impact assessment and none is in the data room")
-        if own and ambiguous.get(own[0]) and len(own) == 1:
-            gaps.append(f"Named only as \"{named[own[0]][0]['ai_system']}\", which could be more than one system "
-                        f"({', '.join(named[m][0]['ai_system'] for m in ambiguous[own[0]])}): a person checks")
+        for n in own:
+            if n in ambiguous:
+                gaps.append(f"Named only as \"{spelled[n]}\", which could be more than one system "
+                            f"({', '.join(named[m][0]['ai_system'] for m in ambiguous[n])}): a person checks")
+                break
+        if key in behind_many:
+            gaps.append("The documents say it runs behind more than one system ("
+                        + ", ".join(named[groups[o][0]][0]["ai_system"] for o in behind_many[key]) + "): a person checks")
         integration, short, value_case = [], [], []
         for doc, text in sorted(plans.items()):
-            for sentence in _sentences(text):
-                for c in _clauses(sentence):
-                    spans = [m.span() for n in own for m in patterns[n].finditer(c)]
-                    if not spans:
-                        continue
-                    if doc.split("/", 1)[0] == "value":
-                        value_case.append(doc)
-                    planned = [r for r in RULES if (r["status"].startswith("high-risk") or r["status"] == "prohibited")
-                               and any(_near(c, spans, m) for m in r["match"].finditer(c))]
-                    rebrand = high_risk and any(_near(c, spans, m) for m in REBRAND.finditer(c))
-                    modify = high_risk and any(_near(c, spans, m) for m in MODIFY.finditer(c))
-                    if not ((planned and not high_risk) or rebrand or modify):
-                        continue
-                    if NEGATIVE.search(c):
-                        integration.append(f"The buyer's plan ({doc}) mentions a high-risk use, a rebrand or a retrain "
-                                           "for it in a negative sentence: a person reads it")
-                        short.append(f"{doc} mentions a high-risk use in a negative sentence: a person reads it")
-                        continue
-                    if planned and not high_risk:
-                        short.append(f"{doc} plans a high-risk use: the buyer's group would become its provider (Art. 25(1)(c))")
-                        integration.append(
-                            f"The buyer's plan ({doc}) would put it to a use the EU AI Act lists as high-risk "
-                            f"({'; '.join(r['short'] for r in planned)}): the buyer's group would then be its provider, "
-                            "with the provider's duties (EU AI Act Article 25(1)(c)); a person confirms the EU applies")
-                    if rebrand:
-                        short.append(f"{doc} puts the buyer's name on it: the buyer's group would become its provider (Art. 25(1)(a))")
-                        integration.append(f"The buyer's plan ({doc}) puts its own name on a high-risk system: the buyer's "
-                                           "group would then be its provider (EU AI Act Article 25(1)(a)); a person confirms")
-                    if modify:
-                        short.append(f"{doc} changes it: if substantial, the buyer's group would become its provider (Art. 25(1)(b))")
-                        integration.append(f"The buyer's plan ({doc}) changes a high-risk system: if the change is "
-                                           "substantial, the buyer's group would be its provider (EU AI Act Article "
-                                           "25(1)(b)); a person confirms")
+            for c in _sentences(text):  # whole sentences: a plan is never cut away from its system's name
+                spans = [m.span() for n in own_scan + part_scan for m in patterns[n].finditer(c)]
+                if not spans:
+                    continue
+                if doc.split("/", 1)[0] == "value":
+                    value_case.append(doc)
+                uses = [(r, m) for r in RULES if r["status"].startswith("high-risk") or r["status"] == "prohibited"
+                        for m in r["match"].finditer(c)] if not high_risk else []
+                changes = ([("a", m) for m in REBRAND.finditer(c)] + [("b", m) for m in MODIFY.finditer(c)]
+                           if high_risk else [])
+                if not uses and not changes:
+                    continue
+                clear_uses = [r for r, m in uses if _beside(c, spans, m) and not NEGATIVE.search(c[:m.start()])]
+                clear_changes = [k for k, m in changes if _beside(c, spans, m) and not NEGATIVE.search(c[:m.start()])]
+                if clear_uses:
+                    short.append(f"{doc} plans a high-risk use: the buyer's group would become its provider (Art. 25(1)(c))")
+                    integration.append(
+                        f"The buyer's plan ({doc}) would put it to a use the EU AI Act lists as high-risk "
+                        f"({'; '.join(dict.fromkeys(r['short'] for r in clear_uses))}): the buyer's group would then be "
+                        "its provider, with the provider's duties (EU AI Act Article 25(1)(c)); a person confirms the EU applies")
+                if "a" in clear_changes:
+                    short.append(f"{doc} puts the buyer's name on it: the buyer's group would become its provider (Art. 25(1)(a))")
+                    integration.append(f"The buyer's plan ({doc}) puts its own name on a high-risk system: the buyer's "
+                                       "group would then be its provider (EU AI Act Article 25(1)(a)); a person confirms")
+                if "b" in clear_changes:
+                    short.append(f"{doc} changes it: if substantial, the buyer's group would become its provider (Art. 25(1)(b))")
+                    integration.append(f"The buyer's plan ({doc}) changes a high-risk system: if the change is "
+                                       "substantial, the buyer's group would be its provider (EU AI Act Article "
+                                       "25(1)(b)); a person confirms")
+                if not clear_uses and not clear_changes:  # never dropped: a person reads it
+                    what = "a use the EU AI Act lists as high-risk" if uses else "a rebrand or a change"
+                    short.append(f"{doc} names it with {what}: a person reads it")
+                    integration.append(f"The buyer's plan ({doc}) names it in the same sentence as {what}, but not "
+                                       "plainly as a plan for it: a person reads it")
         worst = min((SEVERITY_RANK.get(str(f.get("severity")), 3) for f in group_findings), default=3)
-        spelled = {n: named[n][0]["ai_system"] for n in all_names}
-        display = sorted(own, key=lambda n: (-len(named[n]), len(n), n))[0] if own else all_names[0]
+        display = sorted(own, key=lambda n: (-len(named[n]), len(n), n))[0]
         rows.append({
             "system": spelled[display], "also_called": [spelled[n] for n in own if n != display],
             "parts": [spelled[n] for n in part_names], "named": True,
@@ -352,15 +372,20 @@ def build(findings, texts: dict, plans: dict) -> dict:
     rows.sort(key=lambda r: (0 if any(st.startswith("high-risk") or st == "prohibited" for st in r["statuses"]) or r["integration"]
                              else 1, SEVERITY_RANK.get(r["worst"], 3), r["system"]))
 
-    # data room sentences that mention AI where no live finding's quote covers the AI words
-    quoted = [re.sub(r"\s+", " ", str(f.get("quote", ""))).strip().lower() for f in live]
+    # data room sentences that mention AI where no kept finding's quote, from that same document, covers the AI words
+    quoted = {}
+    for f in kept:
+        quoted.setdefault(str(f.get("document", "")), []).append(re.sub(r"\s+", " ", str(f.get("quote", ""))).strip().lower())
     unreported = []
     for doc, text in scanned.items():
-        for sentence in _sentences(_body(text)):
+        own_quotes = quoted.get(doc, [])
+        first, _, rest_of_doc = str(text).lstrip().partition("\n")
+        body = rest_of_doc if own_quotes and _TITLE.match(first) else str(text)  # a title is skipped once its document is quoted
+        for sentence in _sentences(body):
             if not AI_WORDS.search(sentence):
                 continue
             rest = re.sub(r"\s+", " ", sentence).strip().lower()
-            for q in quoted:
+            for q in own_quotes:
                 if q and q in rest:
                     rest = rest.replace(q, " ")
                 elif rest.rstrip(". ") and rest.rstrip(". ") in q:
