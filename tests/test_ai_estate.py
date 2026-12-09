@@ -129,7 +129,7 @@ def test_ai_in_the_data_room_that_no_finding_quotes_is_listed_and_quoted_ai_is_n
     out = build([_f("TECH-1", "it", "The support chatbot answers customers directly.", "support chatbot",
                     document="it/inv.txt")], texts, {})
     assert [u["sentence"] for u in out["unreviewed"]] == ["AI tools in use: a code assistant."]
-    many = {"it": {"it/inv.txt": " ".join(f"AI tool number {i} is used." for i in range(25))}}
+    many = {"it": {"it/inv.txt": " ".join(f"AI tool number {i} is used." for i in range(ai_estate.MAX_UNREVIEWED + 5))}}
     out = build([], many, {})
     assert len(out["unreviewed"]) == ai_estate.MAX_UNREVIEWED and out["unreviewed_more"] == 5
 
@@ -263,7 +263,7 @@ def test_the_pack_counts_every_unreported_sentence_past_the_cap():
     from src.diligence.status_deck import build_status
     texts = {"it": {f"it/d{i}.txt": "An AI tool is used." for i in range(30)}}
     estate = build([], texts, {})
-    assert sum(estate["unreported_by_document"].values()) == 30 and len(estate["unreviewed"]) == ai_estate.MAX_UNREVIEWED
+    assert sum(estate["unreported_by_document"].values()) == 30 and len(estate["unreviewed"]) == 30
     status = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})
     assert sum(u["sentences"] for u in status["ai_estate_unreviewed"]) == 30 and len(status["ai_estate_unreviewed"]) == 30
 
@@ -395,7 +395,8 @@ def test_a_one_word_name_joins_but_never_reads_other_systems_sentences():
                  _f("B", "it", "The chatbot is AI.", "chatbot")], texts,
                 {"change/p.txt": "The buyer plans to use the sales chatbot to screen job applicants."})
     row = out["systems"][0]
-    assert not any("shadow" in c or "bought" in c for c in row["came_in"]) and not row["integration"]
+    # a one-word name never reads another system's sentences; near a plan it is only ever shown, never flagged
+    assert not any("shadow" in c or "bought" in c for c in row["came_in"]) and not _flagged(row)
 
 
 def test_a_shared_short_name_reads_no_sentences_and_joins_its_own_ai_form():
@@ -406,7 +407,7 @@ def test_a_shared_short_name_reads_no_sentences_and_joins_its_own_ai_form():
                  _f("D", "it", "The AI language model is AI.", "AI language model")], texts,
                 {"change/p.txt": "The buyer plans to use the third-party language model to screen job applicants."})
     short = [r for r in out["systems"] if r["system"] in ("language model", "AI language model")]
-    assert len(short) == 1 and short[0]["came_in"] == [] and not short[0]["integration"]
+    assert len(short) == 1 and short[0]["came_in"] == [] and not _flagged(short[0])
 
 
 def test_a_part_and_its_system_each_keep_how_they_came_in():
@@ -452,3 +453,76 @@ def test_ai_built_on_a_suppliers_model_is_not_called_bought():
                                ("The AI sales assistant was built in-house on a third-party language model.",
                                 ["built on a supplier's model or service", "built by the company"])):
         assert sorted(_one(sentence, "sales assistant")["systems"][0]["came_in"]) == sorted(expected), sentence
+
+
+# --- Third independent check, 9 Dec 2026: each failed before its fix ----------------------------------------------
+
+def test_a_plan_for_a_one_word_or_shared_name_is_shown_never_dropped():
+    for system in ("chatbot", "Copilot"):
+        quote = f"The AI {system} answers customers."
+        row = _plan_row(f"The buyer will use the {system} to screen job applicants.", quote, system)
+        assert _shown(row) and not _flagged(row), system
+    texts = {"it": {"it/i.txt": "The in-house language model was built in-house. The third-party language model was "
+                                "bought. The language model is AI."}}
+    out = build([_f("A", "it", "The in-house language model was built in-house.", "in-house language model"),
+                 _f("B", "it", "The third-party language model was bought.", "third-party language model"),
+                 _f("C", "it", "The language model is AI.", "language model")], texts,
+                {"change/p.txt": "The buyer will use the language model to screen job applicants."})
+    short = [r for r in out["systems"] if r["system"] == "language model"][0]
+    assert _shown(short) and not _flagged(short)
+
+
+def test_a_plan_split_by_a_line_break_or_an_abbreviation_is_still_seen():
+    for plan in ("The buyer will use the support chatbot\nto screen job applicants.",
+                 "The buyer will use the support chatbot for new work, e.g. to screen job applicants."):
+        row = _plan_row(plan)
+        assert _flagged(row) or _shown(row), plan
+
+
+def test_a_high_risk_system_put_to_another_high_risk_use_is_shown():
+    hiring = "The AI hiring assistant screens job applicants and ranks candidates."
+    row = _plan_row("The buyer will use the hiring assistant to set credit scores for individuals.", hiring, "hiring assistant")
+    assert _shown(row) or _flagged(row)
+
+
+def test_a_prohibited_use_is_named_as_prohibited_not_as_a_provider_duty():
+    from src.diligence.status_deck import build_status
+    estate = _one("The AI support chatbot answers customers directly.", "support chatbot",
+                  plans={"change/p.txt": "The buyer will use the support chatbot to detect the emotions of staff."})
+    row = estate["systems"][0]
+    assert any("prohibits" in x for x in row["integration"]) and not _flagged(row)
+    steps = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})["next_steps"]
+    assert any("prohibits" in s and "General Counsel" in s for s in steps)
+
+
+def test_every_unreported_sentence_stays_in_the_run_record():
+    texts = {"it": {f"it/d{i}.txt": "An AI tool is used." for i in range(30)}}
+    out = build([], texts, {})
+    assert len(out["unreviewed"]) == 30 and out["unreviewed_more"] == 0
+
+
+def test_a_status_report_naming_a_system_is_not_called_the_value_case():
+    row = _one("The AI forecasting engine forecasts demand.", "forecasting engine",
+               plans={"value/integration_status_report.txt": "The forecasting engine reached 3 clients."})["systems"][0]
+    from src.diligence.status_deck import build_status
+    status = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": {"systems": [row]}})
+    from src.diligence.handover import build_handover
+    assert "value case counts on it" not in build_handover(status, {}).lower()
+
+
+def test_negative_wording_the_check_named_and_an_unrelated_no():
+    for plan in ("The buyer has ruled out using the support chatbot to screen job applicants.",
+                 "The buyer decided against using the support chatbot to screen job applicants.",
+                 "The buyer will stop using the support chatbot to screen job applicants."):
+        assert not _flagged(_plan_row(plan)), plan
+    assert _flagged(_plan_row("No later than Day 100, the buyer will use the support chatbot to screen job applicants."))
+
+
+def test_shadow_ai_by_product_name_is_reported():
+    out = build([], {"it": {"it/n.txt": "Staff paste client data into ChatGPT on personal accounts."}}, {})
+    assert out["unreviewed"]
+
+
+def test_words_flagged_as_a_plain_plan_are_not_also_sent_to_the_reviewer():
+    row = _plan_row("The buyer will use the support chatbot to detect the emotions of staff.")
+    assert not _shown(row)

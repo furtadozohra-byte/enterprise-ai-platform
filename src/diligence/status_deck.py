@@ -265,9 +265,10 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     next_steps += [f"General Counsel to confirm the buyer's plan for the {r['system']}: it would make the buyer's group "
                    "its provider (EU AI Act Article 25)" for r in ai_estate_rows
                    if any("its provider" in str(x) for x in r.get("integration") or [])]
-    next_steps += [f"Reviewer to read the buyer's plan where it names the {r['system']} with a high-risk use, a rebrand "
-                   "or a change" for r in ai_estate_rows
-                   if r.get("integration") and not any("its provider" in str(x) for x in r["integration"])]
+    next_steps += [f"General Counsel to confirm the buyer's plan for the {r['system']}: it names a use the EU AI Act "
+                   "prohibits" for r in ai_estate_rows if any("prohibits" in str(x) for x in r.get("integration") or [])]
+    next_steps += [f"Reviewer to read the buyer's plan where it names the {r['system']} near a high-risk use, a rebrand "
+                   "or a change" for r in ai_estate_rows if any("a person reads it" in str(x) for x in r.get("integration") or [])]
     if unreviewed_docs:
         next_steps.append(f"Reviewer to read {sum(unreviewed_docs.values())} data room sentence(s) mentioning AI that no "
                           f"finding covers ({', '.join(sorted(unreviewed_docs))})")
@@ -820,7 +821,7 @@ def write_deck(status: dict, path: str) -> str:
 
         def plan_cell(r):
             if r.get("integration"):
-                plain = any("its provider" in str(x) for x in r["integration"])
+                plain = any("its provider" in str(x) or "prohibits" in str(x) for x in r["integration"])
                 return (clip("; ".join((r.get("integration_short") or r["integration"]) + r.get("gaps", [])), 260),
                         RAG_COLOUR["RED"] if plain else RAG_COLOUR["AMBER"], plain)
             if r.get("gaps"):
@@ -856,7 +857,7 @@ def write_deck(status: dict, path: str) -> str:
            + f" Law: {'; '.join(r['law']) or 'no rule matched'}."
            + "".join(f" Missing: {g}." for g in r.get("gaps") or [])
            + "".join(f" {x}." for x in r.get("integration") or [])
-           + (f" The value case counts on it ({', '.join(r['value_case'])})." if r.get("value_case") else "")
+           + (f" The deal's value documents name it ({', '.join(r['value_case'])})." if r.get("value_case") else "")
            for r in rows]
           + ([f"AI findings not tied to a named system: {', '.join(status['ai_estate_unnamed'])}."]
              if status.get("ai_estate_unnamed") else [])

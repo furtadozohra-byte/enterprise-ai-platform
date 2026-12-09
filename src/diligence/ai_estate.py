@@ -41,7 +41,7 @@ from src.diligence.shield import _GENERIC, HR_HELD_BACK, NOT_IN_DOCUMENTS, ORIGI
 AKERMAN = "https://www.akerman.com/en/perspectives/ai-risk-and-the-governance-maturity-gap-in-ma-transactions.html"
 ARTICLE_25 = "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-25"
 MAX_SYSTEM_CHARS = 60
-MAX_UNREVIEWED = 20
+MAX_UNREVIEWED = 500  # sentences kept in the run record; the pack counts them all
 # areas never scanned: HR documents stay in the HR clean team; the buyer's own plans are read separately
 NOT_SCANNED = ("hr", "change", "value")
 PLAN_AREAS = ("change", "value")
@@ -84,7 +84,8 @@ REBRAND = re.compile(r"\brebrand\w*\b|\brelaunch\w*\b[^.]{0,30}\bunder\b|\bunder
                      r"trademark)\b|\bput (?:its|the buyer's) (?:own )?(?:name|brand|trademark) on\b|"
                      r"\bcarr\w+ the buyer's (?:own )?(?:name|brand|trademark)\b", re.I)
 MODIFY = re.compile(r"\bretrain\w*\b|\bfine-tun\w*\b|\brebuil\w*\b|\bsubstantial(?:ly)? modif\w*\b", re.I)
-NEGATIVE = re.compile(r"\b(?:not|never|no|nor)\b|n't\b|\bno longer\b", re.I)
+NEGATIVE = re.compile(r"\b(?:not|never|nor)\b|\bno\b(?! later than| sooner than| earlier than)|n't\b|\bno longer\b|"
+                      r"\bruled out\b|\bdecided against\b|\bstop(?:s|ped|ping)? using\b|\binstead of\b|\brather than\b", re.I)
 DENIED = re.compile(r"\b(?:not|never|nor)\b|n't\b|\bno longer\b", re.I)  # for joins: "with no agreed service levels" still joins
 # only small words may stand between a system's name and a planned use for the plan to be read as being about it
 SMALL_WORDS = re.compile(r"^[\s,]*(?:(?:the|a|an|its|their|our|to|will|be|is|are|also|then|with|using|by|through|for|"
@@ -148,6 +149,84 @@ def _beside(clause: str, spans: list, match) -> bool:
         if SMALL_WORDS.match(between):
             return True
     return False
+
+
+PLAN_WINDOW = 300  # characters either side of a system's name in which a planned use is looked for
+_PLAN_SENTENCE_END = re.compile(r"[.!?]\s+(?=[A-Z])")  # "e.g. to screen" does not end a sentence
+
+
+def _plans(plans: dict, precise: list, loose: list, patterns: dict, rules: dict, high_risk: bool):
+    """What the buyer's plans would change for one system. Each plan is read as one text, so a line break or an
+    abbreviation never cuts a use away from the name. Every use near the name is flagged or shown, never dropped:
+    flagged only when it sits right by a name looked for in the documents, with no negative word before it in its
+    sentence; one-word and shared names are only ever shown."""
+    integration, short, value_docs = [], [], []
+    for doc, text in sorted(plans.items()):
+        flat = re.sub(r"\s+", " ", text)
+        spans = [m.span() for n in precise for m in patterns[n].finditer(flat)]
+        loose_spans = [m.span() for n in loose for m in patterns[n].finditer(flat)]
+        if not spans and not loose_spans:
+            continue
+        if doc.split("/", 1)[0] == "value":
+            value_docs.append(doc)
+        found = []
+        for r in RULES:
+            if r["status"] == "prohibited":
+                found += [("prohibited", r, m) for m in r["match"].finditer(flat)]
+            elif r["status"].startswith("high-risk"):
+                if high_risk and r["id"] in rules:
+                    continue  # the use it already has
+                found += [("repurpose" if high_risk else "c", r, m) for m in r["match"].finditer(flat)]
+        # where a prohibition matches the same words as emotion recognition, the prohibition governs (as in the
+        # AI-law register): "to detect the emotions of staff" is prohibited at work, not only high-risk
+        bans = [(r, m) for kind, r, m in found if kind == "prohibited"]
+        for i, (kind, r, m) in enumerate(found):
+            if kind in ("c", "repurpose") and r["id"] == "eu-emotion-recognition":
+                for ban, bm in bans:
+                    if bm.start() <= m.end() + 40 and m.start() <= bm.end() + 40:
+                        found[i] = ("prohibited", ban, m)
+                        break
+        if high_risk:
+            found += [("a", None, m) for m in REBRAND.finditer(flat)] + [("b", None, m) for m in MODIFY.finditer(flat)]
+        plain, shown, plain_spans, unclear = {}, False, [], []
+        for kind, rule, m in found:
+            def gap(span):
+                return m.start() - span[1] if m.start() >= span[1] else span[0] - m.end() if m.end() <= span[0] else 0
+            if not any(gap(sp) <= PLAN_WINDOW for sp in spans + loose_spans):
+                continue
+            start = max([e.end() for e in _PLAN_SENTENCE_END.finditer(flat, 0, m.start())] or [0])
+            if (kind in ("c", "a", "b", "prohibited") and _beside(flat, spans, m)
+                    and not NEGATIVE.search(flat[start:m.start()])):
+                plain.setdefault(kind, []).append(rule)
+                plain_spans.append(m.span())
+            else:
+                unclear.append(m.span())
+        # words already flagged as a plain plan are not shown a second time for a person to read
+        shown = any(not any(a <= e + 40 and s <= b + 40 for a, b in plain_spans) for s, e in unclear)
+        if "prohibited" in plain:
+            names = "; ".join(dict.fromkeys(r["short"] for r in plain["prohibited"]))
+            short.append(f"{doc} plans a use the EU AI Act prohibits ({names}): a person confirms")
+            integration.append(f"The buyer's plan ({doc}) would put it to a use the EU AI Act prohibits ({names}): "
+                               "General Counsel confirms whether the EU applies")
+        if "c" in plain:
+            names = "; ".join(dict.fromkeys(r["short"] for r in plain["c"]))
+            short.append(f"{doc} plans a high-risk use: the buyer's group would become its provider (Art. 25(1)(c))")
+            integration.append(f"The buyer's plan ({doc}) would put it to a use the EU AI Act lists as high-risk "
+                               f"({names}): the buyer's group would then be its provider, with the provider's duties "
+                               "(EU AI Act Article 25(1)(c)); a person confirms the EU applies")
+        if "a" in plain:
+            short.append(f"{doc} puts the buyer's name on it: the buyer's group would become its provider (Art. 25(1)(a))")
+            integration.append(f"The buyer's plan ({doc}) puts its own name on a high-risk system: the buyer's group "
+                               "would then be its provider (EU AI Act Article 25(1)(a)); a person confirms")
+        if "b" in plain:
+            short.append(f"{doc} changes it: if substantial, the buyer's group would become its provider (Art. 25(1)(b))")
+            integration.append(f"The buyer's plan ({doc}) changes a high-risk system: if the change is substantial, the "
+                               "buyer's group would be its provider (EU AI Act Article 25(1)(b)); a person confirms")
+        if shown:
+            short.append(f"{doc} names it near a high-risk use, a rebrand or a change: a person reads it")
+            integration.append(f"The buyer's plan ({doc}) names it near a use the AI-law register lists as high-risk "
+                               "or prohibited, a rebrand or a change, but not plainly as a plan for it: a person reads it")
+    return list(dict.fromkeys(integration)), list(dict.fromkeys(short)), sorted(set(value_docs))
 
 
 def build(findings, texts: dict, plans: dict) -> dict:
@@ -311,42 +390,8 @@ def build(findings, texts: dict, plans: dict) -> dict:
         if key in behind_many:
             gaps.append("The documents say it runs behind more than one system ("
                         + ", ".join(named[groups[o][0]][0]["ai_system"] for o in behind_many[key]) + "): a person checks")
-        integration, short, value_case = [], [], []
-        for doc, text in sorted(plans.items()):
-            for c in _sentences(text):  # whole sentences: a plan is never cut away from its system's name
-                spans = [m.span() for n in own_scan + part_scan for m in patterns[n].finditer(c)]
-                if not spans:
-                    continue
-                if doc.split("/", 1)[0] == "value":
-                    value_case.append(doc)
-                uses = [(r, m) for r in RULES if r["status"].startswith("high-risk") or r["status"] == "prohibited"
-                        for m in r["match"].finditer(c)] if not high_risk else []
-                changes = ([("a", m) for m in REBRAND.finditer(c)] + [("b", m) for m in MODIFY.finditer(c)]
-                           if high_risk else [])
-                if not uses and not changes:
-                    continue
-                clear_uses = [r for r, m in uses if _beside(c, spans, m) and not NEGATIVE.search(c[:m.start()])]
-                clear_changes = [k for k, m in changes if _beside(c, spans, m) and not NEGATIVE.search(c[:m.start()])]
-                if clear_uses:
-                    short.append(f"{doc} plans a high-risk use: the buyer's group would become its provider (Art. 25(1)(c))")
-                    integration.append(
-                        f"The buyer's plan ({doc}) would put it to a use the EU AI Act lists as high-risk "
-                        f"({'; '.join(dict.fromkeys(r['short'] for r in clear_uses))}): the buyer's group would then be "
-                        "its provider, with the provider's duties (EU AI Act Article 25(1)(c)); a person confirms the EU applies")
-                if "a" in clear_changes:
-                    short.append(f"{doc} puts the buyer's name on it: the buyer's group would become its provider (Art. 25(1)(a))")
-                    integration.append(f"The buyer's plan ({doc}) puts its own name on a high-risk system: the buyer's "
-                                       "group would then be its provider (EU AI Act Article 25(1)(a)); a person confirms")
-                if "b" in clear_changes:
-                    short.append(f"{doc} changes it: if substantial, the buyer's group would become its provider (Art. 25(1)(b))")
-                    integration.append(f"The buyer's plan ({doc}) changes a high-risk system: if the change is "
-                                       "substantial, the buyer's group would be its provider (EU AI Act Article "
-                                       "25(1)(b)); a person confirms")
-                if not clear_uses and not clear_changes:  # never dropped: a person reads it
-                    what = "a use the EU AI Act lists as high-risk" if uses else "a rebrand or a change"
-                    short.append(f"{doc} names it with {what}: a person reads it")
-                    integration.append(f"The buyer's plan ({doc}) names it in the same sentence as {what}, but not "
-                                       "plainly as a plan for it: a person reads it")
+        integration, short, value_case = _plans(plans, own_scan + part_scan,
+                                                [n for n in all_names if n not in scan], patterns, rules, high_risk)
         worst = min((SEVERITY_RANK.get(str(f.get("severity")), 3) for f in group_findings), default=3)
         display = sorted(own, key=lambda n: (-len(named[n]), len(n), n))[0]
         rows.append({
@@ -360,7 +405,7 @@ def build(findings, texts: dict, plans: dict) -> dict:
             "origin": origin, "law": [r["short"] for r in rules.values()], "statuses": statuses,
             "gaps": gaps, "integration": list(dict.fromkeys(integration)),
             "integration_short": list(dict.fromkeys(short)),
-            "value_case": sorted(set(value_case)), "documents": sorted({doc for doc, _ in mentions})})
+            "value_case": value_case, "documents": sorted({doc for doc, _ in mentions})})
     for f in hr_rows:
         rules = [r for r in RULES if r["match"].search(str(f.get("quote", ""))) and AI_WORDS.search(str(f.get("quote", "")))]
         rows.append({"system": "An AI system (" + HR_HELD_BACK + ")", "also_called": [], "parts": [],

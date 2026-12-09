@@ -300,7 +300,7 @@ Approvals: this run has none until a person signs it off. The only other approva
   - How it came in: built by the company; offered to customers: the company is likely its provider, the role with the most duties under the EU AI Act \(commercial/customer\_contracts\_summary.txt\).
   - Where it came from: vendor not in the documents; model not in the documents; licence not in the documents.
   - Law that may apply: no rule matched.
-  - The value case counts on it (value/deal\_value\_case.txt).
+  - The deal's value documents name it (value/deal\_value\_case.txt).
 - AI findings not tied to a named system: FINANCE-5.
 - Read commercial/supplier\_terms.txt: 1 sentence(s) mention AI that no finding quotes.
 - Read finance/investor\_presentation\_notes.txt: 1 sentence(s) mention AI that no finding quotes.

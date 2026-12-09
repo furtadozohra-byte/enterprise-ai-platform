@@ -156,7 +156,7 @@ def build_handover(status: dict, record: dict) -> str:
             lines += [f"  - Missing: {g}." for g in _strings(r.get("gaps"))]
             lines += [f"  - {x}." for x in _strings(r.get("integration"))]
             if r.get("value_case"):
-                lines.append(f"  - The value case counts on it ({', '.join(_strings(r.get('value_case')))}).")
+                lines.append(f"  - The deal's value documents name it ({', '.join(_strings(r.get('value_case')))}).")
         unnamed = _strings(status.get("ai_estate_unnamed"))
         if unnamed:
             lines.append(f"- AI findings not tied to a named system: {', '.join(unnamed)}.")
