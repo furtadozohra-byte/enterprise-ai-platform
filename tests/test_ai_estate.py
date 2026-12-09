@@ -83,7 +83,7 @@ def test_an_impact_assessment_the_room_says_is_missing_is_a_gap_and_one_it_recor
     assert not any("impact assessment" in g for g in out["systems"][0]["gaps"])
 
 
-def test_the_buyers_plan_to_put_inherited_ai_to_a_high_risk_use_makes_the_buyer_its_provider():
+def test_the_buyers_plan_to_put_inherited_ai_to_a_high_risk_use_is_listed_with_article_25():
     """EU AI Act Article 25(1)(c): changing a system's intended purpose so it becomes high-risk."""
     quote = "The support chatbot answers customers directly."
     plan = {"change/plan.txt": "From Day 100 the buyer plans to use the support chatbot to screen job applicants."}
@@ -568,3 +568,48 @@ def test_another_tools_use_or_retraining_people_is_not_marked_as_a_plan_for_the_
 def test_a_i_means_ai_only_in_capitals():
     from src.diligence.ai_law import AI_WORDS
     assert AI_WORDS.search("A.I. tools are used") and not AI_WORDS.search("Jan de Vries, CFO a.i., signed the loan")
+
+
+# --- Fifth independent check, 9 Dec 2026: each failed before its fix ----------------------------------------------
+
+def _deck_text(status):
+    from pptx import Presentation
+    from src.diligence.status_deck import write_deck
+    import os
+    import tempfile
+    deck = Presentation(write_deck(status, os.path.join(tempfile.mkdtemp(), "d.pptx")))
+    return "\n".join([s.notes_slide.notes_text_frame.text for s in deck.slides] +
+                     [sh.text_frame.text for s in deck.slides for sh in s.shapes if sh.has_text_frame] +
+                     [c.text for s in deck.slides for sh in s.shapes if sh.has_table for r in sh.table.rows for c in r.cells])
+
+
+def test_nothing_in_the_pack_concludes_the_buyer_becomes_the_provider():
+    from src.diligence.handover import build_handover
+    from src.diligence.status_deck import build_status
+    estate = _one("The AI hiring assistant screens job applicants and ranks candidates.", "hiring assistant",
+                  plans={"change/p.txt": "The hiring assistant will be relaunched under the buyer's brand."})
+    status = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})
+    text = _deck_text(status) + build_handover(status, {}) + str(status)
+    assert "would make" not in text and "makes the buyer's group" not in text and "becomes its provider" not in text
+
+
+def test_a_persons_name_in_the_buyers_plan_never_reaches_the_pack():
+    from src.diligence.handover import build_handover
+    from src.diligence.status_deck import build_status
+    estate = _one("The AI hiring assistant screens job applicants and ranks candidates.", "hiring assistant",
+                  plans={"change/p.txt": "The hiring assistant will help dismiss Dana Okafor and other staff, and "
+                                         "promote Priya Shah, salary 54000, ahead of other employees."})
+    assert estate["systems"][0]["plan_uses"]  # the uses are found, so the words would have been quoted
+    status = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})
+    text = _deck_text(status) + build_handover(status, {}) + str(status)
+    assert "Okafor" not in text and "Priya" not in text and "54000" not in text
+
+
+def test_a_malformed_estate_row_never_crashes_the_pack():
+    from src.diligence.handover import build_handover
+    from src.diligence.status_deck import build_status
+    record = {"findings": [], "traffic_light": "GREEN",
+              "ai_estate": {"systems": [{}, {"system": None}, {"system": "x", "findings": None, "departments": None}, 5]}}
+    status = build_status(record)
+    _deck_text(status)
+    build_handover(status, record)

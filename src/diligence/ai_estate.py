@@ -181,10 +181,11 @@ def _plans(plans: dict, precise: list, loose: list, patterns: dict, rules: dict,
                        f"(EU AI Act Article 25(1)({'b' if high_risk else 'c'}))")
                 found += [(law, "high-risk", m) for m in r["match"].finditer(flat)]
         if high_risk:
-            found += [("a rebrand: putting the buyer's name on a high-risk system makes the buyer's group its provider "
-                       "(EU AI Act Article 25(1)(a))", "rebrand", m) for m in REBRAND.finditer(flat)]
-            found += [("a change: if substantial, the buyer's group becomes its provider (EU AI Act Article 25(1)(b))",
-                       "change", m) for m in MODIFY.finditer(flat)]
+            found += [("a rebrand: putting the buyer's name on a high-risk system could make the buyer's group its "
+                       "provider, subject to the contracts (EU AI Act Article 25(1)(a))", "rebrand", m)
+                      for m in REBRAND.finditer(flat)]
+            found += [("a change: a substantial change could make the buyer's group its provider (EU AI Act Article "
+                       "25(1)(b))", "change", m) for m in MODIFY.finditer(flat)]
         for law, kind, m in found:
             def gap(span):
                 return m.start() - span[1] if m.start() >= span[1] else span[0] - m.end() if m.end() <= span[0] else 0
@@ -192,7 +193,8 @@ def _plans(plans: dict, precise: list, loose: list, patterns: dict, rules: dict,
                 continue
             negative = bool(NEGATIVE.search(flat[max(0, m.start() - NEGATIVE_REACH):m.start()]))
             plain = _beside(flat, spans, m) and not negative
-            uses.append({"document": doc, "law": law, "kind": kind, "words": flat[m.start():m.end()],
+            # the plan's own words are never copied: they can name people or pay (the reviewer opens the document)
+            uses.append({"document": doc, "law": law, "kind": kind,
                          "written_as_a_plan": plain, "negative_nearby": negative})
     # one entry per law and document, the plainest first
     merged = {}
@@ -202,7 +204,7 @@ def _plans(plans: dict, precise: list, loose: list, patterns: dict, rules: dict,
             merged[key] = u
     uses = sorted(merged.values(), key=lambda u: (u["kind"] != "prohibited", not u["written_as_a_plan"], u["document"],
                                                   u["law"]))
-    integration = [f"The buyer's plan ({u['document']}) names it near \"{u['words']}\": {u['law']}"
+    integration = [f"The buyer's plan ({u['document']}) names it near {u['law']}"
                    + ("; written as a plan for it" if u["written_as_a_plan"] else "")
                    + ("; there is negative wording just before" if u["negative_nearby"] else "")
                    + ". General Counsel confirms what the plan means" for u in uses]

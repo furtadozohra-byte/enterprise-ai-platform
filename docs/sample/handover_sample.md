@@ -291,7 +291,7 @@ Approvals: this run has none until a person signs it off. The only other approva
   - Where it came from: vendor not in the documents; model third-party large language model; licence not in the documents.
   - Law that may apply: EU AI Act Art. 50\(1\); EU and UK GDPR Art. 35.
   - Missing: The data room says an impact assessment for it is missing or not done \(compliance/data\_protection\_register.txt\).
-  - The buyer's plan \(change/integration\_planning\_note.txt\) names it near "screen job applicants": EU AI Act Annex III 4\(a\); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider \(EU AI Act Article 25\(1\)\(c\)\); written as a plan for it. General Counsel confirms what the plan means.
+  - The buyer's plan \(change/integration\_planning\_note.txt\) names it near EU AI Act Annex III 4\(a\); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider \(EU AI Act Article 25\(1\)\(c\)\); written as a plan for it. General Counsel confirms what the plan means.
 - **forecasting engine** (also called AI forecasting engine, core forecasting engine): found by Commercial, Finance, Legal.
   - Finding: FINANCE-4 \(Finance\): AI savings claimed to investors have no supporting analysis
   - Finding: LEGAL-2 \(Legal\): Core forecasting engine may not belong to the company

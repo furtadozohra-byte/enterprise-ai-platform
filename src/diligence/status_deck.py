@@ -168,9 +168,14 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     safe_by_id = {f.get("id"): _safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in valid}
     ai_estate_rows = []
     for row in estate_record.get("systems") or []:
-        if not isinstance(row, dict):
-            continue
+        if not isinstance(row, dict) or not isinstance(row.get("system"), str) or not row["system"].strip():
+            continue  # a hand-edited or damaged row is left out, never allowed to break the pack
         row = dict(row)
+        for key in ("also_called", "parts", "departments", "findings", "came_in", "law", "statuses", "gaps",
+                    "plan_uses", "integration", "integration_short", "value_case", "documents"):
+            row[key] = [x for x in row.get(key) or [] if isinstance(x, (str, dict))] if isinstance(row.get(key), list) else []
+        row["origin"] = row["origin"] if isinstance(row.get("origin"), dict) else {}
+        row["worst"] = str(row.get("worst") or "")
         row["evidence"] = [f"{i} ({ws_name(safe_by_id[i]['department'])}): {safe_by_id[i]['issue']}"
                            for i in row.get("findings") or [] if i in safe_by_id]
         row["high"] = [i for i in row.get("findings") or [] if i in safe_by_id and safe_by_id[i]["severity"] == "HIGH"]
@@ -849,8 +854,9 @@ def write_deck(status: dict, path: str) -> str:
               "is kept only if its document uses those exact words. Code joins findings on the same system across "
               "departments, reads the data room's own sentences about it (as the shield passed them, never an HR "
               "document) to say how it came in and what is missing, and reads the buyer's integration plan and value "
-              "case. A planned use the EU AI Act lists as high-risk would make the buyer's group the system's provider "
-              "(EU AI Act Article 25(1), AI Act Service Desk, read 9 Dec 2026). How AI enters a company: Akerman LLP, "
+              "case. A planned use the EU AI Act lists as high-risk could make the buyer's group the system's provider "
+              "(EU AI Act Article 25(1), AI Act Service Desk, read 9 Dec 2026): each one is listed for General Counsel "
+              "to confirm, and the code decides nothing. How AI enters a company: Akerman LLP, "
               "AI risk and the governance maturity gap in M&A transactions. " + str(status.get("ai_estate_coverage") or "")
               + ". Not legal advice."] +
           [f"{r['system']}" + (f" (also called {', '.join(r['also_called'])})" if r.get("also_called") else "")
