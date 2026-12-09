@@ -275,10 +275,14 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     for r in ai_estate_rows:
         plan_uses = [u for u in r.get("plan_uses") or [] if isinstance(u, dict)]
         if plan_uses:
+            register_uses = [u for u in plan_uses if u.get("kind") in ("prohibited", "high-risk")]
+            plan_changes = [u for u in plan_uses if u.get("kind") not in ("prohibited", "high-risk")]
             next_steps.append(
-                f"General Counsel to confirm what the buyer's plan means for the {r['system']}: it names "
-                f"{len(plan_uses)} use(s) near it that the AI-law register lists"
-                + (", one of them prohibited in the EU (Article 5)" if any(u.get("kind") == "prohibited" for u in plan_uses) else "")
+                f"General Counsel to confirm what the buyer's plan means for the {r['system']}: it mentions "
+                + " and ".join(([f"{len(register_uses)} use(s) the AI-law register lists"] if register_uses else [])
+                               + (["a rebrand or a change"] if plan_changes else []))
+                + " near it"
+                + (", including a use the EU prohibits (Article 5)" if any(u.get("kind") == "prohibited" for u in plan_uses) else "")
                 + "; a new intended purpose, a rebrand or a substantial change could make the buyer's group its provider "
                   "(EU AI Act Article 25)")
     if unreviewed_docs:

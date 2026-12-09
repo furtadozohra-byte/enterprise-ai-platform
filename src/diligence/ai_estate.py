@@ -214,9 +214,11 @@ def _plans(plans: dict, precise: list, loose: list, patterns: dict, rules: dict,
     short = []
     for doc in dict.fromkeys(u["document"] for u in uses):
         mine = [u for u in uses if u["document"] == doc]
-        laws = "; ".join(dict.fromkeys(u["law"].split(":")[0].replace("a use the AI-law register lists under ", "")
-                                       for u in mine))
-        short.append(f"{doc} names it near a use listed under {laws}"
+        listed = list(dict.fromkeys(u["law"].split(":")[0].replace("a use the AI-law register lists under ", "")
+                                    for u in mine if u["kind"] in ("prohibited", "high-risk")))
+        other = list(dict.fromkeys(u["law"].split(":")[0] for u in mine if u["kind"] not in ("prohibited", "high-risk")))
+        near = (["a use listed under " + "; ".join(listed)] if listed else []) + other
+        short.append(f"{doc} names it near {' and '.join(near)}"
                      + (": prohibited in the EU (Art. 5)" if any(u["kind"] == "prohibited" for u in mine) else "")
                      + (": could make the buyer's group its provider (Art. 25)"
                         if any(u["kind"] != "prohibited" and "already has" not in u["law"] for u in mine) else "")

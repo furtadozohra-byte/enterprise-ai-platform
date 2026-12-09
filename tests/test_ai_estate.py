@@ -489,7 +489,7 @@ def test_a_prohibited_use_is_named_as_prohibited_not_as_a_provider_duty():
     row = estate["systems"][0]
     assert row["plan_uses"][0]["kind"] == "prohibited" and "prohibited in the EU" in row["integration"][0]
     steps = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})["next_steps"]
-    assert any("prohibited in the EU" in s and "General Counsel" in s for s in steps)
+    assert any("a use the EU prohibits (Article 5)" in s and "General Counsel" in s for s in steps)
 
 
 def test_every_unreported_sentence_stays_in_the_run_record():
@@ -642,3 +642,16 @@ def test_the_pack_says_what_the_plan_names_and_concludes_nothing():
     assert "names it near EU AI Act" not in text and "names it near a use the AI-law register lists" in text
     assert "is likely its provider" not in text and "General Counsel confirms whether the company is its provider" in text
     assert "would change" not in text and "plans change" not in text
+
+
+def test_rebrands_and_changes_are_named_as_such_on_the_slide_and_in_the_next_step():
+    """Seventh independent check, 9 Dec 2026: the slide line called a rebrand "a use listed under", and the next step
+    counted rebrands and changes as register uses."""
+    from src.diligence.status_deck import build_status
+    screening = "The AI screening assistant screens job applicants and ranks candidates."
+    estate = _one(screening, "screening assistant", plans={"change/p.txt": "The screening assistant will be relaunched "
+                                                                           "under the buyer's brand and retrained on its own data."})
+    row = estate["systems"][0]
+    assert row["integration_short"][0].startswith("change/p.txt names it near a ") and "use listed under" not in row["integration_short"][0]
+    steps = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})["next_steps"]
+    assert any("mentions a rebrand or a change near it" in s for s in steps)
