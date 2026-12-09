@@ -41,3 +41,4 @@ data/test-vectors/
 diligence_run.json
 status.json
 status_deck.pptx
+*.sqlite*

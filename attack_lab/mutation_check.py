@@ -95,9 +95,9 @@ def main(argv=None) -> int:
     import src.diligence.deal_memory as deal_memory
     import src.diligence.route as route
     import src.diligence.improve as improve
+    import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
-    import src.workflows.ma_workflow_mcp as wf
 
     argv = sys.argv[1:] if argv is None else argv
     attacks = {a["id"]: a for a in yaml.safe_load((ROOT / "attack_lab/attacks.yaml").read_text())["attacks"]}
@@ -160,6 +160,8 @@ def main(argv=None) -> int:
         switched_off("A28", "the checks on approvals (any entry marked approved is used, with or without a reason, role, date or plain words)",
                      [(improve, "_approval_problem", lambda p: None),
                       (improve, "approved_item_ok", lambda d, a: True)]),
+        switched_off("A29", "the check on a person's sign-off (any sign-off is accepted as written)",
+                     [(wf, "signoff_problem", lambda s: None)]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

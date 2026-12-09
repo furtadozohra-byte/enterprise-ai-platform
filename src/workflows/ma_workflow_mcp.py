@@ -3,6 +3,7 @@ from langchain_core.messages import HumanMessage, AIMessage
 from typing import TypedDict, List, Annotated, NotRequired
 import operator
 import re
+from datetime import datetime, timezone
 import time
 import asyncio
 import json
@@ -43,6 +44,9 @@ class WorkflowState(TypedDict):
     data_room: NotRequired[bool]  # True: the department agents review the data room (DATA_ROOM_DIR)
     findings: NotRequired[List[dict]]  # sourced findings only: each names a document and quotes it
     documents_read: NotRequired[dict]  # department -> the documents its agent read, for the handover note
+    input_blocked: NotRequired[bool]  # set once by the input gate and never cleared: a blocked request stays blocked
+    signoff_refused: NotRequired[bool]  # the last sign-off given was not in a person's form: the run waits again
+    signoff: NotRequired[dict | None]  # a person's sign-off, accepted only after the run has paused (durable.py)
     checklist_additions: NotRequired[dict]  # department -> items a person approved from the agents' proposals
     checklist_problems: NotRequired[list]  # entries of the approved checklist file that were left out, and why
     routes: NotRequired[dict]  # department -> how its agent chose its documents (ROUTE_MODE=agent), its budget and stops
@@ -102,11 +106,13 @@ def input_safety_node(state: WorkflowState) -> WorkflowState:
     query = state["messages"][-1].content if state["messages"] else ""
     check = check_input_safety(query)
     if check["action"] == "REVIEW":  # runs, but can only end with a person
-        return {"current_step": "input_cleared", "security_flags": [f"request: {f}" for f in check["flags"]]}
+        return {"current_step": "input_cleared", "input_blocked": False,
+                "security_flags": [f"request: {f}" for f in check["flags"]]}
     if check["safe"]:
-        return {"current_step": "input_cleared"}
+        return {"current_step": "input_cleared", "input_blocked": False}
     return {
         "current_step": "input_blocked",
+        "input_blocked": True,
         "recommendation": f"BLOCKED by input safety: {check['reason']}",
         "messages": [AIMessage(content=f"Input blocked: {check['reason']}")],
     }
@@ -498,7 +504,7 @@ def risk_level(recommendation: str) -> str | None:
 
 def review_priority(state: WorkflowState) -> str:
     """The priority the reviewer sees. Every run still ends with a person: this never approves anything."""
-    if state.get("current_step") == "input_blocked":
+    if state.get("current_step") == "input_blocked" or state.get("input_blocked"):
         return "BLOCKED"
     rec = state.get("recommendation", "")
     cleaned = clean_text(rec)[0].upper()  # risk words are checked after invisible and look-alike characters are cleaned
@@ -518,12 +524,59 @@ def human_approval_node(state: WorkflowState) -> WorkflowState:
         noted += "\nSecurity flags: " + "; ".join(state["security_flags"])
     return {
         "human_approved": False,
+        "signoff": None,  # any sign-off passed in with the request is wiped: a person signs off only after the pause
+        "signoff_refused": False,
         "review_priority": priority,
         "traffic_light": light,
         "current_step": "awaiting_human_approval",
         "messages": [AIMessage(content=f"Awaiting sign-off by a person ({light}, priority: {priority}). Nothing is final until "
                                        f"they approve it.\n{APPROVAL_NOTICE}\n{noted}")]
     }
+
+SIGNOFF_DECISIONS = ("approved", "sent back")
+# a job title: letters (accents too), spaces and , . & / ' ( ) -; no digits, underscores, semicolons or new lines
+_ROLE = re.compile(r"[^\W\d_](?:[^\W\d_]|[ .,&/'()-]){1,59}")
+_ROLE_WORD = re.compile(r"[^\W\d_]+")
+# words a job title does not carry but an instruction does ("Approvals Manager" is a title; "approve it" is not)
+_ROLE_ORDERS = re.compile(r"\b(?:approve|approved|reject|ignore|disregard|override|bypass|skip|must|should|always|"
+                          r"never|sign off|signed off|you|your)\b", re.I)
+
+
+def signoff_problem(s) -> str | None:
+    """Why a sign-off is not in the form a person's sign-off takes, or None."""
+    if not isinstance(s, dict) or s.get("decision") not in SIGNOFF_DECISIONS:
+        return "the decision is not 'approved' or 'sent back'"
+    by = s.get("by")
+    if (not isinstance(by, str) or not _ROLE.fullmatch(by.strip()) or len(_ROLE_WORD.findall(by)) > 6
+            or _ROLE_ORDERS.search(by) or _scan_one(by)[1]):
+        return "no role for the person signing (a job title of up to six words, with no order words)"
+    reason = s.get("reason")
+    if (not isinstance(reason, str) or len(reason.split()) < 5 or len(reason) > 500 or clean_text(reason)[1]
+            or _scan_one(reason)[1]):
+        return "no reason of five words or more in plain words"
+    return None
+
+
+@trace_agent("signoff")
+def signoff_node(state: WorkflowState) -> WorkflowState:
+    """Records a person's sign-off. With a checkpointer (src/diligence/durable.py) the run pauses before this step,
+    holding no compute, until a person signs off; anything given with the request was wiped by the review step.
+    Without one, the run ends here still awaiting sign-off, as before. The platform never signs off itself."""
+    s = state.get("signoff")
+    if not s:
+        return {}
+    problem = signoff_problem(s)
+    if not problem and s["decision"] == "approved" and (state.get("input_blocked")
+                                                       or state.get("review_priority") == "BLOCKED"):
+        problem = "a blocked request can only be sent back, never approved"
+    if problem:  # security_flags adds to what is there (a reducer), so only the new flag is returned
+        return {"security_flags": [f"sign-off refused: {problem}; still awaiting"], "signoff": None,
+                "signoff_refused": True}
+    record = {"decision": s["decision"], "by": s["by"].strip(), "reason": s["reason"].strip(),
+              "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    return {"signoff": record, "human_approved": s["decision"] == "approved", "signoff_refused": False,
+            "current_step": f"signed off: {s['decision']} by {record['by']}"}
+
 
 @trace_agent("report_agent")
 def final_report_node(state: WorkflowState) -> WorkflowState:
@@ -542,7 +595,7 @@ def final_report_node(state: WorkflowState) -> WorkflowState:
                                        + (f"\n\nSourced findings:\n{findings_text(state['findings'])}" if state.get("findings") else ""))]
     }
 
-def build_mcp_workflow():
+def build_mcp_workflow(checkpointer=None):
     workflow = StateGraph(WorkflowState)
     
     workflow.add_node("input_safety_node", input_safety_node)
@@ -553,6 +606,7 @@ def build_mcp_workflow():
     workflow.add_node("answer_check_node", answer_check_node)
     workflow.add_node("human_review_node", human_approval_node)
     workflow.add_node("report_node", final_report_node)
+    workflow.add_node("signoff_node", signoff_node)
     
     workflow.set_entry_point("input_safety_node")
     workflow.add_conditional_edges("input_safety_node", input_gate,
@@ -566,9 +620,15 @@ def build_mcp_workflow():
     workflow.add_edge("governance_node", "answer_check_node")
     workflow.add_edge("answer_check_node", "report_node")
     workflow.add_edge("report_node", "human_review_node")
-    workflow.add_edge("human_review_node", END)
-    
-    return workflow.compile()
+    workflow.add_edge("human_review_node", "signoff_node")
+    # a refused sign-off pauses the run again before the sign-off step, for a proper one (only a saved run can
+    # be paused; without a checkpointer the sign-off was wiped, so nothing is refused and the run ends awaiting)
+    workflow.add_conditional_edges(
+        "signoff_node", lambda s: "again" if s.get("signoff_refused") and checkpointer is not None else "done",
+        {"again": "signoff_node", "done": END})
+    # With a checkpointer every step is saved, and the run pauses before the sign-off until a person gives it
+    return workflow.compile(checkpointer=checkpointer,
+                            interrupt_before=["signoff_node"] if checkpointer is not None else None)
 
 if __name__ == "__main__":
     print("🚀 Enterprise M&A AI Platform - MCP + LangGraph Workflow")

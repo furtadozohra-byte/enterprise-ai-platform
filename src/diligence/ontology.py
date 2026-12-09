@@ -51,10 +51,30 @@ def classify(text: str) -> dict | None:
             "margin": score - (scores[1][0] if len(scores) > 1 else 0), "fibo": t.get("fibo")}
 
 
+@lru_cache(maxsize=1)
+def _presidio():
+    """Microsoft Presidio's own UK recognisers (open source, MIT licence), used as pattern recognisers only: no
+    language model is loaded and nothing leaves the machine. National Insurance numbers by pattern with invalid
+    prefixes filtered out; NHS numbers by pattern and checksum."""
+    from presidio_analyzer.predefined_recognizers import NhsRecognizer, UkNinoRecognizer
+    return ((UkNinoRecognizer(), "UK_NINO", "a National Insurance number (Microsoft Presidio)"),
+            (NhsRecognizer(), "UK_NHS", "an NHS number (Microsoft Presidio)"))
+
+
+PRESIDIO_MIN_SCORE = 0.5  # Presidio's own score for a pattern match with no context words
+
+
 def employee_data(text: str) -> list:
-    """Why the text holds personal data about individual employees, if it does: the marks found."""
+    """Why the text holds personal data about individual employees, if it does: the marks found, the platform's own
+    and Microsoft Presidio's (9 Dec 2026)."""
     o = load()
     found = [name for name, mark in o["marks"].items() if mark.search(text)]
+    for recogniser, entity, label in _presidio():
+        hits = [r for r in recogniser.analyze(text, [entity], None) if r.score >= PRESIDIO_MIN_SCORE]
+        if entity == "UK_NHS":  # about one ten-digit number in eleven passes the NHS checksum: "NHS" must be nearby
+            hits = [r for r in hits if re.search(r"\bNHS\b", text[max(0, r.start - 60):r.end + 60], re.I)]
+        if hits:
+            found.append(label)
     if _cues(text, o["types"]["hr_employment"]) >= HR_CUES_ON_THEIR_OWN:
         found.append("employment records")
     return found
