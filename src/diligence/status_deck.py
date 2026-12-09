@@ -262,13 +262,16 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     next_steps += [f"General Counsel to confirm whether {r['id'] or 'an AI finding'} is used in the EU: AI that infers "
                    "emotions at work is prohibited there" for r in ai_law
                    if any(x["status"] == "prohibited" for x in r["rules"])]
-    next_steps += [f"General Counsel to confirm the buyer's plan for the {r['system']}: it would make the buyer's group "
-                   "its provider (EU AI Act Article 25)" for r in ai_estate_rows
-                   if any("its provider" in str(x) for x in r.get("integration") or [])]
-    next_steps += [f"General Counsel to confirm the buyer's plan for the {r['system']}: it names a use the EU AI Act "
-                   "prohibits" for r in ai_estate_rows if any("prohibits" in str(x) for x in r.get("integration") or [])]
-    next_steps += [f"Reviewer to read the buyer's plan where it names the {r['system']} near a high-risk use, a rebrand "
-                   "or a change" for r in ai_estate_rows if any("a person reads it" in str(x) for x in r.get("integration") or [])]
+    # the buyer's plans: every use named near an inherited system goes to General Counsel as a question, never a verdict
+    for r in ai_estate_rows:
+        plan_uses = [u for u in r.get("plan_uses") or [] if isinstance(u, dict)]
+        if plan_uses:
+            next_steps.append(
+                f"General Counsel to confirm what the buyer's plan means for the {r['system']}: it names "
+                f"{len(plan_uses)} use(s) near it that the AI-law register lists"
+                + (", one of them prohibited in the EU (Article 5)" if any(u.get("kind") == "prohibited" for u in plan_uses) else "")
+                + "; a new intended purpose, a rebrand or a substantial change could make the buyer's group its provider "
+                  "(EU AI Act Article 25)")
     if unreviewed_docs:
         next_steps.append(f"Reviewer to read {sum(unreviewed_docs.values())} data room sentence(s) mentioning AI that no "
                           f"finding covers ({', '.join(sorted(unreviewed_docs))})")
@@ -821,7 +824,8 @@ def write_deck(status: dict, path: str) -> str:
 
         def plan_cell(r):
             if r.get("integration"):
-                plain = any("its provider" in str(x) or "prohibits" in str(x) for x in r["integration"])
+                plain = any(isinstance(u, dict) and (u.get("written_as_a_plan") or u.get("kind") == "prohibited")
+                            for u in r.get("plan_uses") or [])
                 return (clip("; ".join((r.get("integration_short") or r["integration"]) + r.get("gaps", [])), 260),
                         RAG_COLOUR["RED"] if plain else RAG_COLOUR["AMBER"], plain)
             if r.get("gaps"):

@@ -198,22 +198,18 @@ def _one(sentence, system, dept="it", plans=None, extra=None):
     return build([_f("X-1", dept, sentence, system, document=f"{dept}/doc.txt")], texts, plans or {})
 
 
-def test_a_negated_or_other_tools_plan_never_flags_article_25_as_planned():
+def test_a_negated_or_other_tools_plan_is_listed_but_never_marked_as_a_plan():
     quote = "The AI support chatbot answers customers directly."
     for plan in ("The buyer will not use the support chatbot to screen job applicants.",
                  "The buyer has no plan to use the support chatbot to screen job applicants.",
                  "The buyer will keep the support chatbot for customers while a new AI tool screens job applicants."):
         row = _one(quote, "support chatbot", plans={"change/p.txt": plan})["systems"][0]
-        assert not any("would become its provider" in x or "would then be its provider" in x for x in row["integration"]), plan
+        assert _shown(row) and not _flagged(row), plan
     hiring = "The AI hiring assistant screens job applicants and ranks candidates."
     for plan in ("The buyer will not rebrand the hiring assistant.", "The buyer will never retrain the hiring assistant.",
                  "The hiring assistant stays as it is and the buyer's brand goes on the website."):
         row = _one(hiring, "hiring assistant", plans={"change/p.txt": plan})["systems"][0]
-        assert not any("would become its provider" in x or "would be its provider" in x for x in row["integration"]), plan
-    # a negative sentence about a high-risk use is still shown, for a person to read
-    row = _one(quote, "support chatbot", plans={"change/p.txt": "The buyer will not use the support chatbot to screen "
-                                                               "job applicants."})["systems"][0]
-    assert any("a person reads it" in x for x in row["integration"])
+        assert not _flagged(row), plan
 
 
 def test_a_short_name_shared_by_two_systems_joins_neither():
@@ -322,12 +318,12 @@ def _plan_row(plan, quote="The AI support chatbot answers customers directly.", 
     return _one(quote, system, plans={"change/p.txt": plan})["systems"][0]
 
 
-def _flagged(row):
-    return [x for x in row["integration"] if "its provider" in x]
+def _flagged(row):  # listed and marked as written as a plan for the system
+    return [u for u in row["plan_uses"] if u["written_as_a_plan"]]
 
 
-def _shown(row):
-    return [x for x in row["integration"] if "a person reads it" in x]
+def _shown(row):  # listed for General Counsel to confirm (every use near the name is listed, never dropped)
+    return row["plan_uses"]
 
 
 def test_a_chain_of_parts_does_not_crash():
@@ -363,13 +359,14 @@ def test_plans_are_never_dropped_and_flagged_only_when_the_use_sits_right_by_the
     assert _flagged(row), "a 'not' after the planned use does not cancel it"
 
 
-def test_a_shown_plan_is_never_escalated_as_making_the_buyer_the_provider():
+def test_the_pack_asks_general_counsel_and_never_concludes_the_buyer_is_the_provider():
     from src.diligence.status_deck import build_status
     estate = _one("The AI support chatbot answers customers directly.", "support chatbot",
                   plans={"change/p.txt": "The buyer will not use the support chatbot to screen job applicants."})
     steps = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})["next_steps"]
-    assert not any("its provider" in s for s in steps)
-    assert any("support chatbot" in s and "read" in s for s in steps)
+    step = [s for s in steps if "support chatbot" in s][0]
+    assert step.startswith("General Counsel to confirm what the buyer's plan means") and "could make" in step
+    assert not any("would make" in s for s in steps)
 
 
 def test_rebrand_or_retrain_of_something_else_in_the_sentence_is_not_flagged():
@@ -490,9 +487,9 @@ def test_a_prohibited_use_is_named_as_prohibited_not_as_a_provider_duty():
     estate = _one("The AI support chatbot answers customers directly.", "support chatbot",
                   plans={"change/p.txt": "The buyer will use the support chatbot to detect the emotions of staff."})
     row = estate["systems"][0]
-    assert any("prohibits" in x for x in row["integration"]) and not _flagged(row)
+    assert row["plan_uses"][0]["kind"] == "prohibited" and "prohibited in the EU" in row["integration"][0]
     steps = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})["next_steps"]
-    assert any("prohibits" in s and "General Counsel" in s for s in steps)
+    assert any("prohibited in the EU" in s and "General Counsel" in s for s in steps)
 
 
 def test_every_unreported_sentence_stays_in_the_run_record():
@@ -523,6 +520,51 @@ def test_shadow_ai_by_product_name_is_reported():
     assert out["unreviewed"]
 
 
-def test_words_flagged_as_a_plain_plan_are_not_also_sent_to_the_reviewer():
-    row = _plan_row("The buyer will use the support chatbot to detect the emotions of staff.")
-    assert not _shown(row)
+def test_each_law_is_listed_once_per_plan_with_the_plainest_reading():
+    row = _plan_row("The buyer will use the support chatbot to screen job applicants. Later the support chatbot "
+                    "may also help screen job applicants.")
+    laws = [u["law"] for u in row["plan_uses"]]
+    assert len(laws) == len(set(laws)) and row["plan_uses"][0]["written_as_a_plan"]
+
+
+
+# --- Fourth independent check, 9 Dec 2026: each failed before its fix ---------------------------------------------
+
+def test_every_use_near_the_name_is_listed_not_just_the_first():
+    for plan, wanted in (("The buyer will use the support chatbot to screen job applicants and detect the emotions of "
+                          "candidates.", {"prohibited", "high-risk"}),
+                         ("The buyer will use the support chatbot to screen job applicants and score the "
+                          "creditworthiness of customers.", {"high-risk"})):
+        row = _plan_row(plan)
+        assert {u["kind"] for u in row["plan_uses"]} >= wanted, plan
+    row = _plan_row("The buyer will use the support chatbot to screen job applicants. It will also rank staff by productivity.")
+    assert len({u["law"] for u in row["plan_uses"]}) >= 2
+
+
+def test_a_use_the_system_already_has_is_listed_too():
+    hiring = "The AI hiring assistant screens job applicants and ranks candidates."
+    row = _plan_row("The buyer will keep using the hiring assistant to screen job applicants.", hiring, "hiring assistant")
+    assert any("already has" in u["law"] for u in row["plan_uses"])
+
+
+def test_curly_apostrophes_cannot_and_abbreviations_still_read_as_negative():
+    for plan in ("The buyer won\u2019t use the support chatbot to screen job applicants.",
+                 "The buyer cannot use the support chatbot to screen job applicants.",
+                 "The buyer will not, as agreed with Mr. Okoro, use the support chatbot to screen job applicants."):
+        row = _plan_row(plan)
+        assert _shown(row) and not _flagged(row), plan
+
+
+def test_another_tools_use_or_retraining_people_is_not_marked_as_a_plan_for_the_system():
+    for plan in ("Workday will screen job applicants, with the support chatbot answering their questions.",
+                 "Workday will screen job applicants, so the support chatbot can answer questions."):
+        assert not _flagged(_plan_row(plan)), plan
+    hiring = "The AI hiring assistant screens job applicants and ranks candidates."
+    for plan in ("The hiring assistant will be used to retrain recruiters.",
+                 "The hiring assistant will be used to rebuild the careers page."):
+        assert not _flagged(_plan_row(plan, hiring, "hiring assistant")), plan
+
+
+def test_a_i_means_ai_only_in_capitals():
+    from src.diligence.ai_law import AI_WORDS
+    assert AI_WORDS.search("A.I. tools are used") and not AI_WORDS.search("Jan de Vries, CFO a.i., signed the loan")

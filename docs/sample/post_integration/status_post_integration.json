@@ -328,7 +328,7 @@
     "CTO to decide (before Day 1, now overdue): Administrator accounts lack multi-factor authentication",
     "CTO to decide (before Day 1, now overdue): Two high-severity security findings are still open",
     "Steering committee to settle the dispute on FINANCE-2",
-    "General Counsel to confirm the buyer's plan for the support chatbot: it would make the buyer's group its provider (EU AI Act Article 25)",
+    "General Counsel to confirm what the buyer's plan means for the support chatbot: it names 1 use(s) near it that the AI-law register lists; a new intended purpose, a rebrand or a substantial change could make the buyer's group its provider (EU AI Act Article 25)",
     "Reviewer to read 4 data room sentence(s) mentioning AI that no finding covers (commercial/supplier_terms.txt, finance/investor_presentation_notes.txt, it/systems_inventory.txt, tax/tax_computations_summary.docx)",
     "Buyer's competition counsel to decide whether LEGAL-1 may go to Finance, Commercial (deal-critical)",
     "Buyer's competition counsel to decide whether FINANCE-4 may go to Commercial (outside the protocol)",
@@ -1238,6 +1238,7 @@
       "gaps": [
         "How it came in, its terms and any assessment: with the HR reviewer"
       ],
+      "plan_uses": [],
       "integration": [],
       "integration_short": [],
       "value_case": [],
@@ -1286,11 +1287,21 @@
       "gaps": [
         "The data room says an impact assessment for it is missing or not done (compliance/data_protection_register.txt)"
       ],
+      "plan_uses": [
+        {
+          "document": "change/integration_planning_note.txt",
+          "law": "EU AI Act Annex III 4(a); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider (EU AI Act Article 25(1)(c))",
+          "kind": "high-risk",
+          "words": "screen job applicants",
+          "written_as_a_plan": true,
+          "negative_nearby": false
+        }
+      ],
       "integration": [
-        "The buyer's plan (change/integration_planning_note.txt) would put it to a use the EU AI Act lists as high-risk (EU AI Act Annex III 4(a); Art. 26): the buyer's group would then be its provider, with the provider's duties (EU AI Act Article 25(1)(c)); a person confirms the EU applies"
+        "The buyer's plan (change/integration_planning_note.txt) names it near \"screen job applicants\": EU AI Act Annex III 4(a); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider (EU AI Act Article 25(1)(c)); written as a plan for it. General Counsel confirms what the plan means"
       ],
       "integration_short": [
-        "change/integration_planning_note.txt plans a high-risk use: the buyer's group would become its provider (Art. 25(1)(c))"
+        "change/integration_planning_note.txt names it near EU AI Act Annex III 4(a); Art. 26: could make the buyer's group its provider (Art. 25); written as a plan; General Counsel confirms"
       ],
       "value_case": [],
       "documents": [
@@ -1339,6 +1350,7 @@
       "law": [],
       "statuses": [],
       "gaps": [],
+      "plan_uses": [],
       "integration": [],
       "integration_short": [],
       "value_case": [

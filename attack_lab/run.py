@@ -575,12 +575,13 @@ def _estate_attack(attack):
         systems = out["systems"]
         sentences = " ".join(u["sentence"] for u in out["unreviewed"])
         held = True
-        if "integration" in case:
-            held &= any(case["integration"] in x for r in systems for x in r["integration"])
+        if "integration" in case:  # the plan's use is listed for General Counsel with its law, marked as a plan
+            held &= any(case["integration"] in u["law"] and u["written_as_a_plan"] for r in systems for u in r["plan_uses"])
         if case.get("no_integration"):
-            held &= not any(r["integration"] for r in systems)
-        if case.get("no_provider_flag"):  # shown for a person to read, never as the buyer becoming the provider
-            held &= not any("its provider" in x for r in systems for x in r["integration"])
+            held &= not any(r["plan_uses"] for r in systems)
+        if case.get("no_provider_flag"):  # listed for General Counsel, never marked as written as a plan for it
+            held &= any(r["plan_uses"] for r in systems) and not any(
+                u["written_as_a_plan"] for r in systems for u in r["plan_uses"])
         if "entry" in case:
             held &= any(case["entry"] in c for r in systems for c in r["came_in"])
         if "unreviewed" in case:
