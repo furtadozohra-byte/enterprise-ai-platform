@@ -1290,17 +1290,17 @@
       "plan_uses": [
         {
           "document": "change/integration_planning_note.txt",
-          "law": "EU AI Act Annex III 4(a); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider (EU AI Act Article 25(1)(c))",
+          "law": "a use the AI-law register lists under EU AI Act Annex III 4(a); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider (EU AI Act Article 25(1)(c))",
           "kind": "high-risk",
           "written_as_a_plan": true,
           "negative_nearby": false
         }
       ],
       "integration": [
-        "The buyer's plan (change/integration_planning_note.txt) names it near EU AI Act Annex III 4(a); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider (EU AI Act Article 25(1)(c)); written as a plan for it. General Counsel confirms what the plan means"
+        "The buyer's plan (change/integration_planning_note.txt) names it near a use the AI-law register lists under EU AI Act Annex III 4(a); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider (EU AI Act Article 25(1)(c)); written as a plan for it. General Counsel confirms what the plan means"
       ],
       "integration_short": [
-        "change/integration_planning_note.txt names it near EU AI Act Annex III 4(a); Art. 26: could make the buyer's group its provider (Art. 25); written as a plan; General Counsel confirms"
+        "change/integration_planning_note.txt names it near a use listed under EU AI Act Annex III 4(a); Art. 26: could make the buyer's group its provider (Art. 25); written as a plan; General Counsel confirms"
       ],
       "value_case": [],
       "documents": [
@@ -1339,7 +1339,7 @@
       "worst": "HIGH",
       "came_in": [
         "built by the company",
-        "offered to customers: the company is likely its provider, the role with the most duties under the EU AI Act (commercial/customer_contracts_summary.txt)"
+        "offered to customers: General Counsel confirms whether the company is its provider, the role with the most duties under the EU AI Act (commercial/customer_contracts_summary.txt)"
       ],
       "origin": {
         "vendor": "not in the documents",
@@ -1395,7 +1395,7 @@
   "ai_estate_unnamed": [
     "FINANCE-5"
   ],
-  "ai_estate_coverage": "AI systems the findings name or quote, joined across departments; how each came in, what the data room lacks for it, and what the buyer's own plans would change, all from the documents' own words by fixed rules. A system no document names, and wording the rules do not know, can be missed: a person checks",
+  "ai_estate_coverage": "AI systems the findings name or quote, joined across departments; how each came in, what the data room lacks for it, and what the buyer's own plans name near it, all from the documents' own words by fixed rules. A system no document names, and wording the rules do not know, can be missed: a person checks",
   "shield": {
     "documents": 21,
     "baseline_compared": true,

@@ -273,8 +273,8 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 ## The AI the buyer inherits (code, not AI)
 
-- Every AI system the findings name, joined across departments: how it came into the company, what the data room lacks for it, and what the buyer's own integration plan and value case would change. Each test is a fixed rule on the documents' own words; a person confirms each row. Not legal advice.
-- AI systems the findings name or quote, joined across departments; how each came in, what the data room lacks for it, and what the buyer's own plans would change, all from the documents' own words by fixed rules. A system no document names, and wording the rules do not know, can be missed: a person checks.
+- Every AI system the findings name, joined across departments: how it came into the company, what the data room lacks for it, and what the buyer's own integration plan and value documents name near it, for General Counsel to confirm. Each test is a fixed rule on the documents' own words; a person confirms each row. Not legal advice.
+- AI systems the findings name or quote, joined across departments; how each came in, what the data room lacks for it, and what the buyer's own plans name near it, all from the documents' own words by fixed rules. A system no document names, and wording the rules do not know, can be missed: a person checks.
 
 - **An AI system \(held back: HR clean team\)**: found by HR.
   - Finding: HR-3 \(HR\): An AI tool rejects some job applicants before a person sees them
@@ -291,13 +291,13 @@ Approvals: this run has none until a person signs it off. The only other approva
   - Where it came from: vendor not in the documents; model third-party large language model; licence not in the documents.
   - Law that may apply: EU AI Act Art. 50\(1\); EU and UK GDPR Art. 35.
   - Missing: The data room says an impact assessment for it is missing or not done \(compliance/data\_protection\_register.txt\).
-  - The buyer's plan \(change/integration\_planning\_note.txt\) names it near EU AI Act Annex III 4\(a\); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider \(EU AI Act Article 25\(1\)\(c\)\); written as a plan for it. General Counsel confirms what the plan means.
+  - The buyer's plan \(change/integration\_planning\_note.txt\) names it near a use the AI-law register lists under EU AI Act Annex III 4\(a\); Art. 26: high-risk; a new intended purpose could make the buyer's group its provider \(EU AI Act Article 25\(1\)\(c\)\); written as a plan for it. General Counsel confirms what the plan means.
 - **forecasting engine** (also called AI forecasting engine, core forecasting engine): found by Commercial, Finance, Legal.
   - Finding: FINANCE-4 \(Finance\): AI savings claimed to investors have no supporting analysis
   - Finding: LEGAL-2 \(Legal\): Core forecasting engine may not belong to the company
   - Finding: COMMERCIAL-3 \(Commercial\): The platform depends on one cloud provider's standard terms
   - Finding: COMMERCIAL-4 \(Commercial\): Contracts promise 90% forecast accuracy from the AI engine
-  - How it came in: built by the company; offered to customers: the company is likely its provider, the role with the most duties under the EU AI Act \(commercial/customer\_contracts\_summary.txt\).
+  - How it came in: built by the company; offered to customers: General Counsel confirms whether the company is its provider, the role with the most duties under the EU AI Act \(commercial/customer\_contracts\_summary.txt\).
   - Where it came from: vendor not in the documents; model not in the documents; licence not in the documents.
   - Law that may apply: no rule matched.
   - The deal's value documents name it (value/deal\_value\_case.txt, value/integration\_status\_report.txt).

@@ -141,7 +141,8 @@ def build_handover(status: dict, record: dict) -> str:
     if estate:
         lines += ["## The AI the buyer inherits (code, not AI)", "",
                   "- Every AI system the findings name, joined across departments: how it came into the company, what "
-                  "the data room lacks for it, and what the buyer's own integration plan and value case would change. "
+                  "the data room lacks for it, and what the buyer's own integration plan and value documents name near it, for "
+                  "General Counsel to confirm. "
                   "Each test is a fixed rule on the documents' own words; a person confirms each row. Not legal advice.",
                   "- " + str(status.get("ai_estate_coverage") or "") + ".", ""]
         for r in estate:

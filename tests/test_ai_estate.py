@@ -613,3 +613,32 @@ def test_a_malformed_estate_row_never_crashes_the_pack():
     status = build_status(record)
     _deck_text(status)
     build_handover(status, record)
+
+
+# --- Sixth independent check, 9 Dec 2026: each failed before its fix ----------------------------------------------
+
+def test_every_malformed_estate_shape_is_left_out_without_breaking_the_pack():
+    from src.diligence.handover import build_handover
+    from src.diligence.status_deck import build_status
+    bad = {"x": 1}
+    rows = [{"system": "s", k: [bad, 5, None]} for k in ("findings", "departments", "also_called", "parts", "came_in",
+                                                        "law", "gaps", "integration", "integration_short", "value_case",
+                                                        "plan_uses", "statuses", "documents")]
+    for estate in ({"systems": rows}, {"systems": 5}, {"ai_findings_without_a_system": 5}, {"unreviewed": 5},
+                   {"unreported_by_document": 5}, {"systems": [{"system": "s", "origin": 5, "worst": bad}]}):
+        record = {"findings": [], "traffic_light": "GREEN", "ai_estate": estate}
+        status = build_status(record)
+        _deck_text(status)
+        build_handover(status, record)
+
+
+def test_the_pack_says_what_the_plan_names_and_concludes_nothing():
+    from src.diligence.handover import build_handover
+    from src.diligence import sample_deck as sd
+    from src.diligence.status_deck import build_status
+    record = sd.run_sample()
+    status = build_status(record)
+    text = _deck_text(status) + build_handover(status, record) + str(status)
+    assert "names it near EU AI Act" not in text and "names it near a use the AI-law register lists" in text
+    assert "is likely its provider" not in text and "General Counsel confirms whether the company is its provider" in text
+    assert "would change" not in text and "plans change" not in text

@@ -173,11 +173,14 @@ def _plans(plans: dict, precise: list, loose: list, patterns: dict, rules: dict,
         found = []
         for r in RULES:
             if r["status"] == "prohibited":
-                found += [(f"{r['short']}: prohibited in the EU (EU AI Act Article 5)", "prohibited", m)
+                found += [(f"a use the AI-law register lists under {r['short']}: prohibited in the EU (EU AI Act "
+                           "Article 5)", "prohibited", m)
                           for m in r["match"].finditer(flat)]
             elif r["status"].startswith("high-risk"):
-                law = (f"{r['short']}: a use it already has" if high_risk and r["id"] in rules else
-                       f"{r['short']}: high-risk; a new intended purpose could make the buyer's group its provider "
+                law = (f"a use the AI-law register lists under {r['short']}: a use it already has"
+                       if high_risk and r["id"] in rules else
+                       f"a use the AI-law register lists under {r['short']}: high-risk; a new intended purpose could "
+                       "make the buyer's group its provider "
                        f"(EU AI Act Article 25(1)({'b' if high_risk else 'c'}))")
                 found += [(law, "high-risk", m) for m in r["match"].finditer(flat)]
         if high_risk:
@@ -211,8 +214,9 @@ def _plans(plans: dict, precise: list, loose: list, patterns: dict, rules: dict,
     short = []
     for doc in dict.fromkeys(u["document"] for u in uses):
         mine = [u for u in uses if u["document"] == doc]
-        laws = "; ".join(dict.fromkeys(u["law"].split(":")[0] for u in mine))
-        short.append(f"{doc} names it near {laws}"
+        laws = "; ".join(dict.fromkeys(u["law"].split(":")[0].replace("a use the AI-law register lists under ", "")
+                                       for u in mine))
+        short.append(f"{doc} names it near a use listed under {laws}"
                      + (": prohibited in the EU (Art. 5)" if any(u["kind"] == "prohibited" for u in mine) else "")
                      + (": could make the buyer's group its provider (Art. 25)"
                         if any(u["kind"] != "prohibited" and "already has" not in u["law"] for u in mine) else "")
@@ -393,8 +397,9 @@ def build(findings, texts: dict, plans: dict) -> dict:
             "departments": sorted({str(f.get("department")) for f in group_findings}),
             "findings": [str(f.get("id", "")) for f in group_findings],
             "worst": {v: k for k, v in SEVERITY_RANK.items()}[worst],
-            "came_in": came_in + (["offered to customers: the company is likely its provider, the role with the most "
-                                   f"duties under the EU AI Act ({', '.join(offered)})"] if offered else []),
+            "came_in": came_in + (["offered to customers: General Counsel confirms whether the company is its provider, "
+                                   f"the role with the most duties under the EU AI Act ({', '.join(offered)})"]
+                                  if offered else []),
             "origin": origin, "law": [r["short"] for r in rules.values()], "statuses": statuses,
             "gaps": gaps, "plan_uses": plan_uses, "integration": list(dict.fromkeys(integration)),
             "integration_short": list(dict.fromkeys(short)),
@@ -437,6 +442,6 @@ def build(findings, texts: dict, plans: dict) -> dict:
             "unreviewed_more": max(0, len(unreported) - MAX_UNREVIEWED), "unreported_by_document": by_document,
             "ai_findings_without_a_system": [str(f.get("id", "")) for f in unnamed],
             "coverage": ("AI systems the findings name or quote, joined across departments; how each came in, what the "
-                         "data room lacks for it, and what the buyer's own plans would change, all from the documents' "
+                         "data room lacks for it, and what the buyer's own plans name near it, all from the documents' "
                          "own words by fixed rules. A system no document names, and wording the rules do not know, can be "
                          "missed: a person checks")}

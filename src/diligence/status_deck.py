@@ -167,15 +167,19 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     estate_record = record.get("ai_estate") if isinstance(record.get("ai_estate"), dict) else {}
     safe_by_id = {f.get("id"): _safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in valid}
     ai_estate_rows = []
-    for row in estate_record.get("systems") or []:
+    systems = estate_record.get("systems") if isinstance(estate_record.get("systems"), list) else []
+    for row in systems:
         if not isinstance(row, dict) or not isinstance(row.get("system"), str) or not row["system"].strip():
             continue  # a hand-edited or damaged row is left out, never allowed to break the pack
         row = dict(row)
         for key in ("also_called", "parts", "departments", "findings", "came_in", "law", "statuses", "gaps",
-                    "plan_uses", "integration", "integration_short", "value_case", "documents"):
-            row[key] = [x for x in row.get(key) or [] if isinstance(x, (str, dict))] if isinstance(row.get(key), list) else []
-        row["origin"] = row["origin"] if isinstance(row.get("origin"), dict) else {}
-        row["worst"] = str(row.get("worst") or "")
+                    "integration", "integration_short", "value_case", "documents"):  # lists of plain words only
+            row[key] = [x for x in row.get(key) or [] if isinstance(x, str)] if isinstance(row.get(key), list) else []
+        row["plan_uses"] = ([u for u in row.get("plan_uses") or [] if isinstance(u, dict)]
+                            if isinstance(row.get("plan_uses"), list) else [])
+        row["origin"] = ({k: str(v) for k, v in row["origin"].items() if isinstance(k, str)}
+                         if isinstance(row.get("origin"), dict) else {})
+        row["worst"] = row["worst"] if isinstance(row.get("worst"), str) else ""
         row["evidence"] = [f"{i} ({ws_name(safe_by_id[i]['department'])}): {safe_by_id[i]['issue']}"
                            for i in row.get("findings") or [] if i in safe_by_id]
         row["high"] = [i for i in row.get("findings") or [] if i in safe_by_id and safe_by_id[i]["severity"] == "HIGH"]
@@ -185,7 +189,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     if isinstance(counted, dict):  # every unreported sentence, past the cap on the sentences kept in the record
         unreviewed_docs = {d: n for d, n in counted.items() if isinstance(d, str) and isinstance(n, int) and n > 0}
     else:
-        for u in estate_record.get("unreviewed") or []:
+        for u in estate_record.get("unreviewed") if isinstance(estate_record.get("unreviewed"), list) else []:
             if isinstance(u, dict) and isinstance(u.get("document"), str):
                 unreviewed_docs[u["document"]] = unreviewed_docs.get(u["document"], 0) + 1
     # Strengths never change a colour on their own. One another department challenges stays with the risks as a dispute.
@@ -330,7 +334,9 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "seller_questions": seller_questions(ai_law),
             "ai_estate": ai_estate_rows,
             "ai_estate_unreviewed": [{"document": d, "sentences": n} for d, n in sorted(unreviewed_docs.items())],
-            "ai_estate_unnamed": [i for i in estate_record.get("ai_findings_without_a_system") or [] if isinstance(i, str)],
+            "ai_estate_unnamed": [i for i in (estate_record.get("ai_findings_without_a_system")
+                                              if isinstance(estate_record.get("ai_findings_without_a_system"), list) else [])
+                                  if isinstance(i, str)],
             "ai_estate_coverage": str(estate_record.get("coverage") or ""),
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
@@ -815,7 +821,7 @@ def write_deck(status: dict, path: str) -> str:
 
     # 7b. The AI the buyer inherits (code, from the findings and the data room's own words)
     s = page("The AI the buyer inherits",
-             "Each AI system joined up across departments: how it came in, what is missing, what the buyer's plans change")
+             "Each AI system joined up across departments: how it came in, what is missing, what the buyer's plans name near it")
     rows = status.get("ai_estate") or []
     if not rows:
         text(s, 0.6, 1.85, 12, 0.5, "No AI system named in the findings", size=12, colour=GREY)
@@ -839,7 +845,7 @@ def write_deck(status: dict, path: str) -> str:
             return (f"No gap the rules check for. Worst finding: {r.get('worst')}" + (f" ({', '.join(high)})" if high else ""),
                     RAG_COLOUR["RED"] if r.get("worst") == "HIGH" else GREY, r.get("worst") == "HIGH")
         shown, bottom = table(s, 0.6, 1.8, [3.0, 2.9, 2.4, 3.83],
-                              ["AI system (found by)", "How it came in", "Law that may apply", "Missing, or changed by the buyer's plans"],
+                              ["AI system (found by)", "How it came in", "Law that may apply", "Missing, or named in the buyer's plans"],
                               [[(clip(f"{r['system'][:1].upper()}{r['system'][1:]} ({', '.join(ws_name(d) for d in r['departments'])})", 90), NAVY, True),
                                 clip(came_in_cell(r), 120),
                                 clip("; ".join(r["law"]) or "No rule matched", 120), plan_cell(r)] for r in rows],
