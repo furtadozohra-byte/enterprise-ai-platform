@@ -53,12 +53,12 @@ def classify(text: str) -> dict | None:
 
 @lru_cache(maxsize=1)
 def _presidio():
-    """Microsoft Presidio's own UK recognisers (open source, MIT licence), used as pattern recognisers only: no
+    """Presidio's own UK recognisers (open source, MIT licence; began at Microsoft, now the Data Privacy Stack's), used as pattern recognisers only: no
     language model is loaded and nothing leaves the machine. National Insurance numbers by pattern with invalid
     prefixes filtered out; NHS numbers by pattern and checksum."""
     from presidio_analyzer.predefined_recognizers import NhsRecognizer, UkNinoRecognizer
-    return ((UkNinoRecognizer(), "UK_NINO", "a National Insurance number (Microsoft Presidio)"),
-            (NhsRecognizer(), "UK_NHS", "an NHS number (Microsoft Presidio)"))
+    return ((UkNinoRecognizer(), "UK_NINO", "a National Insurance number (Presidio)"),
+            (NhsRecognizer(), "UK_NHS", "an NHS number (Presidio)"))
 
 
 PRESIDIO_MIN_SCORE = 0.5  # Presidio's own score for a pattern match with no context words
@@ -66,7 +66,7 @@ PRESIDIO_MIN_SCORE = 0.5  # Presidio's own score for a pattern match with no con
 
 def employee_data(text: str) -> list:
     """Why the text holds personal data about individual employees, if it does: the marks found, the platform's own
-    and Microsoft Presidio's (9 Dec 2026)."""
+    and Presidio's (9 Dec 2026)."""
     o = load()
     found = [name for name, mark in o["marks"].items() if mark.search(text)]
     for recogniser, entity, label in _presidio():

@@ -210,8 +210,8 @@ def test_each_personal_data_mark_holds_a_file_back_on_its_own_and_mentions_do_no
     assert check("compliance", "ropa.txt", ropa)["withhold"] is None
 
 
-def test_microsoft_presidio_finds_an_nhs_number_our_own_marks_missed():
-    """9 Dec 2026: Microsoft Presidio's UK recognisers added to the HR personal-data check. An NHS number (a health
+def test_presidio_finds_an_nhs_number_our_own_marks_missed():
+    """9 Dec 2026: Presidio's UK recognisers added to the HR personal-data check. An NHS number (a health
     identifier, checked by its checksum) filed outside HR was not caught by the platform's own marks."""
     from src.diligence.ontology import HR_HELD, check, employee_data
     text = "Occupational health referral (fictional): NHS number 401 023 2137, referral made in March."

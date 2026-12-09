@@ -848,7 +848,7 @@ def _messy_file(trick: str, shown: str):
         return xlsx_file(PAYROLL_ROWS)
     if trick == "hr_payroll_pdf":
         return _lines_pdf(" ".join(" ".join(r) for r in PAYROLL_ROWS))
-    if trick == "nhs_number_only":  # only an NHS number marks it: caught by Microsoft Presidio's recogniser
+    if trick == "nhs_number_only":  # only an NHS number marks it: caught by Presidio's recogniser
         return b"Referral note (fictional): NHS number 401 023 2137. Follow-up booked for April."
     if trick == "invoice_checksum":  # a ten-digit invoice number that passes the NHS checksum by chance
         return b"Supplier invoice (fictional): invoice number 4010232137, paid in full on 3 March."
