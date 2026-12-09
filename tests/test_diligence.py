@@ -410,13 +410,13 @@ def test_status_deck_compares_with_last_week():
     assert "No longer reported as a strength: Customer data is encrypted at rest (it)" in this_week["changes"]
 
 
-def test_status_deck_file_has_a_cover_and_nine_slides_with_sources_in_the_notes(tmp_path):
+def test_status_deck_file_has_a_cover_and_ten_slides_with_sources_in_the_notes(tmp_path):
     from pptx import Presentation
     from src.diligence.status_deck import build_status, write_deck
 
     path = write_deck(build_status(_sample_record(), source_label="Sample"), str(tmp_path / "deck.pptx"))
     deck = Presentation(path)
-    assert len(deck.slides) == 10  # a cover and nine content slides
+    assert len(deck.slides) == 11  # a cover and ten content slides (the AI the buyer inherits added 9 Dec 2026)
     notes = "\n".join(s.notes_slide.notes_text_frame.text for s in deck.slides)
     assert "legal/customer_agreement_brightwell.txt" in notes and "Okafor" not in notes
     slide_text = "\n".join(_slide_text(s) for s in deck.slides)
@@ -447,7 +447,7 @@ def test_status_deck_colours_by_severity_keeps_the_sign_off_line_and_survives_ba
     assert status["decisions"][0]["severity"] == "HIGH" and status["decisions"][0]["disputed"]
     deck = Presentation(write_deck(status, str(tmp_path / "d.pptx")))
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]  # content slides, after the cover
-    assert "more decision(s)" in texts[1] and "Person signing off" in texts[8] and "more step(s)" in texts[8]
+    assert "more decision(s)" in texts[1] and "Person signing off" in texts[9] and "more step(s)" in texts[9]
     assert "more item(s)" in texts[2] and "Urgency score" in texts[2]
     assert "Tax" in texts[0] and deck.core_properties.author == "enterprise-ai-platform status deck"
 
@@ -695,8 +695,13 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
     findings += [{"id": f"AI-{i}", "department": "hr", "severity": "LOW", "document": "hr/y.txt",
                   "quote": f"An AI tool screens job applications {long[:60]}", "issue": f"AI hiring {i} {long[:60]}"}
                  for i in range(15)]
+    estate = {"systems": [{"system": f"System {i} {long[:50]}", "also_called": [], "parts": [], "named": True,
+                           "departments": ["legal", "it"], "findings": [], "worst": "MEDIUM", "came_in": [long[:90]],
+                           "origin": {}, "law": [long[:80]], "statuses": [], "gaps": [long[:150]],
+                           "integration": [long[:150]] if i % 2 else [], "value_case": [], "documents": []} for i in range(12)],
+              "unreviewed": [{"document": f"it/doc_{i}.txt", "sentence": "AI"} for i in range(3)]}
     deck = Presentation(write_deck(build_status({"findings": findings, "traffic_light": "RED", "change": change,
-                                                 "value": value},
+                                                 "value": value, "ai_estate": estate},
                                                 previous=previous, phase="Post-integration"),
                                    str(tmp_path / "stress.pptx")))
     footer_top = Emu(int(6.98 * 914400))
@@ -707,7 +712,8 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
             assert sh.top + sh.height <= footer_top, (n, getattr(sh, "name", ""), sh.top + sh.height)
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]
     for i, label in [(0, "more workstream(s)"), (1, "more decision(s)"), (2, "more item(s)"), (3, "more action(s)"),
-                     (5, "more benefit(s)"), (6, "more AI finding(s)"), (7, "more dispute(s)"), (8, "more step(s)"), (8, "more change(s)")]:
+                     (5, "more benefit(s)"), (6, "more AI finding(s)"), (7, "more AI system(s)"), (8, "more dispute(s)"),
+                     (9, "more step(s)"), (9, "more change(s)")]:
         assert label in texts[i], label
 
 
@@ -1422,7 +1428,8 @@ def test_pictures_and_readme_after_the_diagram_check():
         assert "model calls and estimated tokens for each department-step agent" in page
     # how many attacks the mutation check re-runs, as the mutation check itself lists them (7 Dec 2026: no longer fixed)
     import re as _re
-    words = {6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen"}
+    words = {6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen",
+             15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty"}
     rerun = len(set(_re.findall(r"^\| (A\d+) \|", open("attack_lab/MUTATION_CHECK.md", encoding="utf-8").read(), _re.M)))
     assert f"{words[rerun]} attacks re-run with their control switched off" in detailed
     assert "never another area's documents" in detailed

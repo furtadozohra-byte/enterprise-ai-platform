@@ -17,6 +17,7 @@ from src.guardrails.guardrails import (APPROVAL_NOTICE, apply_jurisdiction_guard
                                       check_output_safety, clean_text, scan_documents)
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence import improve
+from src.diligence import ai_estate
 from src.diligence.route import route_mode, run_routed
 from src.diligence.dataroom import unread_items
 from src.diligence.agents import (CHECKLISTS, _scan_one, agent_text_flags, apply_responses, behaviour_check, finding_ids,
@@ -52,6 +53,7 @@ class WorkflowState(TypedDict):
     routes: NotRequired[dict]  # department -> how its agent chose its documents (ROUTE_MODE=agent), its budget and stops
     change: NotRequired[dict]  # the change agent's sourced readiness ratings and milestone dates
     value: NotRequired[dict]  # the value agent's sourced value targets and status updates
+    ai_estate: NotRequired[dict]  # every AI system the buyer would inherit, joined across departments (code, not AI)
     routing: NotRequired[dict]  # need-to-know routing: the audit log and the routes held for the gatekeeper
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
@@ -370,6 +372,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         "routing": routing,  # the audit trail: every route sent, held for the gatekeeper or refused, and why
         "change": change,  # readiness ratings and milestone dates, each sourced; the roadmap is built by code
         "value": value,  # value targets and status updates, each sourced; the value tracker is built by code
+        # the inherited AI estate, from the findings and the text the shield passed (never an HR document's words)
+        "ai_estate": ai_estate.build(findings, docs_by_dept,
+                                     {n: t for area in ai_estate.PLAN_AREAS for n, t in (docs_by_dept.get(area) or {}).items()}),
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
         "routes": routes,
         "checklist_additions": additions,  # what each agent was asked to check beyond its built-in checklist

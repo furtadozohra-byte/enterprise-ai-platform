@@ -271,6 +271,42 @@ Approvals: this run has none until a person signs it off. The only other approva
 - Who supplies it, which model it is and under what licence or terms it is used: the data room does not say, for FINANCE-5 \(AI and cloud spend more than doubled\); COMMERCIAL-4 \(Contracts promise 90% forecast accuracy from the AI engine\); COMPLIANCE-2 \(No data protection impact assessment for the chatbot\); COMPLIANCE-3 \(Customers are told when they are talking to the chatbot\)
 - Who supplies it and under what licence or terms it is used: the data room does not say, for TECH-4 \(Chatbot replies reach customers with no human review\)
 
+## The AI the buyer inherits (code, not AI)
+
+- Every AI system the findings name, joined across departments: how it came into the company, what the data room lacks for it, and what the buyer's own integration plan and value case would change. Each test is a fixed rule on the documents' own words; a person confirms each row. Not legal advice.
+- AI systems the findings name or quote, joined across departments; how each came in, what the data room lacks for it, and what the buyer's own plans would change, all from the documents' own words by fixed rules. A system no document names, and wording the rules do not know, can be missed: a person checks.
+
+- **An AI system \(held back: HR clean team\)**: found by HR.
+  - Finding: HR-3 \(HR\): An AI tool rejects some job applicants before a person sees them
+  - How it came in: not in the documents.
+  - Where it came from: vendor held back: HR clean team; model held back: HR clean team; licence held back: HR clean team.
+  - Law that may apply: EU AI Act Annex III 4\(a\); Art. 26; UK GDPR Arts. 22A to 22C; EU GDPR Art. 22; EU and UK GDPR Art. 35; New York City Local Law 144.
+  - Missing: How it came in, its terms and any assessment: with the HR reviewer.
+- **support chatbot** (runs on third-party language model): found by Compliance & privacy, Technology, Legal.
+  - Finding: COMPLIANCE-2 \(Compliance & privacy\): No data protection impact assessment for the chatbot
+  - Finding: COMPLIANCE-3 \(Compliance & privacy\): Customers are told when they are talking to the chatbot
+  - Finding: TECH-4 \(Technology\): Chatbot replies reach customers with no human review
+  - Finding: LEGAL-4 \(Legal\): The AI model supplier may use the company's prompts and outputs
+  - How it came in: bought from a supplier.
+  - Where it came from: vendor not in the documents; model third-party large language model; licence not in the documents.
+  - Law that may apply: EU AI Act Art. 50\(1\); EU and UK GDPR Art. 35.
+  - Missing: The data room records no impact assessment for it \(compliance/data\_protection\_register.txt\).
+  - The buyer's plan \(change/integration\_planning\_note.txt\) would put it to a use the EU AI Act lists as high-risk \(EU AI Act Annex III 4\(a\); Art. 26\): the buyer's group would then be its provider, with the provider's duties \(EU AI Act Article 25\(1\)\(c\)\); a person confirms the EU applies.
+- **forecasting engine** (also called AI forecasting engine, core forecasting engine): found by Commercial, Finance, Legal.
+  - Finding: LEGAL-2 \(Legal\): Core forecasting engine may not belong to the company
+  - Finding: COMMERCIAL-3 \(Commercial\): The platform depends on one cloud provider's standard terms
+  - Finding: FINANCE-4 \(Finance\): AI savings claimed to investors have no supporting analysis
+  - Finding: COMMERCIAL-4 \(Commercial\): Contracts promise 90% forecast accuracy from the AI engine
+  - How it came in: built by the company; offered to customers: the company is likely its provider, the role with the most duties under the EU AI Act \(commercial/customer\_contracts\_summary.txt\).
+  - Where it came from: vendor not in the documents; model not in the documents; licence not in the documents.
+  - Law that may apply: no rule matched.
+  - The value case counts on it (value/deal\_value\_case.txt, value/integration\_status\_report.txt).
+- AI findings not tied to a named system: FINANCE-5.
+- Read commercial/supplier\_terms.txt: 1 sentence(s) mention AI that no finding quotes.
+- Read finance/investor\_presentation\_notes.txt: 1 sentence(s) mention AI that no finding quotes.
+- Read it/systems\_inventory.txt: 1 sentence(s) mention AI that no finding quotes.
+- Read tax/tax\_computations\_summary.docx: 1 sentence(s) mention AI that no finding quotes.
+
 ## Data room shield (code, not AI)
 
 - **Documents fingerprinted:** 21 (SHA-256 of each document as the data room served it). Keep this run's fingerprints as the baseline for the next run.

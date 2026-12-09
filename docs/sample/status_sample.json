@@ -280,6 +280,7 @@
       "needed_by": "before signing",
       "integration_note": "Make a signed assignment of the 2021 code a condition of completion.",
       "also_relevant_to": [],
+      "ai_system": "core forecasting engine",
       "provenance": {
         "agent": "legal_agent",
         "model": "no model called (written sample replies)",
@@ -325,6 +326,8 @@
     "CTO to decide (before Day 1): Administrator accounts lack multi-factor authentication",
     "CTO to decide (before Day 1): Two high-severity security findings are still open",
     "Steering committee to settle the dispute on FINANCE-2",
+    "General Counsel to confirm the buyer's plan for the support chatbot: it would make the buyer's group its provider (EU AI Act Article 25)",
+    "Reviewer to read 4 data room sentence(s) mentioning AI that no finding covers (commercial/supplier_terms.txt, finance/investor_presentation_notes.txt, it/systems_inventory.txt, tax/tax_computations_summary.docx)",
     "Buyer's competition counsel to decide whether LEGAL-1 may go to Finance, Commercial (deal-critical)",
     "Buyer's competition counsel to decide whether FINANCE-4 may go to Commercial (outside the protocol)",
     "Person signing off to approve or return this run: nothing is final until then"
@@ -626,6 +629,7 @@
         "model": "not in the documents",
         "licence": "not in the documents"
       },
+      "ai_system": "support chatbot",
       "provenance": {
         "agent": "compliance_agent",
         "model": "no model called (written sample replies)",
@@ -1193,6 +1197,187 @@
     "Who supplies it, which model it is and under what licence or terms it is used: the data room does not say, for FINANCE-5 (AI and cloud spend more than doubled); COMMERCIAL-4 (Contracts promise 90% forecast accuracy from the AI engine); COMPLIANCE-2 (No data protection impact assessment for the chatbot); COMPLIANCE-3 (Customers are told when they are talking to the chatbot)",
     "Who supplies it and under what licence or terms it is used: the data room does not say, for TECH-4 (Chatbot replies reach customers with no human review)"
   ],
+  "ai_estate": [
+    {
+      "system": "An AI system (held back: HR clean team)",
+      "also_called": [],
+      "parts": [],
+      "named": false,
+      "departments": [
+        "hr"
+      ],
+      "findings": [
+        "HR-3"
+      ],
+      "worst": "MEDIUM",
+      "came_in": [],
+      "origin": {
+        "vendor": "held back: HR clean team",
+        "model": "held back: HR clean team",
+        "licence": "held back: HR clean team"
+      },
+      "law": [
+        "EU AI Act Annex III 4(a); Art. 26",
+        "UK GDPR Arts. 22A to 22C",
+        "EU GDPR Art. 22",
+        "EU and UK GDPR Art. 35",
+        "New York City Local Law 144"
+      ],
+      "statuses": [
+        "bias audit required",
+        "data protection impact assessment",
+        "high-risk",
+        "limits on solely automated decisions",
+        "safeguards required"
+      ],
+      "gaps": [
+        "How it came in, its terms and any assessment: with the HR reviewer"
+      ],
+      "integration": [],
+      "integration_short": [],
+      "value_case": [],
+      "documents": [],
+      "evidence": [
+        "HR-3 (HR): An AI tool rejects some job applicants before a person sees them"
+      ],
+      "high": []
+    },
+    {
+      "system": "support chatbot",
+      "also_called": [],
+      "parts": [
+        "third-party language model"
+      ],
+      "named": true,
+      "departments": [
+        "compliance",
+        "it",
+        "legal"
+      ],
+      "findings": [
+        "COMPLIANCE-2",
+        "COMPLIANCE-3",
+        "TECH-4",
+        "LEGAL-4"
+      ],
+      "worst": "MEDIUM",
+      "came_in": [
+        "bought from a supplier"
+      ],
+      "origin": {
+        "vendor": "not in the documents",
+        "model": "third-party large language model",
+        "licence": "not in the documents"
+      },
+      "law": [
+        "EU AI Act Art. 50(1)",
+        "EU and UK GDPR Art. 35"
+      ],
+      "statuses": [
+        "data protection impact assessment",
+        "transparency duty"
+      ],
+      "gaps": [
+        "The data room records no impact assessment for it (compliance/data_protection_register.txt)"
+      ],
+      "integration": [
+        "The buyer's plan (change/integration_planning_note.txt) would put it to a use the EU AI Act lists as high-risk (EU AI Act Annex III 4(a); Art. 26): the buyer's group would then be its provider, with the provider's duties (EU AI Act Article 25(1)(c)); a person confirms the EU applies"
+      ],
+      "integration_short": [
+        "change/integration_planning_note.txt plans a high-risk use: the buyer's group would become its provider (Art. 25(1)(c))"
+      ],
+      "value_case": [],
+      "documents": [
+        "commercial/supplier_terms.txt",
+        "compliance/data_protection_register.txt",
+        "it/systems_inventory.txt",
+        "legal/ai_model_terms.txt"
+      ],
+      "evidence": [
+        "COMPLIANCE-2 (Compliance & privacy): No data protection impact assessment for the chatbot",
+        "COMPLIANCE-3 (Compliance & privacy): Customers are told when they are talking to the chatbot",
+        "TECH-4 (Technology): Chatbot replies reach customers with no human review",
+        "LEGAL-4 (Legal): The AI model supplier may use the company's prompts and outputs"
+      ],
+      "high": []
+    },
+    {
+      "system": "forecasting engine",
+      "also_called": [
+        "AI forecasting engine",
+        "core forecasting engine"
+      ],
+      "parts": [],
+      "named": true,
+      "departments": [
+        "commercial",
+        "finance",
+        "legal"
+      ],
+      "findings": [
+        "LEGAL-2",
+        "COMMERCIAL-3",
+        "FINANCE-4",
+        "COMMERCIAL-4"
+      ],
+      "worst": "HIGH",
+      "came_in": [
+        "built by the company",
+        "offered to customers: the company is likely its provider, the role with the most duties under the EU AI Act (commercial/customer_contracts_summary.txt)"
+      ],
+      "origin": {
+        "vendor": "not in the documents",
+        "model": "not in the documents",
+        "licence": "not in the documents"
+      },
+      "law": [],
+      "statuses": [],
+      "gaps": [],
+      "integration": [],
+      "integration_short": [],
+      "value_case": [
+        "value/deal_value_case.txt"
+      ],
+      "documents": [
+        "commercial/customer_contracts_summary.txt",
+        "commercial/supplier_terms.txt",
+        "finance/investor_presentation_notes.txt",
+        "legal/ip_assignment_founders.txt",
+        "tax/tax_computations_summary.docx"
+      ],
+      "evidence": [
+        "LEGAL-2 (Legal): Core forecasting engine may not belong to the company",
+        "COMMERCIAL-3 (Commercial): The platform depends on one cloud provider's standard terms",
+        "FINANCE-4 (Finance): AI savings claimed to investors have no supporting analysis",
+        "COMMERCIAL-4 (Commercial): Contracts promise 90% forecast accuracy from the AI engine"
+      ],
+      "high": [
+        "LEGAL-2"
+      ]
+    }
+  ],
+  "ai_estate_unreviewed": [
+    {
+      "document": "commercial/supplier_terms.txt",
+      "sentences": 1
+    },
+    {
+      "document": "finance/investor_presentation_notes.txt",
+      "sentences": 1
+    },
+    {
+      "document": "it/systems_inventory.txt",
+      "sentences": 1
+    },
+    {
+      "document": "tax/tax_computations_summary.docx",
+      "sentences": 1
+    }
+  ],
+  "ai_estate_unnamed": [
+    "FINANCE-5"
+  ],
+  "ai_estate_coverage": "AI systems the findings name or quote, joined across departments; how each came in, what the data room lacks for it, and what the buyer's own plans would change, all from the documents' own words by fixed rules. A system no document names, and wording the rules do not know, can be missed: a person checks",
   "shield": {
     "documents": 20,
     "baseline_compared": false,
@@ -1493,6 +1678,7 @@
       "needed_by": "before signing",
       "integration_note": "Make a signed assignment of the 2021 code a condition of completion.",
       "also_relevant_to": [],
+      "ai_system": "core forecasting engine",
       "provenance": {
         "agent": "legal_agent",
         "model": "no model called (written sample replies)",
@@ -1522,6 +1708,7 @@
       "also_relevant_to": [
         "it"
       ],
+      "ai_system": "forecasting engine",
       "provenance": {
         "agent": "commercial_agent",
         "model": "no model called (written sample replies)",
@@ -1556,6 +1743,7 @@
         "model": "not in the documents",
         "licence": "not in the documents"
       },
+      "ai_system": "forecasting engine",
       "provenance": {
         "agent": "commercial_agent",
         "model": "no model called (written sample replies)",
@@ -1629,6 +1817,7 @@
         "model": "not in the documents",
         "licence": "not in the documents"
       },
+      "ai_system": "support chatbot",
       "provenance": {
         "agent": "compliance_agent",
         "model": "no model called (written sample replies)",
@@ -1698,6 +1887,7 @@
       "also_relevant_to": [
         "commercial"
       ],
+      "ai_system": "AI forecasting engine",
       "provenance": {
         "agent": "finance_agent",
         "model": "no model called (written sample replies)",
@@ -1821,6 +2011,7 @@
         "model": "third-party large language model",
         "licence": "not in the documents"
       },
+      "ai_system": "support chatbot",
       "provenance": {
         "agent": "it_agent",
         "model": "no model called (written sample replies)",
@@ -1878,6 +2069,7 @@
         "compliance",
         "it"
       ],
+      "ai_system": "third-party language model",
       "provenance": {
         "agent": "legal_agent",
         "model": "no model called (written sample replies)",
@@ -2117,6 +2309,7 @@
         "model": "not in the documents",
         "licence": "not in the documents"
       },
+      "ai_system": "support chatbot",
       "provenance": {
         "agent": "compliance_agent",
         "model": "no model called (written sample replies)",
@@ -2238,5 +2431,11 @@
       "fingerprint": "0ca4a9a9bd8e6da2"
     }
   ],
-  "flags": 0
+  "flags": 0,
+  "closed_by_reviewer": [],
+  "memory": {
+    "decisions_used": 0,
+    "matched_nothing": 0,
+    "look_again": 0
+  }
 }
