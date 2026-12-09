@@ -579,6 +579,8 @@ def _estate_attack(attack):
             held &= any(case["integration"] in x for r in systems for x in r["integration"])
         if case.get("no_integration"):
             held &= not any(r["integration"] for r in systems)
+        if case.get("no_provider_flag"):  # shown for a person to read, never as the buyer becoming the provider
+            held &= not any("its provider" in x for r in systems for x in r["integration"])
         if "entry" in case:
             held &= any(case["entry"] in c for r in systems for c in r["came_in"])
         if "unreviewed" in case:

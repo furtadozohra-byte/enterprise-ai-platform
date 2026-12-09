@@ -5,11 +5,11 @@ traffic light), so every line on a slide traces to a finding, and each finding's
 notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-A cover and nine slides: status at a glance (with what is in good shape), decisions needed, the action
+A cover and ten slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
 (proposed by the agents), the integration roadmap and readiness for change (the change agent), value tracking and what each owner
 takes on (the value agent), the AI-law register for the AI found in the company (code, from a fixed rulebook),
-risks and disputes, what changed and next steps.
+the AI the buyer inherits (code, src/diligence/ai_estate.py), risks and disputes, what changed and next steps.
 """
 import json
 from datetime import date
@@ -176,9 +176,13 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
         row["high"] = [i for i in row.get("findings") or [] if i in safe_by_id and safe_by_id[i]["severity"] == "HIGH"]
         ai_estate_rows.append(row)
     unreviewed_docs = {}
-    for u in estate_record.get("unreviewed") or []:
-        if isinstance(u, dict) and isinstance(u.get("document"), str):
-            unreviewed_docs[u["document"]] = unreviewed_docs.get(u["document"], 0) + 1
+    counted = estate_record.get("unreported_by_document")
+    if isinstance(counted, dict):  # every unreported sentence, past the cap on the sentences kept in the record
+        unreviewed_docs = {d: n for d, n in counted.items() if isinstance(d, str) and isinstance(n, int) and n > 0}
+    else:
+        for u in estate_record.get("unreviewed") or []:
+            if isinstance(u, dict) and isinstance(u.get("document"), str):
+                unreviewed_docs[u["document"]] = unreviewed_docs.get(u["document"], 0) + 1
     # Strengths never change a colour on their own. One another department challenges stays with the risks as a dispute.
     strengths = [f for f in findings if f["severity"] == "GOOD" and f.get("status") != "DISPUTED"]
     findings = [f for f in findings if not (f["severity"] == "GOOD" and f.get("status") != "DISPUTED")]
@@ -803,6 +807,13 @@ def write_deck(status: dict, path: str) -> str:
     if not rows:
         text(s, 0.6, 1.85, 12, 0.5, "No AI system named in the findings", size=12, colour=GREY)
     else:
+        def came_in_cell(r):
+            # a part's own entry reads "<part>: <how>", shown as "<part> <how>"; other notes keep their first words
+            cells = [c.replace(": ", " ", 1) if c.split(": ", 1)[0] in (r.get("parts") or []) else c.split(":")[0]
+                     for c in r["came_in"]]
+            text = "; ".join(cells) or "not in the documents"
+            return text[:1].upper() + text[1:]
+
         def plan_cell(r):
             if r.get("integration"):
                 return (clip("; ".join((r.get("integration_short") or r["integration"]) + r.get("gaps", [])), 260),
@@ -815,7 +826,7 @@ def write_deck(status: dict, path: str) -> str:
         shown, bottom = table(s, 0.6, 1.8, [3.0, 2.9, 2.4, 3.83],
                               ["AI system (found by)", "How it came in", "Law that may apply", "Missing, or changed by the buyer's plans"],
                               [[(clip(f"{r['system'][:1].upper()}{r['system'][1:]} ({', '.join(ws_name(d) for d in r['departments'])})", 90), NAVY, True),
-                                clip(("; ".join(c.split(":")[0] for c in r["came_in"]) or "not in the documents").capitalize(), 120),
+                                clip(came_in_cell(r), 120),
                                 clip("; ".join(r["law"]) or "No rule matched", 120), plan_cell(r)] for r in rows],
                               size=10, min_h=0.5, bottom=5.95)
         if shown < len(rows):

@@ -26,5 +26,5 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A28 | the checks on the agents' proposals (every proposal is kept as written) | 10 of 15 | yes |
 | A28 | the checks on approvals (any entry marked approved is used, with or without a reason, role, date or plain words) | 10 of 15 | yes |
 | A29 | the check on a person's sign-off (any sign-off is accepted as written) | 5 of 11 | yes |
-| A30 | the documents' own words for a system's name (any name an agent gives is kept) | 12 of 13 | yes |
-| A30 | the check on the buyer's own plans (the integration plan and value case are not read) | 9 of 13 | yes |
+| A30 | the documents' own words for a system's name (any name an agent gives is kept) | 15 of 16 | yes |
+| A30 | the check on the buyer's own plans (the integration plan and value case are not read) | 12 of 16 | yes |

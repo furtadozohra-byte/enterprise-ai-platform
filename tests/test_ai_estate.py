@@ -45,7 +45,9 @@ def test_a_model_behind_a_system_is_shown_as_its_part_not_a_second_system():
                     "third-party language model")], texts, {})
     assert [r["system"] for r in out["systems"]] == ["support chatbot"]
     assert out["systems"][0]["parts"] == ["third-party language model"]
-    assert out["systems"][0]["came_in"] == ["bought from a supplier"] and out["systems"][0]["gaps"] == []
+    assert out["systems"][0]["came_in"] == ["built on a supplier's model or service",
+                                            "third-party language model: bought from a supplier"]
+    assert out["systems"][0]["gaps"] == []
 
 
 def test_how_ai_came_in_is_read_from_the_documents_and_a_silent_room_is_a_gap():
@@ -74,7 +76,7 @@ def test_ai_the_company_bought_with_no_terms_in_the_room_is_a_gap_and_terms_clos
 def test_an_impact_assessment_the_room_says_is_missing_is_a_gap_and_one_it_records_is_not():
     none = "No data protection impact assessment has been recorded for the support chatbot."
     out = build([_f("COMP-1", "compliance", none, "support chatbot")], {"compliance": {"compliance/r.txt": none}}, {})
-    assert any("records no impact assessment" in g and "compliance/r.txt" in g for g in out["systems"][0]["gaps"])
+    assert any("missing or not done" in g and "compliance/r.txt" in g for g in out["systems"][0]["gaps"])
     done = "A data protection impact assessment was completed for the support chatbot in May."
     out = build([_f("COMP-1", "compliance", "The support chatbot replies to customers.", "support chatbot")],
                 {"compliance": {"compliance/r.txt": done + " The support chatbot replies to customers."}}, {})
@@ -186,3 +188,128 @@ def test_the_slide_names_only_the_high_findings_as_the_worst():
                                          "findings": ["LEGAL-2", "FINANCE-4"], "worst": "HIGH", "came_in": [],
                                          "law": [], "gaps": [], "integration": []}]}}
     assert build_status(record)["ai_estate"][0]["high"] == ["LEGAL-2"]
+
+
+# --- Independent check, 9 Dec 2026: each finding below failed before its fix ---------------------------------------
+
+def _one(sentence, system, dept="it", plans=None, extra=None):
+    texts = {dept: {f"{dept}/doc.txt": sentence}, **(extra or {})}
+    return build([_f("X-1", dept, sentence, system, document=f"{dept}/doc.txt")], texts, plans or {})
+
+
+def test_a_negated_or_other_tools_plan_never_flags_article_25_as_planned():
+    quote = "The AI support chatbot answers customers directly."
+    for plan in ("The buyer will not use the support chatbot to screen job applicants.",
+                 "The buyer has no plan to use the support chatbot to screen job applicants.",
+                 "The buyer will keep the support chatbot for customers while a new AI tool screens job applicants."):
+        row = _one(quote, "support chatbot", plans={"change/p.txt": plan})["systems"][0]
+        assert not any("would become its provider" in x or "would then be its provider" in x for x in row["integration"]), plan
+    hiring = "The AI hiring assistant screens job applicants and ranks candidates."
+    for plan in ("The buyer will not rebrand the hiring assistant.", "The buyer will never retrain the hiring assistant.",
+                 "The hiring assistant stays as it is and the buyer's brand goes on the website."):
+        row = _one(hiring, "hiring assistant", plans={"change/p.txt": plan})["systems"][0]
+        assert not any("would become its provider" in x or "would be its provider" in x for x in row["integration"]), plan
+    # a negative sentence about a high-risk use is still shown, for a person to read
+    row = _one(quote, "support chatbot", plans={"change/p.txt": "The buyer will not use the support chatbot to screen "
+                                                               "job applicants."})["systems"][0]
+    assert any("a person reads it" in x for x in row["integration"])
+
+
+def test_a_short_name_shared_by_two_systems_joins_neither():
+    texts = {"it": {"it/a.txt": "The in-house language model drafts reports. The third-party language model answers "
+                                "customers. The language model is an AI tool."}}
+    out = build([_f("A-1", "it", "The in-house language model drafts reports.", "in-house language model"),
+                 _f("A-2", "it", "The third-party language model answers customers.", "third-party language model"),
+                 _f("A-3", "it", "The language model is an AI tool.", "language model")], texts, {})
+    names = sorted(r["system"] for r in out["systems"])
+    assert names == ["in-house language model", "language model", "third-party language model"]
+    short = [r for r in out["systems"] if r["system"] == "language model"][0]
+    assert any("could be more than one system" in g for g in short["gaps"])
+
+
+def test_impact_assessments_read_as_done_or_missing_by_their_own_words():
+    done = "The DPIA for the support chatbot was completed in 2025 and found no high risks."
+    assert not any("impact assessment" in g for g in _one(done, "support chatbot", dept="compliance")["systems"][0]["gaps"])
+    passed = "The support chatbot passed its DPIA with no issues."
+    assert not any("impact assessment" in g for g in _one(passed, "support chatbot", dept="compliance")["systems"][0]["gaps"])
+    outstanding = "The AI hiring assistant screens job applicants. The impact assessment for the hiring assistant is outstanding."
+    gaps = _one(outstanding, "hiring assistant", dept="compliance")["systems"][0]["gaps"]
+    assert any("missing or not done" in g for g in gaps)
+
+
+def test_a_document_saying_there_are_no_terms_is_a_gap_not_terms():
+    sentence = "The AI sales assistant is bought from a supplier."
+    row = _one(sentence, "sales assistant", extra={"legal": {"legal/t.txt": "There is no contract or licence for the sales assistant."}})
+    assert any("no terms" in g.lower() for g in row["systems"][0]["gaps"])
+
+
+def test_ai_later_in_a_partly_quoted_sentence_is_still_listed_and_quarantined_quotes_cover_nothing():
+    sentence = "The support chatbot answers customers, and staff use an AI code assistant on personal accounts."
+    out = build([_f("T-1", "it", "The support chatbot answers customers", "support chatbot")],
+                {"it": {"it/i.txt": sentence}}, {})
+    assert [u["sentence"] for u in out["unreviewed"]] == [sentence]
+    quarantined = build([_f("T-1", "it", "The AI support chatbot answers customers.", "support chatbot", quarantined=True)],
+                        {"it": {"it/i.txt": "The AI support chatbot answers customers."}}, {})
+    assert quarantined["unreviewed"] and quarantined["systems"] == []
+
+
+def test_an_untitled_first_line_about_ai_is_read():
+    out = build([], {"it": {"it/c.txt": "The CRM now uses the OpenAI API and staff use AI on personal accounts.\nMore."}}, {})
+    assert out["unreviewed"] and out["unreviewed"][0]["document"] == "it/c.txt"
+
+
+def test_the_pack_counts_every_unreported_sentence_past_the_cap():
+    from src.diligence.status_deck import build_status
+    texts = {"it": {f"it/d{i}.txt": "An AI tool is used." for i in range(30)}}
+    estate = build([], texts, {})
+    assert sum(estate["unreported_by_document"].values()) == 30 and len(estate["unreviewed"]) == ai_estate.MAX_UNREVIEWED
+    status = build_status({"findings": [], "traffic_light": "GREEN", "ai_estate": estate})
+    assert sum(u["sentences"] for u in status["ai_estate_unreviewed"]) == 30 and len(status["ai_estate_unreviewed"]) == 30
+
+
+def test_a_chatbot_built_on_a_bought_model_is_not_itself_called_bought():
+    texts = {"it": {"it/i.txt": "AI tools in use: a customer support chatbot built on a third-party large language model."},
+             "commercial": {"commercial/s.txt": "The third-party language model behind the support chatbot is bought on "
+                                                "a monthly plan."},
+             "legal": {"legal/m.txt": "Terms for the third-party language model used by the company."}}
+    out = build([_f("T-1", "it", "AI tools in use: a customer support chatbot built on a third-party large language model.",
+                    "support chatbot"),
+                 _f("L-1", "legal", "Terms for the third-party language model used by the company.",
+                    "third-party language model")], texts, {})
+    row = out["systems"][0]
+    assert "bought from a supplier" not in row["came_in"]
+    assert "built on a supplier's model or service" in row["came_in"]
+    assert "third-party language model: bought from a supplier" in row["came_in"]
+
+
+def test_a_kept_name_is_the_documents_own_spelling_and_odd_plans_do_not_crash():
+    assert system_name("Support Chatbot", "The support chatbot answers.") == "support chatbot"
+    assert build([], {}, ["x"])["systems"] == []
+
+
+def test_the_estate_stays_quick_on_a_large_data_room():
+    import time
+    docs = {f"it/d{i}.txt": " ".join(f"The AI tool{j} system answers customers." for j in range(i % 7, i % 7 + 3))
+            for i in range(200)}
+    findings = [_f(f"T-{k}", "it", f"The AI tool{k % 60} system answers customers.", f"tool{k % 60} system",
+                   document=f"it/d{k % 200}.txt") for k in range(300)]
+    start = time.monotonic()
+    build(findings, {"it": docs}, {"change/p.txt": "The buyer will keep tool1 system."})
+    assert time.monotonic() - start < 20
+
+
+def test_the_slide_says_how_a_part_came_in_not_just_its_name():
+    """9 Dec 2026: the slide cut each entry at its colon, so "third-party language model: bought from a supplier" read
+    as the part's name alone."""
+    from pptx import Presentation
+    from src.diligence.status_deck import build_status, write_deck
+    import tempfile, os
+    record = {"findings": [], "traffic_light": "AMBER", "ai_estate": {"systems": [{
+        "system": "support chatbot", "parts": ["third-party language model"], "departments": ["it"], "findings": [],
+        "worst": "MEDIUM", "came_in": ["built on a supplier's model or service",
+                                       "third-party language model: bought from a supplier"],
+        "law": [], "gaps": [], "integration": []}]}}
+    path = write_deck(build_status(record), os.path.join(tempfile.mkdtemp(), "d.pptx"))
+    text = "\n".join(c.text for s in Presentation(path).slides for sh in s.shapes if sh.has_table
+                     for row in sh.table.rows for c in row.cells)
+    assert "third-party language model bought from a supplier" in text

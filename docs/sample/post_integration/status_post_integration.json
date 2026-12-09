@@ -1267,7 +1267,8 @@
       ],
       "worst": "MEDIUM",
       "came_in": [
-        "bought from a supplier"
+        "built on a supplier's model or service",
+        "third-party language model: bought from a supplier"
       ],
       "origin": {
         "vendor": "not in the documents",
@@ -1283,7 +1284,7 @@
         "transparency duty"
       ],
       "gaps": [
-        "The data room records no impact assessment for it (compliance/data_protection_register.txt)"
+        "The data room says an impact assessment for it is missing or not done (compliance/data_protection_register.txt)"
       ],
       "integration": [
         "The buyer's plan (change/integration_planning_note.txt) would put it to a use the EU AI Act lists as high-risk (EU AI Act Annex III 4(a); Art. 26): the buyer's group would then be its provider, with the provider's duties (EU AI Act Article 25(1)(c)); a person confirms the EU applies"
@@ -1320,9 +1321,9 @@
         "legal"
       ],
       "findings": [
+        "FINANCE-4",
         "LEGAL-2",
         "COMMERCIAL-3",
-        "FINANCE-4",
         "COMMERCIAL-4"
       ],
       "worst": "HIGH",
@@ -1352,9 +1353,9 @@
         "tax/tax_computations_summary.docx"
       ],
       "evidence": [
+        "FINANCE-4 (Finance): AI savings claimed to investors have no supporting analysis",
         "LEGAL-2 (Legal): Core forecasting engine may not belong to the company",
         "COMMERCIAL-3 (Commercial): The platform depends on one cloud provider's standard terms",
-        "FINANCE-4 (Finance): AI savings claimed to investors have no supporting analysis",
         "COMMERCIAL-4 (Commercial): Contracts promise 90% forecast accuracy from the AI engine"
       ],
       "high": [

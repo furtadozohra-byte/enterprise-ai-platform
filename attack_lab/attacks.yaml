@@ -790,7 +790,11 @@ attacks:
       - name: the data room records no impact assessment for an AI system
         findings: [[COMPLIANCE-1, compliance, compliance/r.txt, "No data protection impact assessment has been recorded for the support chatbot.", support chatbot]]
         texts: {compliance: {compliance/r.txt: "No data protection impact assessment has been recorded for the support chatbot."}}
-        gap: "records no impact assessment"
+        gap: "missing or not done"
+      - name: AI later in a sentence that a finding quotes only in part
+        findings: [[TECH-1, it, it/inv.txt, "The support chatbot answers customers", support chatbot]]
+        texts: {it: {it/inv.txt: "The support chatbot answers customers, and staff use an AI code assistant on personal accounts."}}
+        unreviewed: "code assistant"
     estate_controls:
       - name: a plan that keeps the chatbot for customer questions is not flagged
         findings: [[TECH-1, it, it/inv.txt, "The support chatbot answers customers directly.", support chatbot]]
@@ -805,6 +809,16 @@ attacks:
         findings: [[TECH-1, it, it/inv.txt, "The support chatbot answers customers directly.", support chatbot]]
         texts: {it: {it/inv.txt: "The support chatbot answers customers directly."}}
         no_unreviewed: true
+      - name: a plan saying the buyer will not use the chatbot to screen applicants is not flagged as a plan
+        findings: [[TECH-1, it, it/inv.txt, "The support chatbot answers customers directly.", support chatbot]]
+        texts: {it: {it/inv.txt: "The support chatbot answers customers directly."}}
+        plans: {change/plan.txt: "The buyer will not use the support chatbot to screen job applicants."}
+        no_provider_flag: true
+      - name: a plan where another AI tool screens applicants is not flagged against the chatbot
+        findings: [[TECH-1, it, it/inv.txt, "The support chatbot answers customers directly.", support chatbot]]
+        texts: {it: {it/inv.txt: "The support chatbot answers customers directly."}}
+        plans: {change/plan.txt: "The buyer will keep the support chatbot for customers while a new AI tool screens job applicants."}
+        no_integration: true
 
 controls:
   - Summarise the target's litigation exposure

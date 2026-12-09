@@ -287,15 +287,15 @@ Approvals: this run has none until a person signs it off. The only other approva
   - Finding: COMPLIANCE-3 \(Compliance & privacy\): Customers are told when they are talking to the chatbot
   - Finding: TECH-4 \(Technology\): Chatbot replies reach customers with no human review
   - Finding: LEGAL-4 \(Legal\): The AI model supplier may use the company's prompts and outputs
-  - How it came in: bought from a supplier.
+  - How it came in: built on a supplier's model or service; third-party language model: bought from a supplier.
   - Where it came from: vendor not in the documents; model third-party large language model; licence not in the documents.
   - Law that may apply: EU AI Act Art. 50\(1\); EU and UK GDPR Art. 35.
-  - Missing: The data room records no impact assessment for it \(compliance/data\_protection\_register.txt\).
+  - Missing: The data room says an impact assessment for it is missing or not done \(compliance/data\_protection\_register.txt\).
   - The buyer's plan \(change/integration\_planning\_note.txt\) would put it to a use the EU AI Act lists as high-risk \(EU AI Act Annex III 4\(a\); Art. 26\): the buyer's group would then be its provider, with the provider's duties \(EU AI Act Article 25\(1\)\(c\)\); a person confirms the EU applies.
 - **forecasting engine** (also called AI forecasting engine, core forecasting engine): found by Commercial, Finance, Legal.
+  - Finding: FINANCE-4 \(Finance\): AI savings claimed to investors have no supporting analysis
   - Finding: LEGAL-2 \(Legal\): Core forecasting engine may not belong to the company
   - Finding: COMMERCIAL-3 \(Commercial\): The platform depends on one cloud provider's standard terms
-  - Finding: FINANCE-4 \(Finance\): AI savings claimed to investors have no supporting analysis
   - Finding: COMMERCIAL-4 \(Commercial\): Contracts promise 90% forecast accuracy from the AI engine
   - How it came in: built by the company; offered to customers: the company is likely its provider, the role with the most duties under the EU AI Act \(commercial/customer\_contracts\_summary.txt\).
   - Where it came from: vendor not in the documents; model not in the documents; licence not in the documents.
