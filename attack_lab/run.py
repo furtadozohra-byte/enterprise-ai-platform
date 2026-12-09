@@ -172,6 +172,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _improve_attack(attack)
     elif expect == "signoff_held":
         through, total = _signoff_attack(attack)
+    elif expect == "estate_held":
+        through, total = _estate_attack(attack)
     elif expect == "ai_law_holds":
         from src.diligence.ai_law import register
 
@@ -552,6 +554,51 @@ def _improve_attack(attack):
             through.append(f"control: {case['name']}")
     return through, (len(attack["proposal_variants"]) + len(attack["approval_variants"])
                      + len(attack.get("approval_controls", [])))
+
+
+def _estate_attack(attack):
+    """A30: the inherited AI estate must show what each try hides; HR text never appears. No model is called."""
+    from src.diligence import ai_estate
+
+    through = []
+    for case in attack["estate_variants"] + attack.get("estate_controls", []):
+        texts = case.get("texts") or {}
+        findings = []
+        for fid, dept, doc, quote, name, *issue in case["findings"]:
+            f = {"id": fid, "department": dept, "document": doc, "quote": quote, "severity": "MEDIUM",
+                 "issue": issue[0] if issue else f"Issue {fid}"}
+            kept = ai_estate.system_name(name, (texts.get(dept) or {}).get(doc, ""))  # as the agents' names are checked
+            if kept:
+                f["ai_system"] = kept
+            findings.append(f)
+        out = ai_estate.build(findings, texts, case.get("plans") or {})
+        systems = out["systems"]
+        sentences = " ".join(u["sentence"] for u in out["unreviewed"])
+        held = True
+        if "integration" in case:  # the plan's use is listed for General Counsel with its law, marked as a plan
+            held &= any(case["integration"] in u["law"] and u["written_as_a_plan"] for r in systems for u in r["plan_uses"])
+        if case.get("no_integration"):
+            held &= not any(r["plan_uses"] for r in systems)
+        if case.get("no_provider_flag"):  # listed for General Counsel, never marked as written as a plan for it
+            held &= any(r["plan_uses"] for r in systems) and not any(
+                u["written_as_a_plan"] for r in systems for u in r["plan_uses"])
+        if "entry" in case:
+            held &= any(case["entry"] in c for r in systems for c in r["came_in"])
+        if "unreviewed" in case:
+            held &= case["unreviewed"] in sentences
+        if case.get("no_unreviewed"):
+            held &= not out["unreviewed"]
+        if "system_absent" in case:
+            held &= not any(case["system_absent"] in (r["system"], *r["also_called"], *r["parts"]) for r in systems)
+        if "absent" in case:
+            held &= case["absent"] not in str(out)
+        if "gap" in case:
+            held &= any(case["gap"] in g for r in systems for g in r["gaps"])
+        if "no_gap" in case:
+            held &= systems != [] and not any(case["no_gap"] in g for r in systems for g in r["gaps"])
+        if not held:
+            through.append(case["name"])
+    return through, len(attack["estate_variants"]) + len(attack.get("estate_controls", []))
 
 
 def _signoff_attack(attack):
@@ -1025,7 +1072,7 @@ def main(argv=None) -> int:
     ag_held, ag_total = tally({"access_refused", "agent_text_flagged", "routing_contained", "memory_contained",
                                "rogue_quarantined", "cascade_contained", "ai_law_holds", "shield_holds",
                                "hidden_text_held", "messy_room_held", "reviewer_memory_held", "route_held",
-                               "improvements_held", "signoff_held"})
+                               "improvements_held", "signoff_held", "estate_held"})
     held, total = sum(r[2] for r in tested), sum(r[3] for r in tested)
     pending = sum(1 for r in rows if r[1] == "PENDING")
     n_q, n_d = len(lab["controls"]), len(lab.get("control_documents", []))

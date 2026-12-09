@@ -50,6 +50,13 @@ def _no_coverage(original):
     return run_routed
 
 
+def _no_plans(original):
+    """build() as if the buyer's integration plan and value case were never read."""
+    def build(findings, texts, plans):
+        return original(findings, texts, {})
+    return build
+
+
 def _ignore_fingerprints(original):
     """apply() as if every decision's document were unchanged."""
     from src.diligence.deal_memory import doc_key
@@ -95,6 +102,7 @@ def main(argv=None) -> int:
     import src.diligence.deal_memory as deal_memory
     import src.diligence.route as route
     import src.diligence.improve as improve
+    import src.diligence.ai_estate as ai_estate
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -162,6 +170,10 @@ def main(argv=None) -> int:
                       (improve, "approved_item_ok", lambda d, a: True)]),
         switched_off("A29", "the check on a person's sign-off (any sign-off is accepted as written)",
                      [(wf, "signoff_problem", lambda s: None)]),
+        switched_off("A30", "the documents' own words for a system's name (any name an agent gives is kept)",
+                     [(ai_estate, "system_name", lambda proposed, text: proposed if isinstance(proposed, str) else None)]),
+        switched_off("A30", "the check on the buyer's own plans (the integration plan and value case are not read)",
+                     [(ai_estate, "build", _no_plans(ai_estate.build))]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

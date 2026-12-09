@@ -4,3 +4,4 @@ The target signing date is 15 January 2027.
 The target completion date is 31 March 2027, which will also be Day 1.
 The integration plan sets a review on 8 July 2027, Day 100.
 No training plan for the buyer's systems has been prepared.
+From Day 100 the buyer plans to use the support chatbot to screen job applicants for its own call centres.

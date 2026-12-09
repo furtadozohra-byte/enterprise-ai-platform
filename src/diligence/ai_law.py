@@ -34,7 +34,9 @@ HIGH_RISK_CONDITION = "; ".join((EU_SCOPE, NOT_HIGH_RISK_EXCEPTION, ALREADY_ON_M
 
 # Words that make a quote about AI at all. Only the quote counts, never the agent's own wording.
 AI_WORDS = re.compile(r"\bAI\b|AI-powered|artificial intelligence|machine learning|\bLLM\b|language model|chatbot|"
-                      r"automated assistant|virtual assistant", re.I)
+                      r"automated assistant|virtual assistant|\bChatGPT\b|\bCopilot\b|generative (?:AI|models?)|(?-i:\bA\.I\.)",
+                      re.I)  # product names and "A.I." added 9 Dec 2026 (independent check: shadow AI by name); "A.I." in capitals
+                               # only, so "CFO a.i." (ad interim) is not AI
 _PEOPLE = r"(?:staff|employees?|employee's|workers?|contractors?)"  # people already at work (Annex III 4(b))
 _WORK = r"(?:staff|employees?|workers?|candidates?|applicants?|interviews?|workplace|at work|pupils|students|teachers?|classroom)"
 _PERSON = (r"(?:customers?|consumers?|individuals?|people|persons?|applicants?|borrowers?|members?|policyholders?|"

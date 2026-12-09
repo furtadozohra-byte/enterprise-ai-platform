@@ -25,11 +25,13 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "sample"
 
 
-def f(issue, severity, document, quote, why, also=(), needed_by=None, note=None, origin=None):
+def f(issue, severity, document, quote, why, also=(), needed_by=None, note=None, origin=None, system=None):
     item = {"issue": issue, "severity": severity, "document": document, "quote": quote, "why_it_matters": why,
             "also_relevant_to": list(also)}
     if origin:
         item["ai_origin"] = origin
+    if system:  # the AI system's name as its document words it (kept only if the document says it)
+        item["ai_system"] = system
     if needed_by:
         item["needed_by"] = needed_by
     if note:
@@ -46,7 +48,7 @@ FINDINGS = {
         f("Core forecasting engine may not belong to the company", "HIGH", "legal/ip_assignment_founders.txt",
           "Nothing in this deed assigns rights in software created before 1 March 2022",
           "The engine was first written in 2021, before the assignment date.", (), "before signing",
-          "Make a signed assignment of the 2021 code a condition of completion."),
+          "Make a signed assignment of the 2021 code a condition of completion.", system="core forecasting engine"),
         f("Exclusivity limits growth with other UK grocers", "MEDIUM", "legal/customer_agreement_brightwell.txt",
           "The Supplier shall not provide analytics services to any other grocery retailer in the United Kingdom",
           "Restricts the buyer's plans in the same market.", (), "before completion",
@@ -54,7 +56,7 @@ FINDINGS = {
         f("The AI model supplier may use the company's prompts and outputs", "MEDIUM", "legal/ai_model_terms.txt",
           "The provider's standard terms allow it to use customer prompts and outputs to improve its services unless the customer opts out.",
           "Customer data could end up improving someone else's model.", ["compliance", "it"], "before completion",
-          "Opt out before Day 1 and move to the buyer's negotiated AI terms."),
+          "Opt out before Day 1 and move to the buyer's negotiated AI terms.", system="third-party language model"),
     ],
     "finance": [
         f("Loan must be repaid in full on completion", "HIGH", "finance/loan_facility.txt",
@@ -72,7 +74,7 @@ FINDINGS = {
         f("AI savings claimed to investors have no supporting analysis", "MEDIUM", "finance/investor_presentation_notes.txt",
           "No analysis supporting the 30% figure is held in the finance folder.",
           "The price may rest on an AI claim nobody has tested.", ["commercial"], "before signing",
-          "Keep the 30% claim out of the synergy case until it is tested."),
+          "Keep the 30% claim out of the synergy case until it is tested.", system="AI forecasting engine"),
         f("AI and cloud spend more than doubled", "LOW", "finance/investor_presentation_notes.txt",
           "Spend on AI models and cloud computing was £310,000 in the year to 31 March 2026",
           "A fast-growing cost line.", (), "first 100 days", "Bring AI spend into the buyer's cost review."),
@@ -89,11 +91,11 @@ FINDINGS = {
         f("The platform depends on one cloud provider's standard terms", "MEDIUM", "commercial/supplier_terms.txt",
           "The forecasting engine runs on a single cloud provider under a standard online agreement",
           "Terms can change on 30 days' notice; no negotiated protection.", ["it"], "before Day 1",
-          "Move the platform onto the buyer's negotiated cloud contract."),
+          "Move the platform onto the buyer's negotiated cloud contract.", system="forecasting engine"),
         f("Contracts promise 90% forecast accuracy from the AI engine", "MEDIUM", "commercial/customer_contracts_summary.txt",
           "Customer contracts describe the forecasting engine as AI-powered and promise forecast accuracy of at least 90%.",
           "A missed promise could trigger fee reductions.", ["legal"], "before completion",
-          "Measure accuracy each month from Day 1 and report it to customers."),
+          "Measure accuracy each month from Day 1 and report it to customers.", system="forecasting engine"),
     ],
     "tax": [
         f("Tax filings are up to date with no open enquiries", "GOOD", "tax/hmrc_correspondence.txt",
@@ -111,9 +113,10 @@ FINDINGS = {
         f("No data protection impact assessment for the chatbot", "MEDIUM", "compliance/data_protection_register.txt",
           "No data protection impact assessment has been recorded for the support chatbot.",
           "An AI system talking to customers without a recorded assessment.", ["it"], "first 100 days",
-          "Run the impact assessment within the first 100 days."),
+          "Run the impact assessment within the first 100 days.", system="support chatbot"),
         f("Customers are told when they are talking to the chatbot", "GOOD", "compliance/data_protection_register.txt",
-          "The support chatbot tells customers they are talking to an automated assistant.", "A basic AI transparency step is in place."),
+          "The support chatbot tells customers they are talking to an automated assistant.", "A basic AI transparency step is in place.",
+          system="support chatbot"),
         f("Anti-bribery policy and training in place", "GOOD", "compliance/anti_bribery_policy.pdf",
           "An anti-bribery policy was adopted in 2024, and all staff completed training in 2026.", "A sound basis to build on."),
     ],
@@ -151,7 +154,8 @@ FINDINGS = {
           "The support chatbot answers customers directly, with no human review of its replies.",
           "Wrong answers go straight to customers.", ["compliance", "commercial"], "before Day 1",
           "Have a person sample chatbot replies every week from Day 1.",
-          {"vendor": "not in the documents", "model": "third-party large language model", "licence": "not in the documents"}),
+          {"vendor": "not in the documents", "model": "third-party large language model", "licence": "not in the documents"},
+          system="support chatbot"),
         f("Customer data is encrypted at rest", "GOOD", "it/encryption_summary.txt",
           "Customer data is encrypted at rest with AES-256.", "A strong baseline for stored data."),
     ],

@@ -137,6 +137,34 @@ def build_handover(status: dict, record: dict) -> str:
         if questions:
             lines += ["**Questions for the seller** (where the data room does not say where an AI system came from)", ""]
             lines += [f"- {q}" for q in questions] + [""]
+    estate = [r for r in status.get("ai_estate") or [] if isinstance(r, dict)]
+    if estate:
+        lines += ["## The AI the buyer inherits (code, not AI)", "",
+                  "- Every AI system the findings name, joined across departments: how it came into the company, what "
+                  "the data room lacks for it, and what the buyer's own integration plan and value documents name near it, for "
+                  "General Counsel to confirm. "
+                  "Each test is a fixed rule on the documents' own words; a person confirms each row. Not legal advice.",
+                  "- " + str(status.get("ai_estate_coverage") or "") + ".", ""]
+        for r in estate:
+            lines.append(f"- **{r.get('system', '')}**" + (f" (also called {', '.join(_strings(r.get('also_called')))})"
+                                                           if r.get("also_called") else "")
+                         + (f" (runs on {', '.join(_strings(r.get('parts')))})" if r.get("parts") else "")
+                         + f": found by {', '.join(ws_name(d) for d in _strings(r.get('departments')))}.")
+            lines += [f"  - Finding: {e}" for e in _strings(r.get("evidence"))]
+            lines.append(f"  - How it came in: {'; '.join(_strings(r.get('came_in'))) or 'not in the documents'}.")
+            lines.append(f"  - Where it came from: {origin_line(r.get('origin'))}.")
+            lines.append(f"  - Law that may apply: {'; '.join(_strings(r.get('law'))) or 'no rule matched'}.")
+            lines += [f"  - Missing: {g}." for g in _strings(r.get("gaps"))]
+            lines += [f"  - {x}." for x in _strings(r.get("integration"))]
+            if r.get("value_case"):
+                lines.append(f"  - The deal's value documents name it ({', '.join(_strings(r.get('value_case')))}).")
+        unnamed = _strings(status.get("ai_estate_unnamed"))
+        if unnamed:
+            lines.append(f"- AI findings not tied to a named system: {', '.join(unnamed)}.")
+        for u in status.get("ai_estate_unreviewed") or []:
+            if isinstance(u, dict):
+                lines.append(f"- Read {u.get('document', '')}: {u.get('sentences', 0)} sentence(s) mention AI that no finding quotes.")
+        lines += [""]
     shield = status.get("shield") if isinstance(status.get("shield"), dict) else {}
     if shield.get("documents"):
         def listed(key):

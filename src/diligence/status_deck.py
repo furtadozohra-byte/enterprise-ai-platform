@@ -5,11 +5,11 @@ traffic light), so every line on a slide traces to a finding, and each finding's
 notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-A cover and nine slides: status at a glance (with what is in good shape), decisions needed, the action
+A cover and ten slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
 (proposed by the agents), the integration roadmap and readiness for change (the change agent), value tracking and what each owner
 takes on (the value agent), the AI-law register for the AI found in the company (code, from a fixed rulebook),
-risks and disputes, what changed and next steps.
+the AI the buyer inherits (code, src/diligence/ai_estate.py), risks and disputes, what changed and next steps.
 """
 import json
 from datetime import date
@@ -72,6 +72,8 @@ def _safe(f: dict, before_completion: bool = True) -> dict:
             out["provenance"] = dict(f["provenance"], document="hr/[held back]")
         if "ai_origin" in f:  # words from an HR document stay in the HR clean team
             out["ai_origin"] = {k: HR_HELD_BACK for k in ORIGIN_FIELDS}
+        if "ai_system" in f:  # an AI system's name, in the HR document's own words
+            out["ai_system"] = HR_HELD_BACK
         text = ". ".join(str(f.get(k, "")).strip().rstrip(".") for k in ("issue", "quote", "why_it_matters", "integration_note"))
         if _hr_gist(text):
             out.update(issue="HR finding that may involve personal data (detail with the HR reviewer)",
@@ -159,6 +161,37 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                        else {k: str(f["ai_origin"].get(k) or NOT_IN_DOCUMENTS) for k in ORIGIN_FIELDS}
                        if isinstance(f.get("ai_origin"), dict) else {k: NOT_IN_DOCUMENTS for k in ORIGIN_FIELDS})
             ai_law.append(row)
+    # The inherited AI estate, built by code during the run: each system's findings are shown as the pack may show
+    # them (HR wording held back, competitively sensitive quotes in the clean team); the data room sentences no
+    # finding quotes are named by document only, the sentences themselves staying in the run record.
+    estate_record = record.get("ai_estate") if isinstance(record.get("ai_estate"), dict) else {}
+    safe_by_id = {f.get("id"): _safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in valid}
+    ai_estate_rows = []
+    systems = estate_record.get("systems") if isinstance(estate_record.get("systems"), list) else []
+    for row in systems:
+        if not isinstance(row, dict) or not isinstance(row.get("system"), str) or not row["system"].strip():
+            continue  # a hand-edited or damaged row is left out, never allowed to break the pack
+        row = dict(row)
+        for key in ("also_called", "parts", "departments", "findings", "came_in", "law", "statuses", "gaps",
+                    "integration", "integration_short", "value_case", "documents"):  # lists of plain words only
+            row[key] = [x for x in row.get(key) or [] if isinstance(x, str)] if isinstance(row.get(key), list) else []
+        row["plan_uses"] = ([u for u in row.get("plan_uses") or [] if isinstance(u, dict)]
+                            if isinstance(row.get("plan_uses"), list) else [])
+        row["origin"] = ({k: str(v) for k, v in row["origin"].items() if isinstance(k, str)}
+                         if isinstance(row.get("origin"), dict) else {})
+        row["worst"] = row["worst"] if isinstance(row.get("worst"), str) else ""
+        row["evidence"] = [f"{i} ({ws_name(safe_by_id[i]['department'])}): {safe_by_id[i]['issue']}"
+                           for i in row.get("findings") or [] if i in safe_by_id]
+        row["high"] = [i for i in row.get("findings") or [] if i in safe_by_id and safe_by_id[i]["severity"] == "HIGH"]
+        ai_estate_rows.append(row)
+    unreviewed_docs = {}
+    counted = estate_record.get("unreported_by_document")
+    if isinstance(counted, dict):  # every unreported sentence, past the cap on the sentences kept in the record
+        unreviewed_docs = {d: n for d, n in counted.items() if isinstance(d, str) and isinstance(n, int) and n > 0}
+    else:
+        for u in estate_record.get("unreviewed") if isinstance(estate_record.get("unreviewed"), list) else []:
+            if isinstance(u, dict) and isinstance(u.get("document"), str):
+                unreviewed_docs[u["document"]] = unreviewed_docs.get(u["document"], 0) + 1
     # Strengths never change a colour on their own. One another department challenges stays with the risks as a dispute.
     strengths = [f for f in findings if f["severity"] == "GOOD" and f.get("status") != "DISPUTED"]
     findings = [f for f in findings if not (f["severity"] == "GOOD" and f.get("status") != "DISPUTED")]
@@ -238,6 +271,23 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     next_steps += [f"General Counsel to confirm whether {r['id'] or 'an AI finding'} is used in the EU: AI that infers "
                    "emotions at work is prohibited there" for r in ai_law
                    if any(x["status"] == "prohibited" for x in r["rules"])]
+    # the buyer's plans: every use named near an inherited system goes to General Counsel as a question, never a verdict
+    for r in ai_estate_rows:
+        plan_uses = [u for u in r.get("plan_uses") or [] if isinstance(u, dict)]
+        if plan_uses:
+            register_uses = [u for u in plan_uses if u.get("kind") in ("prohibited", "high-risk")]
+            plan_changes = [u for u in plan_uses if u.get("kind") not in ("prohibited", "high-risk")]
+            next_steps.append(
+                f"General Counsel to confirm what the buyer's plan means for the {r['system']}: it mentions "
+                + " and ".join(([f"{len(register_uses)} use(s) the AI-law register lists"] if register_uses else [])
+                               + (["a rebrand or a change"] if plan_changes else []))
+                + " near it"
+                + (", including a use the EU prohibits (Article 5)" if any(u.get("kind") == "prohibited" for u in plan_uses) else "")
+                + "; a new intended purpose, a rebrand or a substantial change could make the buyer's group its provider "
+                  "(EU AI Act Article 25)")
+    if unreviewed_docs:
+        next_steps.append(f"Reviewer to read {sum(unreviewed_docs.values())} data room sentence(s) mentioning AI that no "
+                          f"finding covers ({', '.join(sorted(unreviewed_docs))})")
     next_steps += [f"Reviewer to check last week's status file: left out {p}" for p in memory_problems]
     next_steps += [f"Reviewer to look again at {'an HR finding' if x['finding'].get('department') == 'hr' else x['finding'].get('issue')}: "
                    f"its document or severity has changed since the {'HR reviewer' if x['finding'].get('department') == 'hr' else x['memory']['decided_by']} decided \"{x['memory']['decision']}\" on "
@@ -286,6 +336,12 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                                                     1 if any(x["status"].startswith("high-risk") for x in r["rules"]) else
                                                     2 if r["rules"] else 3, str(r["id"]))),
             "seller_questions": seller_questions(ai_law),
+            "ai_estate": ai_estate_rows,
+            "ai_estate_unreviewed": [{"document": d, "sentences": n} for d, n in sorted(unreviewed_docs.items())],
+            "ai_estate_unnamed": [i for i in (estate_record.get("ai_findings_without_a_system")
+                                              if isinstance(estate_record.get("ai_findings_without_a_system"), list) else [])
+                                  if isinstance(i, str)],
+            "ai_estate_coverage": str(estate_record.get("coverage") or ""),
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
@@ -766,6 +822,66 @@ def write_deck(status: dict, path: str) -> str:
            + (f" Impact assessment: {r['fria']}." if r["fria"] else "")
            + f" Where this AI came from: {origin_line(r.get('origin'))} (kept only if the quoted document says it)."
            for r in rows] + [f"Question for the seller: {q}." for q in status.get("seller_questions") or []])
+
+    # 7b. The AI the buyer inherits (code, from the findings and the data room's own words)
+    s = page("The AI the buyer inherits",
+             "Each AI system joined up across departments: how it came in, what is missing, what the buyer's plans name near it")
+    rows = status.get("ai_estate") or []
+    if not rows:
+        text(s, 0.6, 1.85, 12, 0.5, "No AI system named in the findings", size=12, colour=GREY)
+    else:
+        def came_in_cell(r):
+            # a part's own entry reads "<part>: <how>", shown as "<part> <how>"; other notes keep their first words
+            cells = [c.replace(": ", " ", 1) if c.split(": ", 1)[0] in (r.get("parts") or []) else c.split(":")[0]
+                     for c in r["came_in"]]
+            text = "; ".join(cells) or "not in the documents"
+            return text[:1].upper() + text[1:]
+
+        def plan_cell(r):
+            if r.get("integration"):
+                plain = any(isinstance(u, dict) and (u.get("written_as_a_plan") or u.get("kind") == "prohibited")
+                            for u in r.get("plan_uses") or [])
+                return (clip("; ".join((r.get("integration_short") or r["integration"]) + r.get("gaps", [])), 260),
+                        RAG_COLOUR["RED"] if plain else RAG_COLOUR["AMBER"], plain)
+            if r.get("gaps"):
+                return (clip("; ".join(r["gaps"]), 200), RAG_COLOUR["AMBER"], False)
+            high = (r.get("high") or [])[:3]
+            return (f"No gap the rules check for. Worst finding: {r.get('worst')}" + (f" ({', '.join(high)})" if high else ""),
+                    RAG_COLOUR["RED"] if r.get("worst") == "HIGH" else GREY, r.get("worst") == "HIGH")
+        shown, bottom = table(s, 0.6, 1.8, [3.0, 2.9, 2.4, 3.83],
+                              ["AI system (found by)", "How it came in", "Law that may apply", "Missing, or named in the buyer's plans"],
+                              [[(clip(f"{r['system'][:1].upper()}{r['system'][1:]} ({', '.join(ws_name(d) for d in r['departments'])})", 90), NAVY, True),
+                                clip(came_in_cell(r), 120),
+                                clip("; ".join(r["law"]) or "No rule matched", 120), plan_cell(r)] for r in rows],
+                              size=10, min_h=0.5, bottom=5.95)
+        if shown < len(rows):
+            more(s, bottom, f"+{len(rows) - shown} more AI system(s): listed in the notes")
+    unreviewed = status.get("ai_estate_unreviewed") or []
+    text(s, 0.6, 6.22, 12.13, 0.46, (f"AI mentioned in the data room that no finding covers: {', '.join(u['document'] for u in unreviewed)}. "
+                                     if unreviewed else "") + "A checklist for the deal's advisers, not legal advice.",
+         size=10, colour=GREY)
+    notes(s, ["How this slide is built: code, not AI. Each agent may name the AI system its finding is about; the name "
+              "is kept only if its document uses those exact words. Code joins findings on the same system across "
+              "departments, reads the data room's own sentences about it (as the shield passed them, never an HR "
+              "document) to say how it came in and what is missing, and reads the buyer's integration plan and value "
+              "case. A planned use the EU AI Act lists as high-risk could make the buyer's group the system's provider "
+              "(EU AI Act Article 25(1), AI Act Service Desk, read 9 Dec 2026): each one is listed for General Counsel "
+              "to confirm, and the code decides nothing. How AI enters a company: Akerman LLP, "
+              "AI risk and the governance maturity gap in M&A transactions. " + str(status.get("ai_estate_coverage") or "")
+              + ". Not legal advice."] +
+          [f"{r['system']}" + (f" (also called {', '.join(r['also_called'])})" if r.get("also_called") else "")
+           + (f" (runs on {', '.join(r['parts'])})" if r.get("parts") else "")
+           + f". Found by: {', '.join(ws_name(d) for d in r['departments'])}. Findings: {'; '.join(r.get('evidence') or []) or ', '.join(r['findings'])}."
+           + f" How it came in: {'; '.join(r['came_in']) or 'not in the documents'}."
+           + f" Where it came from: {origin_line(r.get('origin'))}."
+           + f" Law: {'; '.join(r['law']) or 'no rule matched'}."
+           + "".join(f" Missing: {g}." for g in r.get("gaps") or [])
+           + "".join(f" {x}." for x in r.get("integration") or [])
+           + (f" The deal's value documents name it ({', '.join(r['value_case'])})." if r.get("value_case") else "")
+           for r in rows]
+          + ([f"AI findings not tied to a named system: {', '.join(status['ai_estate_unnamed'])}."]
+             if status.get("ai_estate_unnamed") else [])
+          + [f"Read {u['document']}: {u['sentences']} sentence(s) mention AI that no finding quotes." for u in unreviewed])
 
     # 8. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")
