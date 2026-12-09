@@ -208,3 +208,32 @@ def test_each_personal_data_mark_holds_a_file_back_on_its_own_and_mentions_do_no
     assert check("finance", "c.txt", "Pay run (fictional):\nJane Smith salary £52,000")["withhold"] == HR_HELD
     ropa = "Record of processing (fictional). Categories of data: name, date of birth, contact details."
     assert check("compliance", "ropa.txt", ropa)["withhold"] is None
+
+
+def test_presidio_finds_an_nhs_number_our_own_marks_missed():
+    """9 Dec 2026: Presidio's UK recognisers added to the HR personal-data check. An NHS number (a health
+    identifier, checked by its checksum) filed outside HR was not caught by the platform's own marks."""
+    from src.diligence.ontology import HR_HELD, check, employee_data
+    text = "Occupational health referral (fictional): NHS number 401 023 2137, referral made in March."
+    assert check("finance", "finance/referral.txt", text)["withhold"] == HR_HELD
+    assert any("Presidio" in m for m in employee_data(text))
+    assert check("finance", "finance/loan.txt", "Loan reference 401 023 2138 (fictional).")["withhold"] is None
+
+
+def test_an_nhs_looking_number_needs_the_word_nhs_nearby():
+    """Independent check, 9 Dec 2026: about one random ten-digit number in eleven passes the NHS checksum, so invoice
+    and account numbers were held for HR. Presidio's NHS match now counts only with "NHS" near it."""
+    from src.diligence.ontology import check
+    for text in ("Invoice 4010232137 (fictional), due in 30 days.", "Account number 9434765919 (fictional).",
+                 "Reference 0123456789 (fictional)."):
+        assert check("finance", "finance/x.txt", text)["withhold"] is None, text
+
+
+def test_a_number_beside_an_nhs_body_is_still_held_back_on_the_safe_side():
+    """Independent check, 9 Dec 2026: an invoice or contract that names an NHS body beside a ten-digit reference
+    that passes the checksum is held for the HR clean team. A false alarm on the safe side, stated in the README;
+    this test keeps the README honest if the rule changes."""
+    from src.diligence.ontology import check
+    for text in ("Invoice 4010232137 issued to Surrey NHS Trust (fictional).",
+                 "Contract with NHS England (fictional), reference 943 476 5919."):
+        assert check("finance", "finance/x.txt", text)["withhold"], text

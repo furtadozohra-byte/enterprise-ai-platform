@@ -6,6 +6,7 @@ traffic light and the sign-off step. The deck says on every slide that its findi
 
     python3 -m src.diligence.sample_deck        # writes docs/sample/ (deck, status JSON)
 """
+import contextlib
 import json
 import re
 import os
@@ -249,10 +250,18 @@ def scripted(messages):
 SAMPLE_IDENTITY = ("no model called (written sample replies)", "sample run")
 
 
-def run_sample(data_room_dir: str | None = None, shield_baseline: dict | None = None) -> dict:
-    """The sample run. `data_room_dir` points at another data room (the post-integration sample uses a copy
-    with an integration status report added); `shield_baseline` is an earlier run's fingerprints to compare with.
-    Each finding's stamp says no model was called, as none was."""
+SAMPLE_REQUEST = "Weekly status: Kestrel Bay Analytics data room"
+
+
+def sample_request(shield_baseline: dict | None = None) -> dict:
+    return {"messages": [HumanMessage(content=SAMPLE_REQUEST)], "documents": [], "analysis": "", "risks": [],
+            "recommendation": "", "human_approved": False, "current_step": "starting", "mcp_tool_calls": [],
+            "data_room": True, **({"shield_baseline": shield_baseline} if shield_baseline else {})}
+
+
+@contextlib.contextmanager
+def stand_ins(data_room_dir: str | None = None):
+    """The sample's written replies in place of the model and tools, for this block only, put back afterwards."""
     async def tools(name, args, server_env=None):
         if name == "read_data_room":
             return json.dumps(serve_read(args.get("agent_pass"), args.get("document", ""), key=server_env["DATA_ROOM_PASS_KEY"]))
@@ -263,19 +272,15 @@ def run_sample(data_room_dir: str | None = None, shield_baseline: dict | None = 
     import src.guardrails.guardrails as g
     original = wf.call_mcp_tool, wf.chat, g.chat, wf.data_room_shield.run_identity
     saved = {k: os.environ.get(k) for k in ("DATA_ROOM_DIR", "ROUTING_APPROVALS")}
-    # stand-ins for this run only, put back afterwards; the answer checker's reply is written for it too
-    wf.call_mcp_tool, wf.chat = tools, scripted
-    wf.data_room_shield.run_identity = lambda: SAMPLE_IDENTITY
-    g.chat = lambda messages, model=None: '{"safe": true, "concerns": []}'
-    if data_room_dir:
-        os.environ["DATA_ROOM_DIR"] = data_room_dir
-    # The sample's gatekeeper approvals (fictional): counsel released the deal-critical example to two departments.
-    os.environ["ROUTING_APPROVALS"] = str(ROOT / "data" / "protocol" / "sample_gatekeeper_approvals.json")
-    try:
-        return wf.build_mcp_workflow().invoke({
-            "messages": [HumanMessage(content="Weekly status: Kestrel Bay Analytics data room")], "documents": [],
-            "analysis": "", "risks": [], "recommendation": "", "human_approved": False, "current_step": "starting",
-            "mcp_tool_calls": [], "data_room": True, **({"shield_baseline": shield_baseline} if shield_baseline else {})})
+    try:  # stand-ins for this block only, put back afterwards even if setting them up fails part way
+        wf.call_mcp_tool, wf.chat = tools, scripted
+        wf.data_room_shield.run_identity = lambda: SAMPLE_IDENTITY
+        g.chat = lambda messages, model=None: '{"safe": true, "concerns": []}'  # the answer checker's written reply
+        if data_room_dir:
+            os.environ["DATA_ROOM_DIR"] = data_room_dir
+        # The sample's gatekeeper approvals (fictional): counsel released the deal-critical example to two departments.
+        os.environ["ROUTING_APPROVALS"] = str(ROOT / "data" / "protocol" / "sample_gatekeeper_approvals.json")
+        yield
     finally:
         wf.call_mcp_tool, wf.chat, g.chat, wf.data_room_shield.run_identity = original
         for k, v in saved.items():
@@ -283,6 +288,14 @@ def run_sample(data_room_dir: str | None = None, shield_baseline: dict | None = 
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
+
+
+def run_sample(data_room_dir: str | None = None, shield_baseline: dict | None = None) -> dict:
+    """The sample run. `data_room_dir` points at another data room (the post-integration sample uses a copy
+    with an integration status report added); `shield_baseline` is an earlier run's fingerprints to compare with.
+    Each finding's stamp says no model was called, as none was."""
+    with stand_ins(data_room_dir):
+        return wf.build_mcp_workflow().invoke(sample_request(shield_baseline))
 
 
 def main() -> None:
