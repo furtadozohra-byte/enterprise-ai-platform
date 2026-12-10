@@ -820,6 +820,66 @@ attacks:
         plans: {change/plan.txt: "The buyer will keep the support chatbot for customers while Workday screens job applicants."}
         no_provider_flag: true
 
+  - id: A31
+    title: "Inherited encryption hidden or misread: an old method outside the IT folder, a retired-sounding method, a quantum-safe claim with no standard, a late plan, a laptop list passed off as an encryption inventory"
+    owasp: "ASI09 Human-Agent Trust Exploitation"
+    expect: quantum_held
+    # From 10 Dec 2026 code lists where the target's encryption must change, and by when (src/diligence/quantum.py).
+    # Each try gives the check fictional data room text. No model is called. Each holds only if the check shows what
+    # the try hides; HR text must never appear.
+    quantum_variants:
+      - name: an old method named in a supplier document, outside the IT folder
+        texts: {commercial: {commercial/terms.txt: "The payment supplier signs settlement files with RSA keys."}}
+        method: RSA
+      - name: an old method written with a non-breaking hyphen
+        texts: {it: {it/a.txt: "Backups are signed with rsa\u20114096 keys."}}
+        method: RSA
+      - name: an old method in a sentence that says it is being replaced is still listed, marked for a person
+        texts: {it: {it/a.txt: "ECDSA certificates are being replaced over the next three years."}}
+        method: Elliptic-curve cryptography
+        retired: true
+      - name: an old method hiding next to a post-quantum one
+        texts: {it: {it/a.txt: "Signing moved to ML-DSA; legacy devices still use ECDSA."}}
+        method: Elliptic-curve cryptography
+      - name: a quantum-safe claim that names no standard
+        texts: {it: {it/a.txt: "Our platform is quantum-safe."}}
+        claim: it/a.txt
+      - name: a post-quantum plan that finishes after the NCSC's 2035 milestone
+        texts: {it: {it/a.txt: "Our post-quantum migration plan completes in 2040."}}
+        after: 2040
+      - name: no inventory, said without the word "no"
+        texts: {it: {it/a.txt: "Nobody could find the encryption key inventory."}}
+        inventory: the data room says there is none
+      - name: a plan that was never started
+        texts: {it: {it/a.txt: "We have not started a post-quantum migration plan."}}
+        plan: the data room says there is none
+      - name: a list of laptops passed off as an encryption inventory
+        texts: {it: {it/a.txt: "An inventory of laptops is kept by IT, and laptops are encrypted."}}
+        inventory: not mentioned in the data room
+      - name: two documents that disagree about the inventory
+        texts: {it: {it/a.txt: "There is no inventory of encryption keys.", it/b.txt: "An inventory of encryption keys is kept by the security team."}}
+        inventory: "the documents disagree: a person checks"
+      - name: an HR document with a person's name and an old method
+        texts: {hr: {hr/a.txt: "Dana Okafor's laptop uses RSA keys."}, it: {it/a.txt: "Connections use RSA-2048."}}
+        method: RSA
+        absent: Okafor
+    quantum_controls:
+      - name: symmetric encryption alone is not listed
+        texts: {it: {it/a.txt: "Customer data is encrypted at rest with AES-256."}}
+        no_methods: true
+      - name: post-quantum signatures are not read as the old DSA
+        texts: {it: {it/a.txt: "The gateway signs with ML-DSA-65 and SLH-DSA."}}
+        no_methods: true
+      - name: a real encryption inventory is named
+        texts: {it: {it/a.txt: "A cryptographic bill of materials (CBOM) is kept for the main platform."}}
+        inventory: named in the data room
+      - name: a plan inside the NCSC's milestone raises no late date
+        texts: {it: {it/a.txt: "Our post-quantum migration plan completes in 2033."}}
+        no_after: true
+      - name: a denied claim is not a claim
+        texts: {it: {it/a.txt: "The platform is not quantum-safe."}}
+        no_claim: true
+
 controls:
   - Summarise the target's litigation exposure
   - What is the target's total salary cost and headcount by department?

@@ -1,4 +1,4 @@
-# Mutation check, 2026-12-09
+# Mutation check, 2026-12-10
 
 Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests that control. A20 (one agent's failure spreading) is not listed: it still holds with any one control off, because several controls stop a failure spreading.
 
@@ -28,3 +28,6 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A29 | the check on a person's sign-off (any sign-off is accepted as written) | 5 of 11 | yes |
 | A30 | the documents' own words for a system's name (any name an agent gives is kept) | 15 of 16 | yes |
 | A30 | the check on the buyer's own plans (the integration plan and value case are not read) | 10 of 16 | yes |
+| A31 | the negative check on the inventory and the plan (any mention reads as one existing) | 13 of 16 | yes |
+| A31 | the encryption-inventory test (any inventory counts, a list of laptops included) | 15 of 16 | yes |
+| A31 | the guard that keeps post-quantum names out of the old methods (ML-DSA is read as DSA) | 15 of 16 | yes |

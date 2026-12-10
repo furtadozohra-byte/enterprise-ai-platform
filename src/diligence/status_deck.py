@@ -5,11 +5,12 @@ traffic light), so every line on a slide traces to a finding, and each finding's
 notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-A cover and ten slides: status at a glance (with what is in good shape), decisions needed, the action
+A cover and eleven slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
 (proposed by the agents), the integration roadmap and readiness for change (the change agent), value tracking and what each owner
 takes on (the value agent), the AI-law register for the AI found in the company (code, from a fixed rulebook),
-the AI the buyer inherits (code, src/diligence/ai_estate.py), risks and disputes, what changed and next steps.
+the AI the buyer inherits (code, src/diligence/ai_estate.py), the encryption the buyer inherits (code,
+src/diligence/quantum.py), risks and disputes, what changed and next steps.
 """
 import json
 from datetime import date
@@ -17,6 +18,7 @@ from datetime import date
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
 from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
+from src.diligence.quantum import DISAGREE, NAMED, NCSC_MILESTONES, NOT_MENTIONED, SAYS_NONE
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence import deal_memory
 from src.diligence.dataroom import DEPARTMENTS
@@ -288,6 +290,11 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     if unreviewed_docs:
         next_steps.append(f"Reviewer to read {sum(unreviewed_docs.values())} data room sentence(s) mentioning AI that no "
                           f"finding covers ({', '.join(sorted(unreviewed_docs))})")
+    quantum = quantum_status(record.get("quantum"))
+    next_steps += quantum["steps"]
+    if quantum["questions"]:
+        next_steps.append(f"Deal team to send the seller {len(quantum['questions'])} encryption question(s) "
+                          "(listed in the handover notes)")
     next_steps += [f"Reviewer to check last week's status file: left out {p}" for p in memory_problems]
     next_steps += [f"Reviewer to look again at {'an HR finding' if x['finding'].get('department') == 'hr' else x['finding'].get('issue')}: "
                    f"its document or severity has changed since the {'HR reviewer' if x['finding'].get('department') == 'hr' else x['memory']['decided_by']} decided \"{x['memory']['decision']}\" on "
@@ -342,6 +349,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                                               if isinstance(estate_record.get("ai_findings_without_a_system"), list) else [])
                                   if isinstance(i, str)],
             "ai_estate_coverage": str(estate_record.get("coverage") or ""),
+            "quantum": quantum,
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
@@ -383,6 +391,36 @@ def regulatory_line(r: dict) -> str:
     """The one line shown on the roadmap for a regulatory date; the full condition and source go in the notes."""
     return (f"Regulatory date: {r['date']}. {r['what']}, if used in the EU. A person confirms whether and when it "
             "applies; details in the notes")
+
+
+def quantum_status(q) -> dict:
+    """The quantum-readiness record as the pack may show it: methods, documents, dates and questions, never a
+    sentence's words (those stay in the run record). A damaged record is read as not checked, never as clean."""
+    q = q if isinstance(q, dict) else {}
+
+    def strings(v):
+        return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
+
+    def year(v):
+        return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+    methods = []
+    for r in q.get("methods") if isinstance(q.get("methods"), list) else []:
+        if isinstance(r, dict) and isinstance(r.get("method"), str) and r["method"].strip():
+            methods.append({"method": r["method"], "named_as": strings(r.get("named_as")),
+                            "documents": strings(r.get("documents")), "deprecated_after": year(r.get("deprecated_after")),
+                            "disallowed_after": year(r.get("disallowed_after")), "maybe_retired": r.get("maybe_retired") is True})
+
+    def part(key):
+        v = q.get(key) if isinstance(q.get(key), dict) else {}
+        known = (SAYS_NONE, NAMED, DISAGREE, NOT_MENTIONED)
+        return {"status": v.get("status") if v.get("status") in known else "not checked in this run",
+                "documents": strings(v.get("documents")),
+                "after_2035": [y for y in v.get("after_2035") or [] if year(y)] if isinstance(v.get("after_2035"), list) else []}
+    return {"checked": bool(q), "methods": methods, "inventory": part("inventory"), "plan": part("plan"),
+            "claims": strings(q.get("claims")), "suppliers": strings(q.get("suppliers")),
+            "questions": strings(q.get("questions")), "steps": strings(q.get("steps")),
+            "coverage": q.get("coverage") if isinstance(q.get("coverage"), str) else ""}
 
 
 # --- The deck -----------------------------------------------------------------------------------------
@@ -882,6 +920,60 @@ def write_deck(status: dict, path: str) -> str:
           + ([f"AI findings not tied to a named system: {', '.join(status['ai_estate_unnamed'])}."]
              if status.get("ai_estate_unnamed") else [])
           + [f"Read {u['document']}: {u['sentences']} sentence(s) mention AI that no finding quotes." for u in unreviewed])
+
+    # 7c. The encryption the buyer inherits (code, from the data room's own words)
+    q = status.get("quantum") if isinstance(status.get("quantum"), dict) else {}
+    s = page("The encryption the buyer inherits",
+             "Where the target's encryption must change, and by when: every method the data room names, against NIST's dates")
+    rows = q.get("methods") or []
+    list_y = 2.45  # the inventory, plan and milestone lines sit just under the table, or under the empty-state line
+    if not q.get("checked"):
+        text(s, 0.6, 1.85, 12, 0.5, "Not checked in this run: a person checks with the seller", size=12, colour=GREY)
+    elif not rows:
+        text(s, 0.6, 1.85, 12, 0.5, "No public-key method named in the data room: a person checks with the seller",
+             size=12, colour=GREY)
+    else:
+        def dates(r):
+            if r["deprecated_after"]:
+                return (f"Deprecated after {r['deprecated_after']}; disallowed after {r['disallowed_after']}", RAG_COLOUR["AMBER"], True)
+            return (f"Disallowed in validated modules after {r['disallowed_after']}", RAG_COLOUR["AMBER"], True)
+        shown, bottom = table(s, 0.6, 1.8, [3.0, 3.6, 3.0, 2.53],
+                              ["Method named", "Where (document)", "NIST's dates", "Note"],
+                              [[(clip(f"{r['method']} ({', '.join(r['named_as'])})" if r["named_as"] else r["method"], 80), NAVY, True),
+                                clip(", ".join(r["documents"]), 120), dates(r),
+                                "A sentence may say it is retired: a person confirms" if r["maybe_retired"] else "Confirm with the seller"]
+                               for r in rows], size=10, min_h=0.44, bottom=4.55)
+        list_y = bottom + 0.3
+        if shown < len(rows):
+            more(s, bottom, f"+{len(rows) - shown} more method(s): listed in the notes")
+            list_y += 0.3
+    inv, pln = q.get("inventory") or {}, q.get("plan") or {}
+    def state(label, v):
+        where = f" ({', '.join(v.get('documents') or [])})" if v.get("documents") else ""
+        late = f"; date(s) after 2035: {', '.join(str(y) for y in v['after_2035'])}" if v.get("after_2035") else ""
+        return clip(f"{label}: {v.get('status', 'not checked in this run')}{where}{late}", 150)
+    listing(s, 0.6, min(list_y, 4.95), 12.13, [state("Encryption inventory", inv), state("Post-quantum plan", pln),
+                                  "NCSC milestones: " + "; ".join(NCSC_MILESTONES)], "line(s)", size=10.5, bottom=6.15)
+    asks = q.get("questions") or []
+    ask_y = min(list_y, 4.95) + 1.15
+    if asks and ask_y <= 5.2:  # the questions fill the space left; all of them are in the notes and the handover notes
+        text(s, 0.6, ask_y, 12.13, 0.3, "Questions for the seller", size=12, bold=True, colour=NAVY)
+        listing(s, 0.6, ask_y + 0.35, 12.13, [clip(x, 150) for x in asks], "question(s)", size=10.5, bottom=6.15)
+    text(s, 0.6, 6.22, 12.13, 0.46, f"{len(q.get('questions') or [])} question(s) for the seller, in the notes and the "
+         "handover notes. A checklist for the deal's advisers, not legal or security advice.", size=10, colour=GREY)
+    notes(s, ["How this slide is built: code, not AI, from the data room text the shield passed to the agents (never an HR "
+              "document, never the buyer's own plans). Each method the documents name is listed with NIST's dates: "
+              "NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, 27 Oct 2026), Tables 2 and 4: "
+              "deprecated after 2030, disallowed after 2035; SHA-1 disallowed in validated modules after 2030 (Table 8). "
+              "Milestones: NCSC, Timelines for migration to post-quantum cryptography. Diligence questions: Freshfields, "
+              "Quantum disentangled #2; Clifford Chance, Do we know where our cryptography is?; Australian Signals "
+              "Directorate, Post-quantum questions to ask your vendors. " + str(q.get("coverage") or "") + ". "
+              "Not legal or security advice."] +
+          [f"{r['method']}: named as {', '.join(r['named_as']) or r['method']} in {', '.join(r['documents'])}."
+           + (" A sentence may say it is retired: a person confirms." if r["maybe_retired"] else "") for r in rows] +
+          [state("Encryption inventory", inv) + ".", state("Post-quantum plan", pln) + "."] +
+          ([f"Quantum-safe claim naming no standard: {', '.join(q['claims'])}."] if q.get("claims") else []) +
+          [f"Question for the seller: {x}" for x in q.get("questions") or []])
 
     # 8. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")

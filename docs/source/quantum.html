@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<style>
+  .line{position:relative;margin:34px 0 8px;height:150px}
+  .line .bar{position:absolute;left:0;right:0;top:54px;height:2px;background:var(--line)}
+  .stop{position:absolute;top:0;width:200px;transform:translateX(-12px)}
+  .stop .yr{font-family:"SS4",serif;font-weight:500;font-size:30px;line-height:1;color:var(--paper);font-optical-sizing:none;font-variation-settings:"opsz" 30}
+  .stop .dot{width:12px;height:12px;border-radius:50%;background:var(--navy);border:2px solid var(--teal);margin:12px 0 10px}
+  .stop.now .dot{background:var(--teal)}
+  .stop.hard .dot{border-color:var(--red)}
+  .stop p{font-size:13px;line-height:1.45;color:var(--paper)}
+  .stop p span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .three{display:grid;grid-template-columns:1.05fr 1.15fr 1fr;gap:16px;margin-top:26px}
+  .box{background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--teal);padding:18px 18px 16px}
+  .box.person{border-top-color:var(--gold)}
+  .box h3{font-family:"SS4",serif;font-weight:500;font-size:20px;margin-bottom:4px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .box .sub{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  .row{border-left:2px solid var(--line);padding:4px 0 4px 11px;margin-bottom:9px}
+  .row b{display:block;font-size:13.5px;color:var(--paper);font-weight:600}
+  .row p{font-size:13px;line-height:1.45;color:var(--muted)}
+  .row.hit{border-left-color:var(--amber)}
+  .box.person .row{border-left-color:var(--gold)}
+  .src{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.55}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Quantum readiness</div>
+  <h1>Where the target's encryption must change, and by when</h1>
+  <p class="lede"><b>A buyer inherits the target's encryption, and the risk in it.</b> Data copied from a target before a deal
+    may only become readable after it closes, once quantum computers can break today's public-key methods. Code lists every
+    old method the data room names against the published dates, and turns each gap into a question for the seller.</p>
+
+  <div class="line">
+    <div class="bar"></div>
+    <div class="stop now" style="left:0%"><div class="yr">2026</div><div class="dot"></div><p>This deal<span>diligence on the data room</span></p></div>
+    <div class="stop" style="left:19%"><div class="yr">2028</div><div class="dot"></div><p>Discovery and an initial plan<span>NCSC milestone</span></p></div>
+    <div class="stop hard" style="left:39%"><div class="yr">2030</div><div class="dot"></div><p>RSA, elliptic-curve and Diffie-Hellman deprecated<span>NIST IR 8547; ASD asks suppliers about readiness by then</span></p></div>
+    <div class="stop" style="left:60%"><div class="yr">2031</div><div class="dot"></div><p>Highest-priority moves done<span>NCSC milestone</span></p></div>
+    <div class="stop hard" style="left:81%"><div class="yr">2035</div><div class="dot"></div><p>Old methods disallowed; all systems moved<span>NIST IR 8547; NCSC milestone</span></p></div>
+  </div>
+
+  <div class="three">
+    <div class="box">
+      <h3>What code finds</h3>
+      <div class="sub">In the fictional sample's data room</div>
+      <div class="row hit"><b>RSA-2048, in the encryption summary</b><p>Deprecated after 2030, disallowed after 2035</p></div>
+      <div class="row hit"><b>Encryption inventory: none</b><p>The data room says there is none</p></div>
+      <div class="row hit"><b>Post-quantum plan: none</b><p>The data room says there is none</p></div>
+      <div class="row"><b>Never dropped, never guessed</b><p>A method a sentence calls retired is marked for a person; ML-KEM and ML-DSA are never read as old methods</p></div>
+    </div>
+    <div class="box">
+      <h3>What the seller is asked</h3>
+      <div class="sub">Five questions in the sample, from published diligence and supplier questions</div>
+      <div class="row"><b>The inventory</b><p>Is there one, how complete is it, and who keeps it current?</p></div>
+      <div class="row"><b>The plan</b><p>Is there a documented plan, with dates against the 2028, 2031 and 2035 milestones?</p></div>
+      <div class="row"><b>Each old method</b><p>Which systems use it, what data it protects, whether it is hardcoded or tied to hardware, and when it moves</p></div>
+      <div class="row"><b>Suppliers and long-life data</b><p>Which suppliers will be ready before the end of 2030, and which data must stay secret beyond it</p></div>
+    </div>
+    <div class="box person">
+      <h3>What a person decides</h3>
+      <div class="sub">The code concludes nothing</div>
+      <div class="row"><b>Technology lead</b><p>Confirms where the encryption must change, and checks any plan dated after 2035</p></div>
+      <div class="row"><b>General Counsel</b><p>Confirms how the purchase agreement allocates the risk: warranties, an indemnity, a covenant, or upgrades before closing</p></div>
+      <div class="row"><b>The person who signs off</b><p>Approves or sends back the run. Nothing is final until then</p></div>
+    </div>
+  </div>
+
+  <p class="src">Sources: NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026); NCSC, Timelines for migration to
+    post-quantum cryptography; Freshfields, Quantum disentangled #2; Clifford Chance, Do we know where our cryptography is?;
+    Australian Signals Directorate, Post-quantum questions to ask your vendors. A checklist for the deal's advisers, not legal or security advice.</p>
+
+  <div class="foot"><span>Fictional sample deal (Kestrel Bay Analytics). Code, not AI: no model call, no cost.<br>github.com/furtadozohra-byte/enterprise-ai-platform</span><span class="name">Zohra Furtado</span></div>
+</body></html>

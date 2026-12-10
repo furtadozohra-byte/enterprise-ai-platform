@@ -1,0 +1,233 @@
+"""Quantum readiness: where the target's encryption must change, and by when.
+
+Code, not AI. Reads the data room text the shield passed to the agents (never an HR document, and never the buyer's
+own plans) and lists:
+  - every public-key method a document names (RSA, elliptic-curve, Diffie-Hellman, DSA), with NIST's dates: deprecated
+    after 2030 and disallowed after 2035; and SHA-1, disallowed after 2030. A mention is never dropped: one in a
+    sentence that may say the method is retired is marked for a person to confirm;
+  - whether the data room shows an inventory of where encryption is used, and a plan to move to post-quantum
+    cryptography: the data room says there is none, names one, disagrees with itself, or does not mention one; a
+    plan date after 2035 is shown against the NCSC's milestone;
+  - post-quantum methods the documents name, and claims of being "quantum-safe" that name no standard;
+  - documents that say how long data is kept, and documents that say a supplier handles encryption;
+and turns each gap into a question for the seller. How the purchase agreement should allocate the risk is listed for
+General Counsel to confirm; the code concludes nothing. The run record keeps each sentence; the questions and next
+steps name only documents and methods, never a sentence's words. It can miss a method named in words it does not
+know, or in a file the shield withheld: a person checks with the seller.
+
+Sources, read on 10 Dec 2026:
+  NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, 27 Oct 2026), Tables 2 and 4: ECDSA, EdDSA,
+  RSA, finite field and elliptic curve Diffie-Hellman and MQV are "deprecated after 2030" and "disallowed after
+  2035"; Table 8: SHA-1 is disallowed in validated cryptographic modules after 2030. Replacements: ML-KEM (FIPS 203),
+  ML-DSA (FIPS 204), SLH-DSA (FIPS 205).
+  NCSC, Timelines for migration to post-quantum cryptography: by 2028 a full discovery exercise and an initial plan;
+  by 2031 the early, highest-priority migration activities; by 2035 migration of all systems, services and products.
+  Freshfields, Quantum disentangled #2 (26 Feb 2026): data taken before a deal may only become readable after it has
+  closed; diligence asks whether there is a complete inventory of cryptographic assets and a documented plan to
+  migrate; buyers may seek cybersecurity warranties, quantum-specific indemnities, a covenant to carry out further
+  post-quantum measures, or upgrades before closing.
+  Clifford Chance, Do we know where our cryptography is? (7 Dec 2026): ask whether a cryptographic inventory or
+  cryptographic bill of materials exists, how complete it is, and who is responsible for keeping it current.
+  Australian Signals Directorate, Post-quantum questions to ask your vendors (with CISA and NSA): where cryptography
+  is implemented, whether third-party dependencies introduce it, what is assumed about how long data lives, and
+  which products will be ready before the end of 2030.
+This is a checklist for the people advising on the deal, not legal or security advice.
+"""
+import re
+
+from src.diligence.ai_estate import NEGATIVE, NOT_SCANNED
+
+NIST = "https://csrc.nist.gov/pubs/ir/8547/final"
+NCSC = "https://www.ncsc.gov.uk/guidance/pqc-migration-timelines"
+DEPRECATED, DISALLOWED, NCSC_COMPLETE = 2030, 2035, 2035
+NCSC_MILESTONES = ("discovery and an initial plan by 2028", "the highest-priority moves by 2031",
+                   "all systems, services and products by 2035")
+
+SAYS_NONE = "the data room says there is none"
+NAMED = "named in the data room"
+DISAGREE = "the documents disagree: a person checks"
+NOT_MENTIONED = "not mentioned in the data room"
+
+_HYPHENS = re.compile("[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe63\uff0d]")
+_SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+PUBLIC_KEY = "public-key"
+# (method, pattern, NIST deprecated after, NIST disallowed after)
+METHODS = (
+    ("RSA", re.compile(r"\bRSA\b(?:-\d{3,5}\b)?", re.I), DEPRECATED, DISALLOWED),
+    ("Elliptic-curve cryptography", re.compile(
+        r"\bECDSA\b|\bECDHE?\b|\bECMQV\b|\bEdDSA\b|\bEd(?:25519|448)\b|\bX(?:25519|448)\b|\belliptic[- ]curves?\b|"
+        r"\bECC\b|\bsecp\d{3}[rk]1\b|\bP-(?:256|384|521)\b|\bbrainpoolP\d+", re.I), DEPRECATED, DISALLOWED),
+    ("Diffie-Hellman", re.compile(r"\bDiffie[- ]Hellman\b|\bFFDHE?\b|\bDHE\b|\bMQV\b|(?-i:\bDH\b)", re.I),
+     DEPRECATED, DISALLOWED),
+    ("DSA", re.compile(r"(?<![\w-])(?-i:DSA)\b"), DEPRECATED, DISALLOWED),  # never ECDSA, EdDSA, ML-DSA or SLH-DSA
+    ("SHA-1", re.compile(r"\bSHA-?1\b(?![\d-])", re.I), None, DEPRECATED),
+)
+POST_QUANTUM = re.compile(r"\bML-KEM(?:-\d+)?\b|\bML-DSA(?:-\d+)?\b|\bSLH-DSA\b|\bFIPS[- ]?20[345]\b|"
+                          r"\bCRYSTALS-(?:Kyber|Dilithium)\b|\bKyber\b|\bDilithium\b|\bSPHINCS\+?|\bHQC\b|\bXMSS\b", re.I)
+CLAIM = re.compile(r"\bquantum[- ](?:safe|resistant|proof|secure|ready)\b|\bpost-quantum[- ](?:ready|safe|secure)\b|"
+                   r"\bPQC[- ]ready\b", re.I)
+CRYPTO = re.compile(r"encrypt|cryptograph|\bkeys?\b|certificat|\balgorithms?\b|\bciphers?\b|\bCBOMs?\b", re.I)
+INVENTORY = re.compile(r"\binventor(?:y|ies)\b|\bCBOMs?\b|\bcryptographic bills? of materials?\b", re.I)
+# an inventory of encryption itself, not a list of laptops in a sentence that also says laptops are encrypted
+_CRYPTO_THING = r"(?:encrypt\w*|cryptograph\w*|keys?|certificates?|algorithms?|ciphers?)"
+ENCRYPTION_INVENTORY = re.compile(r"\bCBOMs?\b|\bcryptographic bills? of materials?\b|"
+                                  r"\b" + _CRYPTO_THING + r"\s+(?:\w+\s+)?inventor(?:y|ies)\b|"
+                                  r"\binventor(?:y|ies)\s+of\s+(?:\w+\s+){0,3}?" + _CRYPTO_THING + r"\b", re.I)
+QUANTUM = re.compile(r"post-quantum|\bquantum\b|\bPQC\b", re.I)
+PLAN = re.compile(r"\bplans?\b|\broadmaps?\b|\bmigrat\w*|\btransition\w*|\bprogramme\b|\bprogram\b|\bstrategy\b", re.I)
+# none: a negative word close before the inventory or plan word ("no inventory", "not started a post-quantum plan")
+NONE_WORDS = re.compile(r"\bnobody\b|\bnone\b|\black(?:s|ing)?\b|\bwithout\b|\babsent\b|\bmissing\b", re.I)
+NONE_REACH = 40
+RETIRED = re.compile(r"\breplac\w*|\bretir\w*|\bphas(?:e|ed|ing) out\b|\bmigrat\w* (?:away )?from\b|\bmoved away from\b|"
+                     r"\bdecommission\w*|\bdeprecat\w*|\bupgraded from\b|\bremoved\b", re.I)
+SUPPLIER = re.compile(r"\bsuppliers?\b|\bvendors?\b|\bproviders?\b|\bthird[- ]part(?:y|ies)\b|\bcloud\b|"
+                      r"\bmanaged service\b|\boutsourc\w*", re.I)
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+                 "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "twenty-five": 25, "thirty": 30,
+                 "forty": 40, "fifty": 50}
+RETENTION = re.compile(r"\b(?:kept|retained|stored|held|archived|preserved|retains?|keeps?)\b[^.;]{0,60}?\bfor "
+                       r"(?:up to |at least |a minimum of |over |more than )?(\d{1,3}|" + "|".join(_NUMBER_WORDS) +
+                       r") years?\b|\bretention period of (\d{1,3}|" + "|".join(_NUMBER_WORDS) + r") years?\b", re.I)
+YEAR = re.compile(r"\b(20[2-9]\d)\b")
+MAX_SENTENCES = 20  # kept per row in the run record
+
+
+def _sentences(text: str) -> list:
+    return [s.strip() for s in _SENTENCE.split(_HYPHENS.sub("-", text)) if s.strip()]
+
+
+def _says_none(sentence: str, topic: re.Pattern) -> bool:
+    """A negative word within a short reach before the first topic word: "there is no inventory", "not started a
+    post-quantum migration plan". A negative later in the sentence ("the plan does not yet cover suppliers") is about
+    the plan, not its absence."""
+    m = topic.search(sentence)
+    before = sentence[max(0, m.start() - NONE_REACH):m.start()] if m else ""
+    return bool(NEGATIVE.search(before) or NONE_WORDS.search(before))
+
+
+def _status(said_none: list, named: list) -> str:
+    if said_none and named:
+        return DISAGREE
+    return SAYS_NONE if said_none else NAMED if named else NOT_MENTIONED
+
+
+def _years(word: str) -> int:
+    return int(word) if word.isdigit() else _NUMBER_WORDS[word.lower()]
+
+
+def _list(items) -> str:
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def build(texts: dict) -> dict:
+    """texts: {department: {document name: text}}, as the shield passed them to the agents."""
+    rows, pq, claims, long_life, suppliers = {}, {}, [], [], []
+    inventory = {"none": [], "named": []}
+    plan = {"none": [], "named": [], "after": set()}
+    docs = 0
+    for dept, documents in (texts.items() if isinstance(texts, dict) else []):
+        if not isinstance(dept, str) or dept in NOT_SCANNED or not isinstance(documents, dict):
+            continue
+        for name, text in sorted(documents.items(), key=lambda kv: str(kv[0])):
+            if not isinstance(name, str) or not isinstance(text, str):
+                continue
+            docs += 1
+            for s in _sentences(text):
+                for method, pattern, deprecated, disallowed in METHODS:
+                    found = [m.group(0) for m in pattern.finditer(s)]
+                    if not found:
+                        continue
+                    row = rows.setdefault(method, {"method": method, "named_as": [], "documents": [], "sentences": [],
+                                                   "deprecated_after": deprecated, "disallowed_after": disallowed,
+                                                   "maybe_retired": False})
+                    row["named_as"] += [w for w in found if w not in row["named_as"]]
+                    if name not in row["documents"]:
+                        row["documents"].append(name)
+                    if len(row["sentences"]) < MAX_SENTENCES:
+                        row["sentences"].append(s)
+                    row["maybe_retired"] |= bool(NEGATIVE.search(s) or RETIRED.search(s))
+                named_pq = [m.group(0) for m in POST_QUANTUM.finditer(s)]
+                for w in named_pq:
+                    pq.setdefault(w, name)
+                if CLAIM.search(s) and not named_pq and not NEGATIVE.search(s) and name not in claims:
+                    claims.append(name)
+                if ENCRYPTION_INVENTORY.search(s):
+                    inventory["none" if _says_none(s, INVENTORY) else "named"].append(name)
+                if QUANTUM.search(s) and PLAN.search(s) and not CLAIM.search(s):
+                    if _says_none(s, PLAN):
+                        plan["none"].append(name)
+                    else:
+                        plan["named"].append(name)
+                        plan["after"] |= {int(y) for y in YEAR.findall(s) if int(y) > NCSC_COMPLETE}
+                for m in RETENTION.finditer(s):
+                    entry = {"document": name, "years": _years(m.group(1) or m.group(2))}
+                    if entry not in long_life:
+                        long_life.append(entry)
+                if SUPPLIER.search(s) and CRYPTO.search(s) and name not in suppliers:
+                    suppliers.append(name)
+    methods = [rows[m] for m, *_ in METHODS if m in rows]
+    inv = {"status": _status(inventory["none"], inventory["named"]),
+           "documents": sorted(set(inventory["none"] + inventory["named"]))}
+    pln = {"status": _status(plan["none"], plan["named"]), "documents": sorted(set(plan["none"] + plan["named"])),
+           "after_2035": sorted(plan["after"])}
+    return {"methods": methods, "inventory": inv, "plan": pln,
+            "post_quantum_named": [{"name": w, "document": d} for w, d in pq.items()],
+            "claims": claims, "long_life": long_life, "suppliers": suppliers,
+            "questions": _questions(methods, inv, pln, claims, long_life, suppliers),
+            "steps": _steps(methods, inv, pln, claims),
+            "coverage": (f"Read {docs} document(s) the agents received (HR documents and the buyer's own plans are not "
+                         "read). It finds RSA, elliptic-curve, Diffie-Hellman, DSA and SHA-1 by name, and post-quantum "
+                         "methods by their standard names; a method named in other words, or in a file the shield "
+                         "withheld, can be missed")}
+
+
+def _questions(methods, inv, pln, claims, long_life, suppliers) -> list:
+    """Questions for the seller. They name documents and methods only, never a sentence's words."""
+    out = []
+    if inv["status"] in (NAMED, DISAGREE):
+        out.append(f"The encryption inventory ({_list(inv['documents'])}): how complete is it, and who keeps it current?")
+    else:
+        out.append("Is there an inventory of where the company uses encryption (a cryptographic bill of materials)? "
+                   "If so, how complete is it, and who keeps it current?")
+    if pln["status"] in (NAMED, DISAGREE):
+        out.append(f"The post-quantum plan ({_list(pln['documents'])}): which systems does it cover, how is it being "
+                   f"carried out and monitored, and do its dates meet the NCSC milestones ({_list(NCSC_MILESTONES)})?")
+    else:
+        out.append("Is there a documented plan to move to post-quantum cryptography, with dates against the NCSC "
+                   f"milestones ({_list(NCSC_MILESTONES)})?")
+    for r in methods:
+        when = (f"NIST deprecates it after {r['deprecated_after']} and disallows it after {r['disallowed_after']}"
+                if r["deprecated_after"] else f"NIST disallows it in validated modules after {r['disallowed_after']}")
+        out.append(f"{r['method']} ({_list(r['documents'])}): which systems use it, what data does each protect, is any "
+                   f"of it hardcoded or tied to hardware, and when will each move to a replacement? {when}.")
+    if claims:
+        out.append(f"What evidence supports the quantum-safe claim in {_list(claims)}: which standard does it use?")
+    out.append("Which suppliers provide or manage encryption for the company's systems"
+               + (f" (named in {_list(suppliers)})" if suppliers else "")
+               + ", and which of their products will be ready for post-quantum cryptography before the end of 2030?")
+    out.append("Which data must stay confidential beyond 2030, and how is it encrypted in transit and at rest?"
+               + (" The data room says some data is kept for years (" + _list(sorted({e['document'] for e in long_life}))
+                  + ")." if long_life else ""))
+    return out
+
+
+def _steps(methods, inv, pln, claims) -> list:
+    out = []
+    if methods:
+        public = [r["method"] for r in methods if r["deprecated_after"]]
+        other = [r["method"] for r in methods if not r["deprecated_after"]]
+        out.append("Technology lead to confirm where the target's encryption must change: "
+                   + "; ".join(([f"{_list(public)} named in the data room (NIST: deprecated after {DEPRECATED}, "
+                                 f"disallowed after {DISALLOWED})"] if public else [])
+                               + ([f"{_list(other)} (NIST: disallowed in validated modules after {DEPRECATED})"]
+                                  if other else []))
+                   + (" (a sentence may say it is retired: confirm)" if any(r["maybe_retired"] for r in methods) else ""))
+    if pln["after_2035"]:
+        out.append(f"Technology lead to check the post-quantum plan's date(s) {_list([str(y) for y in pln['after_2035']])}: "
+                   f"later than the NCSC's milestone to complete migration by {NCSC_COMPLETE}")
+    if methods or claims or inv["status"] != NAMED or pln["status"] != NAMED:
+        out.append("General Counsel to confirm how the purchase agreement should allocate post-quantum risk: for "
+                   "example cybersecurity warranties, an indemnity for quantum and cyber risk, a covenant to carry out "
+                   "further post-quantum measures, or upgrades before closing")
+    return out

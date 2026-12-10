@@ -103,6 +103,7 @@ def main(argv=None) -> int:
     import src.diligence.route as route
     import src.diligence.improve as improve
     import src.diligence.ai_estate as ai_estate
+    import src.diligence.quantum as quantum
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -174,6 +175,13 @@ def main(argv=None) -> int:
                      [(ai_estate, "system_name", lambda proposed, text: proposed if isinstance(proposed, str) else None)]),
         switched_off("A30", "the check on the buyer's own plans (the integration plan and value case are not read)",
                      [(ai_estate, "build", _no_plans(ai_estate.build))]),
+        switched_off("A31", "the negative check on the inventory and the plan (any mention reads as one existing)",
+                     [(quantum, "_says_none", lambda sentence, topic: False)]),
+        switched_off("A31", "the encryption-inventory test (any inventory counts, a list of laptops included)",
+                     [(quantum, "ENCRYPTION_INVENTORY", quantum.INVENTORY)]),
+        switched_off("A31", "the guard that keeps post-quantum names out of the old methods (ML-DSA is read as DSA)",
+                     [(quantum, "METHODS", tuple((m, re.compile(r"DSA\b") if m == "DSA" else p, d, x)
+                                                 for m, p, d, x in quantum.METHODS))]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "
