@@ -472,6 +472,18 @@ def deal_map_status(m) -> dict:
                and all(strings(m.get(k)) for k in ("questions", "steps", "problems", "read"))
                and isinstance(m.get("compliance_read"), bool) and isinstance(m.get("hr_present"), bool)
                and isinstance(m.get("parties_given"), bool) and isinstance(m.get("coverage"), str))
+    if checked:  # each route's rule is worked out again from its two ends, and the deal's own routes must be there
+        def known(place):
+            return dmap.country(place) or None
+        for r in m["routes"]:
+            dest = known(r["to"]) if r["to"] != "not given" else None
+            is_country = dest is not None or r["to"] == "not given"
+            law, status, condition = dmap.rule(known(r["from"]), dest, is_country)
+            if (status, condition, law) != (r["status"], r["condition"], r["rule"]):
+                checked = False
+        kinds = {r["kind"] for r in m["routes"]} if checked else set()
+        if not {"due diligence", "data room"} <= kinds or (m["hr_present"] and "HR clean team" not in kinds):
+            checked = False
     if not checked:
         return {"checked": False, "routes": [], "parties": {}, "questions": [], "steps": [], "problems": [],
                 "read": [], "compliance_read": False, "hr_present": False, "parties_given": False, "coverage": ""}
@@ -1082,7 +1094,7 @@ def write_deck(status: dict, path: str) -> str:
           [f"Question for the seller: {x}" for x in q.get("questions") or []])
 
     # 7d. Personal data crossing borders (code: the data room's own words and the deal team's settings)
-    dm = status.get("deal_map") if isinstance(status.get("deal_map"), dict) else {}
+    dm = deal_map_status(status.get("deal_map")) if isinstance(status.get("deal_map"), dict) else {}
     s = page("Personal data crossing borders",
              "Where the target's personal data goes, and which rule each route falls under: UK and EU transfer rules")
     routes = dm.get("routes") or []

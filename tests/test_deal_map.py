@@ -54,7 +54,7 @@ def test_every_way_of_writing_a_place_is_read_and_none_is_mistaken():
     assert _to("The CRM is hosted in Jersey.") == [("Jersey", dm.ADEQUATE)]
     assert _to("Payroll is processed in Northern Ireland.") == [(dm.UK, dm.INSIDE)]  # never Ireland
     assert _to("Shopper records are replicated to us-east-1.") == [(dm.US, dm.ADEQUATE_IF)]
-    assert _to("Backups are replicated to eu-west-2.") == [(dm.EEA_UNNAMED, dm.ADEQUATE)]
+    assert _to("Backups are replicated to eu-west-2.")[0][1] == dm.UNKNOWN  # London: an eu- code is not one country
     assert _to("Logs are copied to ap-southeast-1.")[0][1] == dm.UNKNOWN  # names no single country
     assert _to("Customer data is kept offshore.") == [("offshore", dm.UNKNOWN)]
     assert _to("Support for shoppers is provided from a team in India.") == [("India", dm.NEEDS_SAFEGUARD)]
@@ -213,3 +213,67 @@ def test_the_seller_gets_the_transfer_questions_in_the_request_list():
     assert "personal data crossing borders" in ran
     assert [q["question"] for q in questions if q["topic"] == "personal data crossing borders"] == \
         status["deal_map"]["questions"]
+
+
+# --- Independent check, 10 Dec 2026: each of these was read wrongly before its fix ---------------------------
+
+def test_a_plan_sentence_keeps_its_places_and_transferred_under_a_contract_is_not_a_plan():
+    out = dm.build({"value": {"value/v.txt": "Customer data held in India will be moved to the buyer's cloud."}}, PARTIES)
+    kinds = {(r["kind"], r["to"]) for r in out["routes"]}
+    assert ("buyer's plan", "not given") in kinds and ("documents", "India") in kinds
+    out = dm.build({"legal": {"legal/a.txt": "Customer data in the US is transferred under the buyer's contract."}},
+                   PARTIES)
+    assert not [r for r in out["routes"] if r["kind"] == "buyer's plan"]
+    assert ("documents", dm.US) in {(r["kind"], r["to"]) for r in out["routes"]}
+
+
+def test_the_name_of_a_law_or_a_safeguard_is_not_a_place():
+    assert _to("Transfers to India of customer data use the EU SCCs.") == [("India", dm.NEEDS_SAFEGUARD)]
+    assert _to("Customer data is transferred to the US under the EU-US Data Privacy Framework.") == \
+        [(dm.US, dm.ADEQUATE_IF)]
+    assert _to("The EU AI Act requires us to keep records of customer data.") == []
+    assert _to("The UK GDPR applies to customer data.") == []
+    assert _to("Customer data is stored in the EU.") == [(dm.EEA_UNNAMED, dm.ADEQUATE)]
+
+
+def test_a_cloud_region_is_tied_to_a_country_only_where_its_code_says_so():
+    assert _to("Customer data is stored in eu-west-2.")[0][1] == dm.UNKNOWN  # London, not the EEA
+    assert _to("Customer data is stored in eu-central-2.")[0][1] == dm.UNKNOWN  # Zurich
+    assert _to("Shopper records are replicated to us-east-1.") == [(dm.US, dm.ADEQUATE_IF)]
+    assert _to("Please send me central customer records.") == []
+    assert _to("Our us central customer records are shared.") == []
+
+
+def test_outside_a_country_is_never_read_as_inside_it():
+    assert _to("Customer data is hosted outside the UK.") == [("outside the UK", dm.UNKNOWN)]
+    assert _to("Customer data is backed up outside the EEA.") == [("outside the EEA", dm.UNKNOWN)]
+
+
+def test_places_that_share_a_name_with_a_country_are_read_as_the_right_one():
+    assert _to("Customer data is held in New England.") == [(dm.US, dm.ADEQUATE_IF)]
+    assert _to("Customer data is held in Jersey City.") == [(dm.US, dm.ADEQUATE_IF)]
+    assert _to("Customer data is held in New Mexico.") == [(dm.US, dm.ADEQUATE_IF)]
+    assert _to("Customer data is held in Dubai.") == [("United Arab Emirates", dm.NEEDS_SAFEGUARD)]
+    assert _to("Customer data is stored in the UK and Georgia.")[0][1] == dm.UNKNOWN  # country or US state
+    assert _to("Customer data is held in Korea.")[0][1] == dm.UNKNOWN  # North or South
+
+
+def test_a_hand_edited_deal_map_that_drops_or_softens_a_route_is_damaged():
+    record, build_status = _status()
+    good = record["deal_map"]
+    india = {**good["routes"][0], "kind": "documents", "to": "India", "status": dm.INSIDE,
+             "condition": "stays in the UK", "short": "No restricted transfer: stays in the UK"}
+    for damage in ({**good, "routes": []},
+                   {**good, "routes": [r for r in good["routes"] if r["to"] != "Singapore"]},
+                   {**good, "routes": good["routes"] + [india]}):
+        bad = copy.deepcopy(record)
+        bad["deal_map"] = damage
+        assert build_status(bad, run_date="2026-12-06")["deal_map"]["checked"] is False
+
+
+def test_the_slide_survives_a_hand_edited_status(tmp_path):
+    from src.diligence.status_deck import write_deck
+    record, build_status = _status()
+    status = build_status(copy.deepcopy(record), run_date="2026-12-06")
+    status["deal_map"] = {"checked": True, "routes": [{}, "x"], "parties": "x"}
+    write_deck(status, str(tmp_path / "d.pptx"))

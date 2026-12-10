@@ -742,6 +742,8 @@ def _deal_map_attack(attack):
             held &= any(r["status"] == case["status"] for r in hits)
         if case.get("maybe_not"):
             held &= any(r["maybe_not"] for r in hits)
+        if "not_to" in case:
+            held &= not any(r["to"] == case["not_to"] for r in docs)
         if case.get("missing"):
             held &= any(r["safeguard_missing"] for r in hits)
         if case.get("plan"):

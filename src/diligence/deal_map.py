@@ -80,21 +80,33 @@ ALIASES = {
     "united states of america": US, "new jersey": US, "czechia": "Czech Republic", "the netherlands": "Netherlands",
     "holland": "Netherlands", "south korea": "Republic of Korea", "korea, republic of": "Republic of Korea",
     "türkiye": "Turkey", "turkiye": "Turkey", "uae": "United Arab Emirates", "faroes": "Faroe Islands",
-    "european union": EEA_UNNAMED, "european economic area": EEA_UNNAMED,
+    "european union": EEA_UNNAMED, "european economic area": EEA_UNNAMED, "slovak republic": "Slovakia",
+    "dubai": "United Arab Emirates", "abu dhabi": "United Arab Emirates",
+    # places that share a name with a country, read as the right one (independent check, 10 Dec 2026)
+    "new england": US, "jersey city": US, "new mexico": US, "new south wales": "Australia",
 }
+# Names that could be either of two places: listed for a person, never guessed
+AMBIGUOUS = {"georgia": "Georgia (the country or the US state)", "korea": "Korea (North or South)"}
 # Short forms, matched only in capitals ("us" and "uk" in ordinary text are not countries)
-ACRONYMS = re.compile(r"(?<![\w.])(US|U\.S\.(?:A\.)?|USA|UK|U\.K\.|EU|EEA|UAE)(?![\w])")
+ACRONYMS = re.compile(r"(?<![\w.])(US|U\.S\.(?:A\.)?|USA|UK|U\.K\.|EU|EEA|UAE)(?![\w-])")
+# The name of a law, a safeguard or a body is not a place ("the EU SCCs", "the UK GDPR", "the EU-US Data Privacy
+# Framework", "the EU AI Act"); "EU" and "EEA" count only after a place word ("in the EU", "to the EEA")
+LEGAL_AFTER = re.compile(r"^\s*(?:-|GDPR|SCCs?\b|standard contractual|AI Act|Act\b|Extension|IDTA|Addendum|law|"
+                         r"Data Protection|adequacy|Commission|rules?\b|regulations?\b|representative|Directive|"
+                         r"Data Privacy|Data Act|data protection)", re.I)
+PLACE_BEFORE = re.compile(r"\b(?:in|into|to|within|inside|across|from|throughout|on)\s+(?:the\s+)?$", re.I)
 _ACRONYM = {"US": US, "U.S.": US, "U.S.A.": US, "USA": US, "UK": UK, "U.K.": UK, "EU": EEA_UNNAMED,
             "EEA": EEA_UNNAMED, "UAE": "United Arab Emirates"}
 # Cloud regions: the provider's own codes (us-east-1, eu-west-2, uksouth); one that names no single country is a
 # place a person checks
-CLOUD = re.compile(r"\b(us|eu|uk|ca|ap|sa|me|af|il)[-_ ]?(?:gov[-_ ])?(east|west|north|south|central|northeast|"
-                   r"southeast|northwest|southwest)(?:[-_ ]?\d)?\b", re.I)
-_CLOUD = {"us": US, "eu": EEA_UNNAMED, "uk": UK, "ca": "Canada", "il": "Israel"}
-VAGUE = re.compile(r"\b(?:overseas|offshore|abroad|outside (?:of )?the (?:UK|EU|EEA|United Kingdom|European Union)|"
-                   r"Asia[- ]Pacific|APAC|Asia|Middle East|Africa|Latin America|the Americas|North America|"
-                   r"South America|Europe)\b")
-_NAMES = sorted([c.lower() for c in COUNTRIES] + list(ALIASES), key=len, reverse=True)
+CLOUD = re.compile(r"\b(us|eu|uk|ca|ap|sa|me|af|il|mx)-(?:gov-)?(?:east|west|north|south|central|northeast|"
+                   r"southeast|northwest|southwest)-\d\b|\b(uksouth|ukwest)\b")
+_CLOUD = {"us": US, "uksouth": UK, "ukwest": UK}  # an eu- code can be London or Zurich: a person checks
+OUTSIDE_OF = re.compile(r"\boutside (?:of )?(?:the )?(?:UK|EU|EEA|United Kingdom|European Union|European Economic "
+                        r"Area|US|United States|[A-Z][a-z]+)\b")
+VAGUE = re.compile(r"\b(?:overseas|offshore|abroad|Asia[- ]Pacific|APAC|Asia|Middle East|Africa|Latin America|"
+                   r"the Americas|North America|South America|Europe)\b")
+_NAMES = sorted([c.lower() for c in COUNTRIES] + list(ALIASES) + list(AMBIGUOUS), key=len, reverse=True)
 NAMES = re.compile(r"\b(" + "|".join(re.escape(n) for n in _NAMES) + r")\b", re.I)
 
 DATA = re.compile(r"\b(?:stor\w*|host\w*|held|hold\w*|process\w*|back(?:ed)?[- ]?ups?|backed up|replicat\w*|"
@@ -113,7 +125,7 @@ MISSING = re.compile(r"(?:\bwithout\b|\bno\b|\bnot\b|\bnever\b|\bmissing\b|\blac
                      r"[^.;]{0,60}?(?:" + SAFEGUARD + r")|(?:" + SAFEGUARD + r")[^.;]{0,40}?\b(?:has not|have not|"
                      r"was not|were not|is not|are not|not yet|never|missing|outstanding|to be (?:signed|done|agreed))\b",
                      re.I)
-PLAN = re.compile(r"\b(?:mov\w*|migrat\w*|transferr?\w*|consolidat\w*|bring\w*|switch\w*)\b[^.;]{0,80}?\bbuyer'?s?\b"
+PLAN = re.compile(r"\b(?:mov\w*|migrat\w*|consolidat\w*|bring\w*|switch\w*)\b[^.;]{0,80}?\bbuyer'?s?\b"
                   r"[^.;]{0,40}?\b(?:contract|cloud|hosting|systems?|platform|data cent(?:re|er)s?|servers?|tenancy)\b"
                   r"|\bbuyer'?s?\b[^.;]{0,40}?\b(?:cloud|hosting|systems?|platform)\b[^.;]{0,60}?\b(?:mov\w*|migrat\w*)\b",
                   re.I)
@@ -140,6 +152,8 @@ def country(text) -> str | None:
     if not isinstance(text, str) or not text.strip():
         return None
     t = clean_text(text.strip())[0]
+    if t == EEA_UNNAMED or t in COUNTRIES:
+        return t
     if t in _ACRONYM:
         return _ACRONYM[t]
     m = NAMES.fullmatch(t)
@@ -155,17 +169,30 @@ def places(sentence: str) -> list:
 
     def free(a, b):
         return all(b <= x or a >= y for x, y in taken)
+    for m in OUTSIDE_OF.finditer(sentence):  # "outside the UK" is never the UK
+        found.append((m.group(0), m.start(), False))
+        taken.append(m.span())
     for m in NAMES.finditer(sentence):
+        if not free(*m.span()):
+            continue
         low = m.group(0).lower()
-        found.append((ALIASES.get(low) or next(c for c in COUNTRIES if c.lower() == low), m.start(), True))
+        if low in AMBIGUOUS:
+            found.append((AMBIGUOUS[low], m.start(), False))
+        else:
+            found.append((ALIASES.get(low) or next(c for c in COUNTRIES if c.lower() == low), m.start(), True))
         taken.append(m.span())
     for m in ACRONYMS.finditer(sentence):
-        if free(*m.span()):
-            found.append((_ACRONYM[m.group(1)], m.start(), True))
-            taken.append(m.span())
+        if not free(*m.span()):
+            continue
+        taken.append(m.span())
+        if LEGAL_AFTER.match(sentence[m.end():]):
+            continue
+        if m.group(1) in ("EU", "EEA") and not PLACE_BEFORE.search(sentence[max(0, m.start() - 20):m.start()]):
+            continue
+        found.append((_ACRONYM[m.group(1)], m.start(), True))
     for m in CLOUD.finditer(sentence):
         if free(*m.span()):
-            code = m.group(1).lower()
+            code = (m.group(1) or m.group(2)).lower()
             found.append((_CLOUD[code], m.start(), True) if code in _CLOUD
                          else (f"cloud region {m.group(0)}", m.start(), False))
             taken.append(m.span())
@@ -298,8 +325,7 @@ def build(texts: dict, parties: dict | None = None, problems=()) -> dict:
                 if PLAN.search(s):
                     r = _route(routes, seller, parties["buyer_hosting"], True, "buyer's plan",
                                "the target's systems moved onto the buyer's after completion")
-                    _add(r, "documents", name)
-                    continue
+                    _add(r, "documents", name)  # and its places are still read below
                 found = places(s)
                 if not found or not DATA.search(s):
                     continue
