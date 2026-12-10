@@ -29,6 +29,15 @@ def review_chat(messages: list) -> str:
     return chat(messages, model=os.getenv("ANSWER_CHECK_MODEL") or None)
 
 
+def same_model_flag() -> list:
+    """A flag when the checking model is not set, or is the same model as the agents' (run of 9 Dec 2026)."""
+    check, work = os.getenv("ANSWER_CHECK_MODEL") or "", os.getenv("LLM_MODEL") or ""
+    if not check or check == work:
+        return ["answer check and improvement proposals: run on the same model as the agents' work (set "
+                "ANSWER_CHECK_MODEL to a different model)"]
+    return []
+
+
 def summary_lines(out: dict) -> list:
     """What the run log shows. The log is public on a public repo, so, as in the deck and the handover notes, HR
     wording and HR document names are held back, and the answer check shows only whether it held the answer and how
@@ -112,6 +121,7 @@ def main() -> int:
             f.write(improve.template(proposed["proposals"]))
         out["security_flags"] = list(out.get("security_flags") or []) + proposed["flags"]
         print(f"Checklist improvements proposed for a person to approve: {len(proposed['proposals'])}")
+    out["security_flags"] = list(out.get("security_flags") or []) + same_model_flag()
     for line in summary_lines(out):
         print(line)
     return 0 if out.get("current_step") == "awaiting_human_approval" else 1

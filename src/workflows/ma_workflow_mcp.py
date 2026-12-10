@@ -294,6 +294,12 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
             return ""
 
     off, quarantined = switched_off(), set()
+    # an agent whose reply cannot be read is asked once more, at most this many times a run, so a bad day cannot
+    # spend the free tier's daily requests before the later steps run (independent check, 10 Dec 2026)
+    try:
+        retries_left = max(0, int(os.getenv("MAX_AGENT_RETRIES", "2")))
+    except ValueError:
+        retries_left = 2
     for department in DEPARTMENTS:
         if department in off:  # the kill switch: a person has switched this agent off for the run
             flags.append(f"the {department} agent was switched off by a person for this run: its workstream is not covered")
@@ -303,7 +309,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         documents = shielded(department)
         added = tuple(improve.checklist(department, additions)[len(CHECKLISTS[department]):])
         result = (run_routed(department, documents, ask, added=added) if route_mode() == "agent"  # it picks its documents
-                  else run_department(department, documents, ask, added))
+                  else run_department(department, documents, ask, added, retry=retries_left > 0))
+        if route_mode() != "agent" and result["meter"]["model_calls"] > 1:
+            retries_left -= 1
         for f in result["findings"]:
             f["provenance"] = data_room_shield.stamp(f, prints, changed(), model, code)
         out_of_pattern = behaviour_check(department, result)

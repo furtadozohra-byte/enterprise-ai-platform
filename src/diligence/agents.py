@@ -71,28 +71,39 @@ def build_prompt(department: str, documents: dict, added: tuple = ()) -> str:
 def parse_findings(reply) -> list | None:
     """The model's JSON list (fenced or not), or None if the reply is empty or not a list: the caller
     flags that, so a failed model call never reads as "no issues"."""
+    finish = getattr(reply, "finish_reason", None)
+    if isinstance(finish, str) and finish.lower() not in FINISHED:  # cut off or filtered: never read as complete
+        return None
     text = reply.strip() if isinstance(reply, str) else ""
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text).strip()
     if not text:
         return None
     try:
         data = json.loads(text)
-    except (ValueError, TypeError):
-        data = _first_list(text)  # a list wrapped in a sentence ("Here are the findings: ...") is still read
+    except (ValueError, TypeError, RecursionError):
+        data = _wrapped_findings(text)  # a list of findings wrapped in a sentence is still read
     return data if isinstance(data, list) else None
 
 
-def _first_list(text: str):
-    """The first complete JSON list in the text, or None. Every finding in it is still checked against its document."""
+FINISHED = ("stop", "end_turn", "eos", "stop_sequence")
+MAX_LIST_STARTS = 50
+
+
+def _wrapped_findings(text: str):
+    """A non-empty list of findings (objects) inside surrounding text, or None. A list of names or numbers (a
+    document echoed back) is skipped; an empty list in prose ("I could not review it, so: []") is not "no issues";
+    and a list starting inside an unfinished object (a reply cut off mid-finding) is never taken."""
     decoder = json.JSONDecoder()
-    for i, ch in enumerate(text):
-        if ch == "[":
-            try:
-                data, _ = decoder.raw_decode(text[i:])
-            except ValueError:
-                continue
-            if isinstance(data, list):
-                return data
+    starts = [i for i, ch in enumerate(text) if ch == "["][:MAX_LIST_STARTS]
+    for i in starts:
+        if "{" in text[:i]:  # inside or after an object that did not parse: the reply is not whole
+            return None
+        try:
+            data, _ = decoder.raw_decode(text[i:])
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(data, list) and data and all(isinstance(x, dict) for x in data):
+            return data
     return None
 
 
@@ -217,7 +228,7 @@ def switched_off() -> set:
     return {d.strip().lower() for d in os.environ.get("AGENTS_SWITCHED_OFF", "").split(",") if d.strip()}
 
 
-def run_department(department: str, documents: dict, ask, added: tuple = ()) -> dict:
+def run_department(department: str, documents: dict, ask, added: tuple = (), retry: bool = True) -> dict:
     """Run one agent on the documents it was allowed to read. `ask` takes a list of chat messages and
     returns the model's reply (the platform's LiteLLM gateway, or a stand-in in tests)."""
     docs, flags = {}, []
@@ -229,7 +240,9 @@ def run_department(department: str, documents: dict, ask, added: tuple = ()) -> 
     reply = ask([{"role": "user", "content": prompt}])
     calls, used = 1, len(reply) if isinstance(reply, str) else 0
     raw = parse_findings(reply)
-    if raw is None:  # asked once more, plainly, before the work is flagged as missing (run of 9 Dec 2026)
+    # asked once more, plainly, before the work is flagged as missing (run of 9 Dec 2026): only when the reply came
+    # from the model (an unreachable model returns a plain empty string, and asking again would only spend quota)
+    if raw is None and retry and hasattr(reply, "finish_reason"):
         first = _what_came_back(reply)
         reply = ask([{"role": "user", "content": prompt + "\n\nReply with only the JSON list described above, and "
                       "nothing else. If there are no findings, reply []."}])
@@ -241,6 +254,9 @@ def run_department(department: str, documents: dict, ask, added: tuple = ()) -> 
         else:
             flags.append(f"{department}: the agent's first reply was {first}; it was asked once more and the second reply "
                          "was read")
+    elif raw is None:
+        flags.append(f"{department}: the agent's reply was not a list of findings ({_what_came_back(reply)}); its work "
+                     "is missing, not clean")
     seconds = round(time.time() - started, 2)
     findings, rejected = [], []
     if raw is None:

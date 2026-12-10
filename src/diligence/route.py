@@ -150,7 +150,11 @@ def run_routed(department: str, documents: dict, ask, budget: Budget | None = No
         if not batch:
             stopped = room(build_prompt(department, {names[0]: documents[names[0]]}, added)) or "its budget"
             break
-        result = run_department(department, batch, ask, added)
+        # asking once more needs room for a second call of the same size; without it, the agent is not asked again
+        result = run_department(department, batch, ask, added,
+                                retry=calls + 2 <= budget.max_model_calls
+                                and tokens + 2 * _tokens(build_prompt(department, batch, added)) + 2 * REPLY_RESERVE
+                                <= budget.max_tokens)
         calls += result["meter"]["model_calls"]
         tokens += result["meter"]["estimated_tokens"]
         opened += list(batch)
