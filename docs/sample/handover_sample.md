@@ -326,7 +326,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 ## Personal data crossing borders (code, not AI)
 
-- Where the target's personal data goes across borders, and which rule each route falls under (UK and EU GDPR Chapter V: adequacy, a safeguard such as the IDTA, the Addendum or standard contractual clauses, or an exception). The code concludes nothing about whether a transfer is lawful: General Counsel decides. Not legal advice.
+- Where the target's personal data goes across borders, and which rule each route falls under (UK and EU GDPR Chapter V: adequacy, a safeguard such as the IDTA, the Addendum or standard contractual clauses, or an exception; and the rule books for nine more seller countries). The code concludes nothing about whether a transfer is lawful: General Counsel decides. Not legal advice.
 - Where the parties are (set by the deal team): seller United Kingdom, buyer Singapore, data room provider Ireland, buyer's hosting after completion not given.
 - Every data room sentence \(HR documents left out\) that names a country, a cloud region or a place together with storing, sending or accessing data, plus the routes the deal creates. A place written in a way the lists do not know can be missed: a person checks.
 

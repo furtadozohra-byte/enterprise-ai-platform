@@ -195,6 +195,13 @@ def main(argv=None) -> int:
                      [(deal_map, "CLOUD", re.compile(r"(?!x)x"))]),
         switched_off("A34", "the rule that HR documents are never read by the deal map",
                      [(deal_map, "NOT_READ", ())]),
+        switched_off("A35", "the country rule books (every seller outside the UK and EU is outside this check)",
+                     [(deal_map, "RULEBOOKS", {})]),
+        switched_off("A35", "each group company's own routes (only the head company's are mapped)",
+                     [(deal_map, "build", (lambda build: lambda texts, parties=None, problems=(): build(
+                         texts, {k: v for k, v in (parties or {}).items() if k != "entities"}, problems))(deal_map.build))]),
+        switched_off("A35", "the check that a hand-edited record kept every group company's routes",
+                     [(deal_map, "missing_group_routes", lambda routes, entities, hr_present: [])]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

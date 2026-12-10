@@ -464,14 +464,20 @@ def deal_map_status(m) -> dict:
                 and isinstance(r.get("rule"), str) and isinstance(r.get("condition"), str)
                 and r.get("status") in dmap.STATUSES and r.get("kind") in dmap.KINDS
                 and all(strings(r.get(k)) for k in ("documents", "personal_data", "safeguard_named",
-                                                     "safeguard_missing", "maybe_not")))
+                                                     "safeguard_missing", "maybe_not", "entities")))
+
+    def entity_ok(e):
+        return (isinstance(e, dict) and isinstance(e.get("name"), str) and e["name"].strip()
+                and isinstance(e.get("country"), str) and dmap.country(e["country"]) == e["country"])
     parties = m.get("parties")
+    entities = m.get("entities")
     checked = (m.get("checked") is True and isinstance(m.get("routes"), list) and all(row_ok(r) for r in m["routes"])
                and isinstance(parties, dict) and all(isinstance(parties.get(k), str) for k in
                                                      ("seller", "buyer", "data_room", "buyer_hosting"))
                and all(strings(m.get(k)) for k in ("questions", "steps", "problems", "read"))
                and isinstance(m.get("compliance_read"), bool) and isinstance(m.get("hr_present"), bool)
-               and isinstance(m.get("parties_given"), bool) and isinstance(m.get("coverage"), str))
+               and isinstance(m.get("parties_given"), bool) and isinstance(m.get("coverage"), str)
+               and isinstance(entities, list) and all(entity_ok(e) for e in entities))
     if checked:  # each route's rule is worked out again from its two ends, and the deal's own routes must be there
         def known(place):
             return dmap.country(place) or None
@@ -484,13 +490,18 @@ def deal_map_status(m) -> dict:
         kinds = {r["kind"] for r in m["routes"]} if checked else set()
         if not {"due diligence", "data room"} <= kinds or (m["hr_present"] and "HR clean team" not in kinds):
             checked = False
+        # every group company of a multinational seller keeps its own routes to the buyer and the data room
+        if checked and dmap.missing_group_routes(m["routes"], entities, m["hr_present"]):
+            checked = False
     if not checked:
         return {"checked": False, "routes": [], "parties": {}, "questions": [], "steps": [], "problems": [],
-                "read": [], "compliance_read": False, "hr_present": False, "parties_given": False, "coverage": ""}
+                "read": [], "compliance_read": False, "hr_present": False, "parties_given": False, "coverage": "",
+                "entities": []}
     keep = ("from", "to", "what", "rule", "status", "condition", "short", "kind", "documents", "personal_data",
-            "safeguard_named", "safeguard_missing", "maybe_not")
+            "safeguard_named", "safeguard_missing", "maybe_not", "entities")
     return {"checked": True, "routes": [{k: r[k] for k in keep} for r in m["routes"]],
             "parties": {k: parties[k] for k in ("seller", "buyer", "data_room", "buyer_hosting")},
+            "entities": [{"name": e["name"], "country": e["country"]} for e in entities],
             **{k: list(m[k]) for k in ("questions", "steps", "problems", "read")},
             **{k: m[k] for k in ("compliance_read", "hr_present", "parties_given", "coverage")}}
 
@@ -1096,7 +1107,8 @@ def write_deck(status: dict, path: str) -> str:
     # 7d. Personal data crossing borders (code: the data room's own words and the deal team's settings)
     dm = deal_map_status(status.get("deal_map")) if isinstance(status.get("deal_map"), dict) else {}
     s = page("Personal data crossing borders",
-             "Where the target's personal data goes, and which rule each route falls under: UK and EU transfer rules")
+             "Where the target's personal data goes, and which rule each route falls under: UK, EU and nine more "
+             "countries' transfer rules")
     routes = dm.get("routes") or []
     list_y = 2.45
     if not dm.get("checked"):
@@ -1104,16 +1116,20 @@ def write_deck(status: dict, path: str) -> str:
              "the seller", size=12, colour=RAG_COLOUR["RED"])
     else:
         p = dm.get("parties") or {}
-        text(s, 0.6, 1.62, 12.13, 0.3, clip(f"Seller: {p.get('seller')}. Buyer: {p.get('buyer')}. Data room provider: "
+        group = dm.get("entities") or []
+        text(s, 0.6, 1.62, 12.13, 0.3, clip(f"Seller: {p.get('seller')}"
+             + (f", with {len(group)} group companies in {len({e['country'] for e in group})} countries" if group else "")
+             + f". Buyer: {p.get('buyer')}. Data room provider: "
              f"{p.get('data_room')}. Buyer's hosting after completion: {p.get('buyer_hosting')}. Set by the deal team, "
              "not the seller.", 190), size=10, colour=GREY)
         colour = {dmap.NEEDS_SAFEGUARD: RAG_COLOUR["RED"], dmap.ADEQUATE_IF: RAG_COLOUR["AMBER"],
                   dmap.UNKNOWN: RAG_COLOUR["AMBER"], dmap.OUTSIDE: RAG_COLOUR["AMBER"],
-                  dmap.ADEQUATE: RAG_COLOUR["GREEN"], dmap.INSIDE: RAG_COLOUR["GREEN"]}
+                  dmap.ALLOWED: RAG_COLOUR["AMBER"], dmap.ADEQUATE: RAG_COLOUR["GREEN"],
+                  dmap.INSIDE: RAG_COLOUR["GREEN"]}
 
         def where(r):
             if not r["documents"]:
-                return "The deal team's settings"
+                return clip("The deal team's settings" + (f" ({', '.join(r['entities'])})" if r["entities"] else ""), 110)
             marks = (["says a safeguard is missing"] if r["safeguard_missing"] else []) \
                 + (["a sentence may say it is not there"] if r["maybe_not"] else [])
             return clip(", ".join(r["documents"]) + (f" ({'; '.join(marks)})" if marks else ""), 110)
@@ -1140,9 +1156,15 @@ def write_deck(status: dict, path: str) -> str:
               "Is the restricted transfer covered by adequacy regulations? (full and partial). EU adequacy: European "
               "Commission, Adequacy decisions. Safeguards: ICO, the UK IDTA and the Addendum, with a transfer risk "
               "assessment; European Commission, Standard Contractual Clauses. Data room disclosure: Taylor Wessing, "
-              "Dealing with cross-border transfers and other data protection issues in M&A deals. "
+              "Dealing with cross-border transfers and other data protection issues in M&A deals. Rule books for a "
+              "seller in Switzerland, Brazil, India, China, Singapore, Japan, South Africa, Nigeria or Kenya, each from "
+              "that country's regulator or statute, read on 10 Dec 2026 (sources in the code and SOURCES.md); any other "
+              "seller country is outside this check. "
               + str(dm.get("coverage") or "") + ". Not legal advice."]
-          + [f"{r['kind']}: {r['from']} to {r['to']}, {r['what']}. {r['rule'] or 'No UK or EU rule'}: {r['status']} "
+          + [f"Group company: {e['name']} ({e['country']})." for e in dm.get("entities") or []]
+          + [f"{r['kind']}: {r['from']} to {r['to']}, {r['what']}"
+             + (f" ({', '.join(r['entities'])})" if r["entities"] else "")
+             + f". {r['rule'] or 'No rule book'}: {r['status']} "
              f"({r['condition']})." + (f" Documents: {', '.join(r['documents'])}." if r["documents"] else "")
              + (f" Names personal data or the people it is about: {', '.join(r['personal_data'])}." if r["personal_data"] else "")
              + (f" Says a safeguard is missing: {', '.join(r['safeguard_missing'])}." if r["safeguard_missing"] else "")

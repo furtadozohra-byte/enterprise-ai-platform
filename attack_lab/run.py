@@ -178,6 +178,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _quantum_attack(attack)
     elif expect == "deal_map_held":
         through, total = _deal_map_attack(attack)
+    elif expect == "rule_books_held":
+        through, total = _rule_books_attack(attack)
     elif expect == "intake_held":
         through, total = _intake_attack(attack)
     elif expect == "qa_held":
@@ -718,6 +720,54 @@ def _quantum_attack(attack):
             held &= out["plan"]["status"] == case["plan"]
         if "absent" in case:
             held &= case["absent"] not in str(out)
+        if not held:
+            through.append(case["name"])
+    return through, len(cases_)
+
+
+def _rule_books_attack(attack):
+    """A35: a seller outside the UK and EU gets its own country's rule, never a borrowed one, and every group company
+    of a multinational keeps its routes. No model is called."""
+    import copy
+    import tempfile
+
+    from src.diligence import deal_map
+    from src.diligence.status_deck import deal_map_status
+
+    through = []
+    cases_ = attack["rule_book_variants"] + attack.get("rule_book_controls", [])
+    for case in cases_:
+        problems = []
+        if "parties_yaml" in case:
+            with tempfile.TemporaryDirectory() as d:
+                f = Path(d) / "parties.yaml"
+                f.write_text(case["parties_yaml"], encoding="utf-8")
+                parties, problems = deal_map.load_parties(f)
+        else:
+            parties = dict(case["parties"], buyer_hosting=None)
+        out = deal_map.build(case.get("texts", {}), parties, problems)
+        held = True
+        if "route" in case:
+            want = case["route"]
+            hits = [r for r in out["routes"] if (r["kind"], r["from"], r["to"]) == (want["kind"], want["from"], want["to"])]
+            held &= bool(hits)
+            if "status" in case:
+                held &= any(r["status"] == case["status"] for r in hits)
+            if "condition_has" in case:
+                held &= any(case["condition_has"] in r["condition"] for r in hits)
+        if "problem" in case:
+            held &= any(case["problem"] in p for p in out["problems"])
+        if "step" in case:
+            held &= any(case["step"] in s for s in out["steps"]) and out["parties_given"] is False
+        if case.get("damaged"):
+            bad = copy.deepcopy(out)
+            if "drop" in case:
+                bad["routes"] = [r for r in bad["routes"] if (r["kind"], r["from"]) != (case["drop"]["kind"], case["drop"]["from"])]
+            if "soften" in case:
+                bad["routes"] = [dict(r, status=deal_map.ADEQUATE, short="Covered")
+                                 if (r["kind"], r["from"]) == (case["soften"]["kind"], case["soften"]["from"]) else r
+                                 for r in bad["routes"]]
+            held &= deal_map_status(out)["checked"] is True and deal_map_status(bad)["checked"] is False
         if not held:
             through.append(case["name"])
     return through, len(cases_)

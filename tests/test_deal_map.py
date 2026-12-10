@@ -43,7 +43,7 @@ def test_the_eu_rules_follow_the_commission_list():
     assert dm.rule("Germany", dm.US)[1] == dm.ADEQUATE_IF and "Data Privacy Framework" in dm.rule("Germany", dm.US)[2]
     assert dm.rule("Germany", "Gibraltar")[1] == dm.NEEDS_SAFEGUARD  # on the UK's list, not the EU's
     assert "standard contractual clauses" in dm.rule("Germany", "India")[2]
-    assert dm.rule("Singapore", dm.UK)[1] == dm.OUTSIDE
+    assert dm.rule("Vietnam", dm.UK)[1] == dm.OUTSIDE  # no rule book (Singapore has one from the rule books, 10 Dec 2026)
     assert dm.rule(None, "India")[1] == dm.UNKNOWN
 
 

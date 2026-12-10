@@ -1,0 +1,20 @@
+# A second fictional sample deal: a multinational seller with group companies across Europe, Africa, South Asia,
+# South-East Asia, East Asia and South America. Every name here is fictional. Set by the deal team, never taken from
+# the seller's data room. Run it with DEAL_PARTIES=data/deal_parties_multinational.yaml; the first sample
+# (data/deal_parties.yaml) is unchanged.
+seller: Netherlands           # the group's head company
+buyer: United Kingdom         # the fictional buyer
+data_room: Ireland            # where the data room provider hosts the room
+# buyer_hosting: where the buyer will host the target's systems after completion (not yet known)
+seller_entities:              # each group company and the country it is in: each sends its own people's data
+  - {name: Corvane Meridian BV, country: Netherlands}
+  - {name: Corvane Meridian GmbH, country: Germany}
+  - {name: Corvane Meridian AG, country: Switzerland}
+  - {name: Corvane Meridian Ltda, country: Brazil}
+  - {name: Corvane Meridian Nigeria Ltd, country: Nigeria}
+  - {name: Corvane Meridian Kenya Ltd, country: Kenya}
+  - {name: Corvane Meridian (Pty) Ltd, country: South Africa}
+  - {name: Corvane Meridian India Pvt Ltd, country: India}
+  - {name: Corvane Meridian Pte Ltd, country: Singapore}
+  - {name: Corvane Meridian (Shanghai) Co Ltd, country: China}
+  - {name: Corvane Meridian KK, country: Japan}
