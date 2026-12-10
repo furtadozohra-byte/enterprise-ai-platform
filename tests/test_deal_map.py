@@ -300,3 +300,22 @@ def test_a_country_that_is_also_a_name_or_a_word_needs_to_read_as_a_place():
     assert _to("Customer data is held in Jordan.") == [("Jordan", dm.NEEDS_SAFEGUARD)]
     assert _to("The china plates are stored in the canteen.") == []
     assert _to("Customer data is held in China.") == [("China", dm.NEEDS_SAFEGUARD)]
+
+
+def test_other_usual_spellings_are_read_and_an_ambiguous_setting_is_not_guessed():
+    """Independent check, 10 Dec 2026: each of these was missed, or crashed."""
+    for text, place in (("Macau", "Macao"), ("Macedonia", "North Macedonia"), ("Cote d'Ivoire", "Côte d'Ivoire"),
+                        ("Timor Leste", "Timor-Leste"), ("St Kitts and Nevis", "Saint Kitts and Nevis"),
+                        ("St. Lucia", "Saint Lucia"), ("Curacao", "Curaçao"), ("New Guinea", "Papua New Guinea")):
+        got = _to(f"Customer data is stored in {text}.")
+        assert got and got[0][0] == place, (text, got)
+    assert _to("Customer data is stored in Saint Martin.")[0][0].startswith("Saint Martin")
+    assert dm.country("Congo") is None and dm.country("Korea") is None and dm.country("Cote d'Ivoire") == "Côte d'Ivoire"
+
+
+def test_a_long_document_with_no_full_stops_is_read_quickly():
+    import time
+    text = "Chad Jordan India Niger Mali Peru Oman stored held " * 1000  # about 50,000 characters, one sentence
+    start = time.perf_counter()
+    dm.build({"it": {"it/a.txt": text}}, PARTIES)
+    assert time.perf_counter() - start < 3
