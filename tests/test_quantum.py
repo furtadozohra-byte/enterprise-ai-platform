@@ -236,12 +236,12 @@ def test_a_damaged_record_never_breaks_the_pack_and_never_reads_as_clean(tmp_pat
                           "inventory": "clean", "plan": {"status": "all done", "after_2035": ["2040", True]},
                           "questions": [None, "Is there a plan?"], "steps": "x", "claims": 7}}
     status = build_status(record)
-    q = status["quantum"]
-    assert [r["method"] for r in q["methods"]] == ["RSA"] and q["methods"][0]["documents"] == []
-    assert q["methods"][0]["deprecated_after"] is None and q["methods"][0]["maybe_retired"] is False
+    q = status["quantum"]  # any damaged part: the whole check reads as not checked (independent check, 10 Dec 2026)
+    assert q["checked"] is False and q["methods"] == [] and q["questions"] == []
     assert q["inventory"]["status"] == q["plan"]["status"] == "not checked in this run" and q["plan"]["after_2035"] == []
+    assert any("encryption check is missing or its record is damaged" in x for x in status["next_steps"])
     write_deck(status, str(tmp_path / "d.pptx"))
-    assert "not checked in this run" in build_handover(status, record)
+    assert "Not checked in this run" in build_handover(status, record)
 
 
 def test_the_slide_stays_inside_its_frame_with_every_method_and_long_document_lists(tmp_path):
@@ -266,3 +266,94 @@ def test_a_laptop_list_in_a_sentence_that_mentions_encryption_is_not_an_encrypti
         assert quantum.build(room(text))["inventory"]["status"] == quantum.NOT_MENTIONED, text
     for text in ("Nobody could find the encryption key inventory.", "An inventory of all the encryption keys is kept."):
         assert quantum.build(room(text))["inventory"]["status"] != quantum.NOT_MENTIONED, text
+
+
+# --- From the independent check, 10 Dec 2026: each case failed before its fix ---------------------------------------
+
+def test_check_1_2_a_damaged_record_shows_as_damaged_never_as_nothing_found(tmp_path):
+    from src.diligence.handover import build_handover
+    from src.diligence.status_deck import build_status, write_deck
+
+    for bad in ({"methods": "RSA,ECDSA", "inventory": "x"}, {"methods": [{"method": 5}]}, {"coverage": "x"},
+                {"methods": [{"method": "RSA", "deprecated_after": "2030", "disallowed_after": "x"}]}):
+        record = {"findings": [], "traffic_light": "GREEN", "quantum": bad}
+        status = build_status(record)
+        assert not status["quantum"]["checked"], bad
+        _, text = _deck_text(write_deck(status, str(tmp_path / "d.pptx")))
+        notes = build_handover(status, record)
+        assert "No public-key method named" not in text and "None" not in notes.split("encryption the buyer")[-1][:400]
+        assert "a person checks" in text
+
+
+def test_check_3_an_it_area_not_read_is_never_shown_as_nothing_found(tmp_path):
+    from src.diligence.status_deck import build_status, write_deck
+
+    out = quantum.build({"it": {}, "legal": {"legal/a.txt": "Nothing about encryption."}})
+    assert out["it_read"] is False
+    _, text = _deck_text(write_deck(build_status({"findings": [], "traffic_light": "GREEN", "quantum": out}),
+                                    str(tmp_path / "d.pptx")))
+    assert "technology area was not read" in text and "No public-key method named" not in text
+
+
+def test_check_4_5_none_worded_after_the_noun_is_none():
+    for text in ("The cryptographic inventory has not been started.", "A CBOM does not exist.",
+                 "An encryption key inventory is planned for 2027."):
+        assert quantum.build(room(text))["inventory"]["status"] == quantum.SAYS_NONE, text
+    for text in ("Post-quantum migration has not started.", "The transition plan does not mention quantum."):
+        assert quantum.build(room(text))["plan"]["status"] == quantum.SAYS_NONE, text
+
+
+def test_check_6_7_a_late_plan_date_is_never_hidden():
+    assert quantum.build(room("Our migration plan will make us quantum-safe by 2040."))["plan"]["after_2035"] == [2040]
+    assert quantum.build(room("The post-quantum plan is attached. Completion is scheduled for 2040."))["plan"]["after_2035"] == [2040]
+    assert quantum.build(room("Our post-quantum plan completes in FY2040."))["plan"]["after_2035"] == [2040]
+
+
+def test_check_8_a_claim_is_dropped_only_when_the_claim_itself_is_denied():
+    for text in ("Our products are quantum-safe and need no further work.",
+                 "Our platform is quantum-safe and has never been breached."):
+        assert quantum.build(room(text))["claims"] == ["it/doc.txt"], text
+
+
+def test_check_9_common_spellings_of_old_methods_are_found():
+    cases = {"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 is enabled.": {"RSA", "Elliptic-curve cryptography"},
+             "Keys are RSA2048.": {"RSA"}, "Certificates use sha256WithRSAEncryption.": {"RSA"},
+             "Engineers log in with id_rsa keys.": {"RSA"},
+             "TLS offers ecdsa_secp256r1_sha256.": {"Elliptic-curve cryptography"},
+             "Keys use Curve25519.": {"Elliptic-curve cryptography"}, "The certificate curve is prime256v1.": {"Elliptic-curve cryptography"},
+             "TLS certificates use NIST P256.": {"Elliptic-curve cryptography"}, "Old servers accept ssh-dss keys.": {"DSA"},
+             "The VPN uses IKE MODP group 14.": {"Diffie-Hellman"},
+             "Connections use R​SA keys.": {"RSA"}, "Connections use RSА keys.": {"RSA"}}
+    for text, want in cases.items():
+        assert methods(quantum.build(room(text))) == want, text
+
+
+def test_check_10_dsa_carries_no_nist_ir_8547_dates():
+    row = quantum.build(room("Old devices sign with DSA keys."))["methods"][0]
+    assert row["method"] == "DSA" and row["deprecated_after"] is None and row["disallowed_after"] is None
+
+
+def test_check_11_a_list_of_encrypted_laptops_is_not_an_encryption_inventory():
+    for text in ("An inventory of encrypted laptops is kept by IT.", "The encrypted laptop inventory is attached."):
+        assert quantum.build(room(text))["inventory"]["status"] == quantum.NOT_MENTIONED, text
+
+
+def test_check_12_words_that_may_not_be_about_encryption_are_marked_for_a_person():
+    for text in ("Servers have 256GB ECC memory.", "Spare part P-256 is held in stock.", "The RSA subsidiary is in Johannesburg.",
+                 "Our largest customer is the DH."):
+        rows = quantum.build(room(text))["methods"]
+        assert rows and all(r["maybe_not_encryption"] for r in rows), text
+    assert quantum.build(room("Signing uses ML DSA."))["methods"] == []
+    assert not quantum.build(room("TLS certificates use RSA keys."))["methods"][0]["maybe_not_encryption"]
+
+
+def test_check_13_suppliers_and_long_life_data_read_what_the_words_mean():
+    assert quantum.build(room("Our key supplier is Acme Ltd."))["suppliers"] == []
+    assert quantum.build(room("Logs are kept for 1 year."))["long_life"] == []
+    assert quantum.build(room("Contracts are retained indefinitely."))["long_life"] == [{"document": "it/doc.txt", "years": None}]
+
+
+def test_check_rerun_idioms_resilient_claims_and_capital_area_names():
+    assert quantum.build(room("There is no doubt our encryption key inventory is complete."))["inventory"]["status"] == quantum.NAMED
+    assert quantum.build(room("Our platform is quantum-resilient."))["claims"] == ["it/doc.txt"]
+    assert quantum.build({"HR": {"hr/a.txt": "Dana Okafor uses RSA keys."}})["methods"] == []

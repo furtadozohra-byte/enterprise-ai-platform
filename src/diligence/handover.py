@@ -166,6 +166,9 @@ def build_handover(status: dict, record: dict) -> str:
                 lines.append(f"- Read {u.get('document', '')}: {u.get('sentences', 0)} sentence(s) mention AI that no finding quotes.")
         lines += [""]
     q = status.get("quantum") if isinstance(status.get("quantum"), dict) else {}
+    if "quantum" in status and not q.get("checked"):
+        lines += ["## The encryption the buyer inherits (code, not AI)", "",
+                  "- Not checked in this run, or its record is damaged: a person checks with the seller.", ""]
     if q.get("checked"):
         lines += ["## The encryption the buyer inherits (code, not AI)", "",
                   "- Where the target's encryption must change, and by when: every method the data room names, against "
@@ -173,15 +176,21 @@ def build_handover(status: dict, record: dict) -> str:
                   "and the NCSC milestones (discovery and an initial plan by 2028, the highest-priority moves by 2031, "
                   "all systems by 2035). A person confirms each line. Not legal or security advice.",
                   "- " + str(q.get("coverage") or "") + ".", ""]
+        if not q.get("it_read"):
+            lines.append("- **The technology area was not read in this run:** the check is incomplete; a person checks "
+                         "with the seller.")
         for r in q.get("methods") or []:
             if isinstance(r, dict):
                 lines.append(f"- **{r.get('method', '')}** (named as {', '.join(_strings(r.get('named_as'))) or r.get('method', '')}) "
                              f"in {', '.join(_strings(r.get('documents')))}: "
                              + (f"NIST deprecated after {r['deprecated_after']}, disallowed after {r['disallowed_after']}."
                                 if r.get("deprecated_after") else
-                                f"NIST disallowed in validated modules after {r.get('disallowed_after')}.")
-                             + (" A sentence may say it is retired: a person confirms." if r.get("maybe_retired") else ""))
-        if not q.get("methods"):
+                                f"NIST disallowed in validated modules after {r['disallowed_after']}."
+                                if r.get("disallowed_after") else "not in NIST IR 8547's tables: a person confirms its status.")
+                             + (" A sentence may say it is retired: a person confirms." if r.get("maybe_retired") else "")
+                             + (" The name may not be about encryption: a person confirms."
+                                if r.get("maybe_not_encryption") else ""))
+        if not q.get("methods") and q.get("it_read"):
             lines.append("- No public-key method named in the data room: a person checks with the seller.")
         for label, key in (("Encryption inventory", "inventory"), ("Post-quantum plan", "plan")):
             v = q.get(key) if isinstance(q.get(key), dict) else {}

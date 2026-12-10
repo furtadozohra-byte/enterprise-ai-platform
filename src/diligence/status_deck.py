@@ -292,6 +292,9 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                           f"finding covers ({', '.join(sorted(unreviewed_docs))})")
     quantum = quantum_status(record.get("quantum"))
     next_steps += quantum["steps"]
+    if not quantum["checked"]:
+        next_steps.append("Technology lead to check the target's encryption with the seller: the encryption check is "
+                          "missing or its record is damaged")
     if quantum["questions"]:
         next_steps.append(f"Deal team to send the seller {len(quantum['questions'])} encryption question(s) "
                           "(listed in the handover notes)")
@@ -395,8 +398,10 @@ def regulatory_line(r: dict) -> str:
 
 def quantum_status(q) -> dict:
     """The quantum-readiness record as the pack may show it: methods, documents, dates and questions, never a
-    sentence's words (those stay in the run record). A damaged record is read as not checked, never as clean."""
+    sentence's words (those stay in the run record). A record that is missing, damaged in any part, or from a run in
+    which no technology document was read is never shown as "nothing found"."""
     q = q if isinstance(q, dict) else {}
+    known = (SAYS_NONE, NAMED, DISAGREE, NOT_MENTIONED)
 
     def strings(v):
         return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
@@ -404,23 +409,32 @@ def quantum_status(q) -> dict:
     def year(v):
         return v if isinstance(v, int) and not isinstance(v, bool) else None
 
-    methods = []
-    for r in q.get("methods") if isinstance(q.get("methods"), list) else []:
-        if isinstance(r, dict) and isinstance(r.get("method"), str) and r["method"].strip():
-            methods.append({"method": r["method"], "named_as": strings(r.get("named_as")),
-                            "documents": strings(r.get("documents")), "deprecated_after": year(r.get("deprecated_after")),
-                            "disallowed_after": year(r.get("disallowed_after")), "maybe_retired": r.get("maybe_retired") is True})
+    def row_ok(r):
+        return (isinstance(r, dict) and isinstance(r.get("method"), str) and r["method"].strip()
+                and isinstance(r.get("documents"), list) and r["documents"] and all(isinstance(d, str) for d in r["documents"])
+                and all(r.get(k) is None or year(r.get(k)) for k in ("deprecated_after", "disallowed_after"))
+                and (r.get("deprecated_after") is None or year(r.get("disallowed_after"))))
+
+    def part_ok(key):
+        v = q.get(key)
+        return isinstance(v, dict) and v.get("status") in known
+    raw = q.get("methods")
+    checked = (isinstance(raw, list) and all(row_ok(r) for r in raw) and part_ok("inventory") and part_ok("plan")
+               and isinstance(q.get("it_read"), bool))
+    methods = [{"method": r["method"], "named_as": strings(r.get("named_as")), "documents": strings(r.get("documents")),
+                "deprecated_after": year(r.get("deprecated_after")), "disallowed_after": year(r.get("disallowed_after")),
+                "maybe_retired": r.get("maybe_retired") is True, "maybe_not_encryption": r.get("maybe_not_encryption") is True}
+               for r in raw if row_ok(r)] if checked else []
 
     def part(key):
-        v = q.get(key) if isinstance(q.get(key), dict) else {}
-        known = (SAYS_NONE, NAMED, DISAGREE, NOT_MENTIONED)
-        return {"status": v.get("status") if v.get("status") in known else "not checked in this run",
-                "documents": strings(v.get("documents")),
+        v = q.get(key) if checked else {}
+        return {"status": v["status"] if checked else "not checked in this run", "documents": strings(v.get("documents")),
                 "after_2035": [y for y in v.get("after_2035") or [] if year(y)] if isinstance(v.get("after_2035"), list) else []}
-    return {"checked": bool(q), "methods": methods, "inventory": part("inventory"), "plan": part("plan"),
-            "claims": strings(q.get("claims")), "suppliers": strings(q.get("suppliers")),
-            "questions": strings(q.get("questions")), "steps": strings(q.get("steps")),
-            "coverage": q.get("coverage") if isinstance(q.get("coverage"), str) else ""}
+    return {"checked": checked, "it_read": checked and q.get("it_read") is True, "methods": methods,
+            "inventory": part("inventory"), "plan": part("plan"),
+            "claims": strings(q.get("claims")) if checked else [], "suppliers": strings(q.get("suppliers")) if checked else [],
+            "questions": strings(q.get("questions")) if checked else [], "steps": strings(q.get("steps")) if checked else [],
+            "coverage": q.get("coverage") if checked and isinstance(q.get("coverage"), str) else ""}
 
 
 # --- The deck -----------------------------------------------------------------------------------------
@@ -928,20 +942,31 @@ def write_deck(status: dict, path: str) -> str:
     rows = q.get("methods") or []
     list_y = 2.45  # the inventory, plan and milestone lines sit just under the table, or under the empty-state line
     if not q.get("checked"):
-        text(s, 0.6, 1.85, 12, 0.5, "Not checked in this run: a person checks with the seller", size=12, colour=GREY)
+        text(s, 0.6, 1.85, 12, 0.5, "Not checked in this run, or its record is damaged: a person checks with the seller",
+             size=12, colour=RAG_COLOUR["RED"])
+    elif not q.get("it_read"):
+        text(s, 0.6, 1.85, 12, 0.5, "The technology area was not read in this run: the check is incomplete, and a person "
+             "checks with the seller", size=12, colour=RAG_COLOUR["RED"])
     elif not rows:
         text(s, 0.6, 1.85, 12, 0.5, "No public-key method named in the data room: a person checks with the seller",
              size=12, colour=GREY)
-    else:
+    if rows:
+        top = 1.8 if q.get("it_read") else 2.35
         def dates(r):
             if r["deprecated_after"]:
                 return (f"Deprecated after {r['deprecated_after']}; disallowed after {r['disallowed_after']}", RAG_COLOUR["AMBER"], True)
-            return (f"Disallowed in validated modules after {r['disallowed_after']}", RAG_COLOUR["AMBER"], True)
-        shown, bottom = table(s, 0.6, 1.8, [3.0, 3.6, 3.0, 2.53],
+            if r["disallowed_after"]:
+                return (f"Disallowed in validated modules after {r['disallowed_after']}", RAG_COLOUR["AMBER"], True)
+            return ("Not in NIST IR 8547's tables: a person confirms", GREY, False)
+
+        def note(r):
+            return "; ".join((["A sentence may say it is retired"] if r["maybe_retired"] else [])
+                             + (["May not be about encryption"] if r["maybe_not_encryption"] else [])) + ": a person confirms" \
+                if r["maybe_retired"] or r["maybe_not_encryption"] else "Confirm with the seller"
+        shown, bottom = table(s, 0.6, top, [3.0, 3.6, 3.0, 2.53],
                               ["Method named", "Where (document)", "NIST's dates", "Note"],
                               [[(clip(f"{r['method']} ({', '.join(r['named_as'])})" if r["named_as"] else r["method"], 80), NAVY, True),
-                                clip(", ".join(r["documents"]), 120), dates(r),
-                                "A sentence may say it is retired: a person confirms" if r["maybe_retired"] else "Confirm with the seller"]
+                                clip(", ".join(r["documents"]), 120), dates(r), clip(note(r), 90)]
                                for r in rows], size=10, min_h=0.44, bottom=4.55)
         list_y = bottom + 0.3
         if shown < len(rows):
@@ -970,7 +995,9 @@ def write_deck(status: dict, path: str) -> str:
               "Directorate, Post-quantum questions to ask your vendors. " + str(q.get("coverage") or "") + ". "
               "Not legal or security advice."] +
           [f"{r['method']}: named as {', '.join(r['named_as']) or r['method']} in {', '.join(r['documents'])}."
-           + (" A sentence may say it is retired: a person confirms." if r["maybe_retired"] else "") for r in rows] +
+           + (" A sentence may say it is retired: a person confirms." if r["maybe_retired"] else "")
+           + (" The name may not be about encryption: a person confirms." if r["maybe_not_encryption"] else "")
+           + ("" if r["disallowed_after"] else " Not in NIST IR 8547's tables: a person confirms its status.") for r in rows] +
           [state("Encryption inventory", inv) + ".", state("Post-quantum plan", pln) + "."] +
           ([f"Quantum-safe claim naming no standard: {', '.join(q['claims'])}."] if q.get("claims") else []) +
           [f"Question for the seller: {x}" for x in q.get("questions") or []])

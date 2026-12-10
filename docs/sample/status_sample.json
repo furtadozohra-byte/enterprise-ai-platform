@@ -1395,6 +1395,7 @@
   "ai_estate_coverage": "AI systems the findings name or quote, joined across departments; how each came in, what the data room lacks for it, and what the buyer's own plans name near it, all from the documents' own words by fixed rules. A system no document names, and wording the rules do not know, can be missed: a person checks",
   "quantum": {
     "checked": true,
+    "it_read": true,
     "methods": [
       {
         "method": "RSA",
@@ -1406,7 +1407,8 @@
         ],
         "deprecated_after": 2030,
         "disallowed_after": 2035,
-        "maybe_retired": false
+        "maybe_retired": false,
+        "maybe_not_encryption": false
       }
     ],
     "inventory": {
