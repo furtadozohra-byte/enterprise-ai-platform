@@ -19,6 +19,15 @@ TRANSIENT = (litellm.exceptions.ServiceUnavailableError, litellm.exceptions.Inte
              litellm.exceptions.BadGatewayError, litellm.exceptions.APIConnectionError, litellm.exceptions.Timeout)
 
 
+class Reply(str):
+    """The model's text, carrying the finish reason the provider gave (for example "stop", "length" or
+    "content_filter"), so an empty or cut-off reply can be explained in the run's flags (run of 9 Dec 2026)."""
+    def __new__(cls, text, finish_reason=None):
+        obj = super().__new__(cls, text or "")
+        obj.finish_reason = finish_reason
+        return obj
+
+
 def chat(messages: list, model: str | None = None) -> str:
     """
     Vendor-agnostic LLM gateway via LiteLLM.
@@ -34,7 +43,8 @@ def chat(messages: list, model: str | None = None) -> str:
         try:
             response = completion(model=model, messages=messages)
             _GAVE_UP.discard(model)
-            return response.choices[0].message.content
+            choice = response.choices[0]
+            return Reply(choice.message.content, getattr(choice, "finish_reason", None))
         except litellm.exceptions.RateLimitError:
             raise
         except TRANSIENT:
