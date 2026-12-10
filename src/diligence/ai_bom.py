@@ -23,6 +23,7 @@ Sources, read on 10 Dec 2026:
 The JSON is checked against the official CycloneDX 1.6 schema in the tests (tests/schemas/cyclonedx-1.6, Apache 2.0).
 """
 import json
+import re
 import uuid
 
 from src.diligence.shield import HR_HELD_BACK, NOT_IN_DOCUMENTS
@@ -36,8 +37,23 @@ NOT_CHECKED = "The AI the buyer inherits was not checked in this run, or its rec
 _NAMESPACE = uuid.UUID("6f1c2f4e-8a59-4d1e-9a4b-2b7e5d0c9a11")  # fixed, so the same contents give the same serial
 
 
+LISTS = ("findings", "departments", "also_called", "came_in", "law", "statuses", "gaps", "parts")
+_PLACEHOLDERS = {NOT_IN_DOCUMENTS.casefold(), HR_HELD_BACK.casefold()}
+
+
 def _known(value) -> bool:
-    return isinstance(value, str) and value.strip() != "" and value.strip() not in (NOT_IN_DOCUMENTS, HR_HELD_BACK)
+    return isinstance(value, str) and value.strip() != "" and value.strip().casefold() not in _PLACEHOLDERS
+
+
+def _row_ok(row) -> bool:
+    """A row exactly as status_deck writes it: anything else is damaged, and gives no bill."""
+    if not isinstance(row, dict) or not isinstance(row.get("system"), str) or not row["system"].strip():
+        return False
+    if not all(isinstance(row.get(k, []), list) and all(isinstance(x, str) for x in row.get(k, [])) for k in LISTS):
+        return False
+    origin = row.get("origin", {})
+    return isinstance(origin, dict) and all(isinstance(v, str) for v in origin.values()) \
+        and isinstance(row.get("worst", ""), str)
 
 
 def _props(pairs) -> list:
@@ -65,7 +81,7 @@ def _model(name: str, ref: str, origin: dict | None = None) -> dict:
 def _system(row: dict, n: int) -> dict:
     ref = f"system-{n}"
     origin = row.get("origin") if isinstance(row.get("origin"), dict) else {}
-    held = HR_HELD_BACK in row["system"] or origin.get("vendor") == HR_HELD_BACK
+    held = any(HR_HELD_BACK.casefold() in v.casefold() for v in [row["system"], *origin.values()])
     pairs = [("eap:finding", i) for i in row.get("findings") or []]
     pairs += [("eap:department", d) for d in row.get("departments") or []]
     pairs += [("eap:worst_severity", row.get("worst") or "")]
@@ -84,7 +100,7 @@ def _system(row: dict, n: int) -> dict:
         models.append(_model(model.strip(), f"{ref}-model-1", origin))
         names.add(model.strip().casefold())
     for part in row.get("parts") or []:
-        if part.strip() and part.strip().casefold() not in names:
+        if _known(part) and part.strip().casefold() not in names:
             names.add(part.strip().casefold())
             models.append(_model(part.strip(), f"{ref}-model-{len(models) + 1}", origin))
     if not models:  # an AI system with no model named: the gap is written down, not left out
@@ -98,26 +114,39 @@ def _system(row: dict, n: int) -> dict:
 
 
 def build(status: dict) -> tuple[dict | None, str]:
-    """(bom, "") for a checked estate, or (None, reason) when the estate was not checked or its record is damaged."""
-    if not isinstance(status, dict):
+    """(bom, "") for a checked estate, or (None, reason) when the estate was not checked or its record is damaged.
+    Never raises: a record that cannot be turned into a bill is treated as damaged."""
+    try:
+        return _build(status)
+    except (TypeError, ValueError, AttributeError, KeyError, UnicodeError):
+        return None, NOT_CHECKED
+
+
+def _build(status: dict) -> tuple[dict | None, str]:
+    if not isinstance(status, dict) or status.get("ai_estate_damaged"):
         return None, NOT_CHECKED
     rows, coverage = status.get("ai_estate"), status.get("ai_estate_coverage")
     if not isinstance(rows, list) or not isinstance(coverage, str) or not coverage.strip():
         return None, NOT_CHECKED
-    good = [r for r in rows if isinstance(r, dict) and isinstance(r.get("system"), str) and r["system"].strip()]
-    if len(good) != len(rows):
+    unnamed, unreviewed = status.get("ai_estate_unnamed", []), status.get("ai_estate_unreviewed", [])
+    if not all(_row_ok(r) for r in rows) or not isinstance(unnamed, list) or not isinstance(unreviewed, list) \
+            or not all(isinstance(i, str) for i in unnamed):
         return None, NOT_CHECKED
-    date = status.get("date") if isinstance(status.get("date"), str) and len(status.get("date")) == 10 else None
+    good = rows
+    date = status.get("date") if isinstance(status.get("date"), str) \
+        and re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", status["date"]) else None
     meta_props = [("eap:coverage", coverage.strip()), ("eap:note", NOTE)]
-    meta_props += [("eap:ai_finding_without_a_system", i) for i in status.get("ai_estate_unnamed") or []
-                   if isinstance(i, str)]
+    if not good:  # checked, and no system named: said in the file, so an empty list is never read on its own
+        meta_props.append(("eap:no_ai_system_named", "No AI system was named in this run's findings; " + coverage.strip()))
+    meta_props += [("eap:ai_finding_without_a_system", i) for i in unnamed]
     meta_props += [("eap:document_with_unquoted_ai_sentences", f"{u['document']} ({u['sentences']})")
-                   for u in status.get("ai_estate_unreviewed") or []
-                   if isinstance(u, dict) and isinstance(u.get("document"), str) and isinstance(u.get("sentences"), int)]
+                   for u in unreviewed if isinstance(u, dict) and isinstance(u.get("document"), str)
+                   and type(u.get("sentences")) is int]
     metadata = {"tools": {"components": [{"type": "application", "name": "enterprise-ai-platform",
                                           "externalReferences": [{"type": "vcs", "url": REPO}]}]},
                 "component": {"type": "application", "bom-ref": "target",
-                              "name": str(status.get("deal") or "the target company")},
+                              "name": status["deal"] if isinstance(status.get("deal"), str) and status["deal"].strip()
+                              else "the target company"},
                 "properties": _props(meta_props)}
     if date:
         metadata["timestamp"] = date + "T00:00:00Z"

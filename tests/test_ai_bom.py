@@ -136,3 +136,53 @@ def test_a_live_run_writes_the_bill_or_says_why_not():
     workflow = (ROOT / ".github" / "workflows" / "diligence.yml").read_text(encoding="utf-8")
     for name in ("ai_bom.cdx.json", "qa_ledger.json", "request_list.csv"):  # every file the run writes is kept
         assert name in workflow, name
+
+
+def test_a_hand_edited_or_damaged_record_gives_no_bill_never_a_crash():
+    """Independent check, 10 Dec 2026: each of these crashed build() or wrote a wrong bill."""
+    def row(**k):
+        s = copy.deepcopy(SAMPLE)
+        s["ai_estate"][1].update(k)
+        return s
+    for broken in (row(parts=[None]), row(parts=[1]), row(findings="HR-9 payroll"), row(findings=[1, 2]),
+                   row(law="EU AI Act"), row(origin="vendor"), row(system="a\ud800"),
+                   dict(SAMPLE, ai_estate_unnamed=5), dict(SAMPLE, ai_estate_unnamed="FINANCE-5"),
+                   dict(SAMPLE, ai_estate_damaged=True)):
+        bom, reason = ai_bom.build(broken)
+        assert bom is None and reason == ai_bom.NOT_CHECKED
+
+
+def test_the_placeholders_are_never_written_as_a_model_supplier_or_licence():
+    status = copy.deepcopy(SAMPLE)
+    status["ai_estate"][1]["parts"] = ["held back: HR clean team", "Not In The Documents"]
+    status["ai_estate"][1]["origin"] = {"vendor": "NOT IN THE DOCUMENTS", "model": "third-party large language model",
+                                        "licence": "not in the documents"}
+    chatbot = _systems(_bom(status))["support chatbot"]
+    assert [m["name"] for m in chatbot["components"]] == ["third-party large language model"]
+    assert "supplier" not in chatbot["components"][0] and "licenses" not in chatbot["components"][0]
+    status["ai_estate"][2]["origin"] = {"vendor": "x", "model": "y", "licence": "held back: HR clean team"}
+    engine = _systems(_bom(status))["forecasting engine"]
+    assert "components" not in engine and _props(engine, "eap:held_back")
+
+
+def test_a_checked_estate_with_no_ai_says_so_in_the_bill_and_a_bad_date_is_left_out():
+    bom = _bom(dict(SAMPLE, ai_estate=[], date="not-a-date"))
+    assert _props(bom["metadata"], "eap:no_ai_system_named")
+    assert "timestamp" not in bom["metadata"]
+    bom = _bom(dict(SAMPLE, ai_estate_unreviewed=[{"document": "a.txt", "sentences": True}]))
+    assert not _props(bom["metadata"], "eap:document_with_unquoted_ai_sentences")
+
+
+def test_a_damaged_estate_in_the_run_record_is_marked_damaged_on_the_status():
+    from src.diligence import status_deck
+    from src.diligence.sample_deck import run_sample
+    record = run_sample()
+    assert status_deck.build_status(copy.deepcopy(record), run_date="2026-12-06")["ai_estate_damaged"] is False
+    for damage in ("junk", [{"system": ""}], [None]):
+        bad = copy.deepcopy(record)
+        bad["ai_estate"]["systems"] = damage if isinstance(damage, str) else bad["ai_estate"]["systems"] + damage
+        status = status_deck.build_status(bad, run_date="2026-12-06")
+        assert status["ai_estate_damaged"] is True and ai_bom.build(status) == (None, ai_bom.NOT_CHECKED)
+    demo = (ROOT / "src" / "diligence" / "demo.py").read_text(encoding="utf-8")
+    assert demo.index("ai_bom.build(status)") < demo.index('save_status(status, "status.json")')
+    assert 'os.remove("ai_bom.cdx.json")' in demo and 'status["ai_bom"]' in demo

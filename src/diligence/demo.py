@@ -108,14 +108,19 @@ def main() -> int:
         json.dump(ledger, f, indent=2, ensure_ascii=False)
     with open("request_list.csv", "w", encoding="utf-8", newline="") as f:
         f.write(seller_qa.request_list_csv(ledger))
-    save_status(status, "status.json")
     # the inherited AI estate as a CycloneDX AI-BOM, for the buyer's own tools; none if the estate was not checked
+    # or its record is damaged, and the reason is kept on the status record as well as printed
     bom, why_not = ai_bom.build(status)
+    if os.path.exists("ai_bom.cdx.json"):
+        os.remove("ai_bom.cdx.json")  # never leave an earlier run's bill beside this run's results
     if bom is None:
+        status["ai_bom"] = why_not
         out["security_flags"] = list(out.get("security_flags") or []) + [why_not]
     else:
+        status["ai_bom"] = "written: ai_bom.cdx.json"
         with open("ai_bom.cdx.json", "w", encoding="utf-8") as f:
             f.write(ai_bom.to_json(bom))
+    save_status(status, "status.json")
     write_deck(status, "status_deck.pptx")  # the IMO weekly status deck for this run
     write_handover(status, record, "handover.md")  # one handover note per workstream, for the person taking over
     # the agents' proposals to improve their own checklists: one model call; nothing changes until a person approves

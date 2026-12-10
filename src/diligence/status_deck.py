@@ -170,8 +170,11 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     safe_by_id = {f.get("id"): _safe(dict(f, quote=str(f.get("quote", ""))), before_completion) for f in valid}
     ai_estate_rows = []
     systems = estate_record.get("systems") if isinstance(estate_record.get("systems"), list) else []
+    # a damaged list or row is marked, so the AI bill of materials is not written from what is left (10 Dec 2026)
+    estate_damaged = bool(estate_record) and not isinstance(estate_record.get("systems"), list)
     for row in systems:
         if not isinstance(row, dict) or not isinstance(row.get("system"), str) or not row["system"].strip():
+            estate_damaged = True
             continue  # a hand-edited or damaged row is left out, never allowed to break the pack
         row = dict(row)
         for key in ("also_called", "parts", "departments", "findings", "came_in", "law", "statuses", "gaps",
@@ -352,6 +355,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
                                               if isinstance(estate_record.get("ai_findings_without_a_system"), list) else [])
                                   if isinstance(i, str)],
             "ai_estate_coverage": str(estate_record.get("coverage") or ""),
+            "ai_estate_damaged": estate_damaged,
             "quantum": quantum,
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
