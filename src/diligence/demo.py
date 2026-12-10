@@ -85,7 +85,7 @@ def main() -> int:
                 ledger_prev = json.load(f)
         except (OSError, ValueError):
             ledger_prev = {"requests": "unreadable"}
-    present = {d for docs in (out.get("documents_read") or {}).values() for d in docs or []}
+    present = seller_qa.room_documents()  # every document in the room, not only those an agent read
     ledger = seller_qa.build(status, ledger_prev, seller_qa.load_answers("qa_answers.csv"), present,
                              status.get("date") or "")
     add_qa(status, ledger)

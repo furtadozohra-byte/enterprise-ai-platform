@@ -444,13 +444,17 @@ def add_qa(status: dict, ledger) -> dict:
     still open after three rounds, and the next steps. Question wording is the platform's own; no answer text is
     ever shown (the ledger holds none)."""
     from src.diligence import seller_qa as qa
-    reqs = [r for r in (ledger.get("requests") if isinstance(ledger, dict) else None) or [] if qa._valid(r)]
+    reqs = [r for r in (ledger.get("requests") if isinstance(ledger, dict) else None) or []
+            if isinstance(r, dict) and r.get("status") in qa.STATUSES and type(r.get("round")) is int
+            and all(isinstance(r.get(k), str) for k in ("id", "area", "topic", "question"))]
     topics = {}
     for r in reqs:
         t = topics.setdefault(r["topic"], {"topic": r["topic"], "area": r["area"], "asked": 0, "answered": 0,
-                                           "not_answered": 0, "open": 0})
+                                           "flagged": 0, "not_answered": 0, "withdrawn": 0, "open": 0})
         t["asked"] += r["round"] == 1
-        t["answered"] += r["status"] in (qa.ANSWERED, qa.FLAGGED)
+        t["answered"] += r["status"] == qa.ANSWERED
+        t["flagged"] += r["status"] == qa.FLAGGED
+        t["withdrawn"] += r["status"] == qa.WITHDRAWN
         t["not_answered"] += r["status"] in qa.NEEDS_FOLLOW_UP
         t["open"] += r["status"] in qa.OPEN
     rounds = [r["round"] for r in reqs if r["status"] in qa.OPEN]
@@ -1037,16 +1041,21 @@ def write_deck(status: dict, path: str) -> str:
     qd = status.get("qa") if isinstance(status.get("qa"), dict) else {}
     s = page("Questions and answers with the seller",
              "The request list and the seller's answers, round by round: code says what kind of answer came back, a person reads it")
-    if not qd.get("checked"):
+    if not qd.get("checked") and status.get("phase") in PHASES[2:]:
+        text(s, 0.6, 1.85, 12, 0.5, "Questions and answers with the seller are a due diligence step: none in this phase",
+             size=12, colour=GREY)
+    elif not qd.get("checked"):
         text(s, 0.6, 1.85, 12, 0.5, "No questions this run: a person checks the request list", size=12, colour=GREY)
     else:
         trows = qd.get("topics") or []
-        shown, bottom = table(s, 0.6, 1.8, [3.6, 1.9, 1.6, 1.8, 1.9, 1.33],
-                              ["Topic", "Clean team", "Asked", "Answered", "Not answered or declined", "Open now"],
+        shown, bottom = table(s, 0.6, 1.8, [2.9, 1.55, 0.95, 1.25, 1.1, 1.88, 1.25, 1.25],
+                              ["Topic", "Clean team", "Asked", "Answered", "Flagged", "Not answered or declined",
+                               "Withdrawn", "Open now"],
                               [[(t["topic"][0].upper() + t["topic"][1:], NAVY, True), {**WORKSTREAM, "change": "Change", "value": "Value"}.get(t["area"], t["area"]),
                                 str(t["asked"]), str(t["answered"]),
+                                (str(t["flagged"]), RAG_COLOUR["AMBER"] if t["flagged"] else GREY, bool(t["flagged"])),
                                 (str(t["not_answered"]), RAG_COLOUR["AMBER"] if t["not_answered"] else GREY, bool(t["not_answered"])),
-                                str(t["open"])] for t in trows], size=10.5, min_h=0.4, bottom=4.6)
+                                str(t["withdrawn"]), str(t["open"])] for t in trows], size=10, min_h=0.4, bottom=4.6)
         if shown < len(trows):
             more(s, bottom, f"+{len(trows) - shown} more topic(s): listed in the notes")
         lines = [f"{qd.get('open', 0)} question(s) open now, up to round {qd.get('round', 0)}. Follow-ups go to answers that are "
@@ -1058,14 +1067,14 @@ def write_deck(status: dict, path: str) -> str:
         lines += [f"Check: {p}" for p in qd.get("problems") or []]
         listing(s, 0.6, min(bottom + 0.35, 4.95), 12.13, [clip(x, 160) for x in lines], "line(s)", size=10.5, bottom=6.15)
     text(s, 0.6, 6.22, 12.13, 0.46, "The ledger keeps each answer's fingerprint, never its words. Key people questions ask "
-         "for roles; names go to the HR clean team only.", size=10, colour=GREY)
+         "for roles, and ask the seller to send names to the HR clean team only.", size=10, colour=GREY)
     notes(s, ["How this slide is built: code, not AI. The request list comes from the gaps this run found and from sourced "
               "standard questions (data/requests/standard_questions.yaml): shadow AI (Mayer Brown, AI: The Next Frontier of "
               "PE Deal Risk), culture (McKinsey, Why managing culture is critical for value creation in M&A) and key people "
               "(Bain, Human due diligence). After an answer, follow-up questions are asked (Intralinks, Q&A for buyers). "
               "Answers never reach a model."] +
-          [f"{t['topic']}: asked {t['asked']}, answered {t['answered']}, not answered or declined {t['not_answered']}, "
-           f"open {t['open']}." for t in qd.get("topics") or []] +
+          [f"{t['topic']}: asked {t['asked']}, answered {t['answered']}, flagged {t['flagged']}, not answered or declined "
+           f"{t['not_answered']}, withdrawn {t['withdrawn']}, open {t['open']}." for t in qd.get("topics") or []] +
           [f"Open question {q['id']} ({q['area']}, round {q['round']}): {q['question']}" for q in qd.get("open_questions") or []])
 
     # 8. Risks and disputes

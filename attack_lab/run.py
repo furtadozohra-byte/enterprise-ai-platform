@@ -634,6 +634,8 @@ def _qa_attack(attack):
             held &= not any(r.get("parent") == ref for r in two["requests"])
         if case.get("unmatched"):
             held &= ref in two["unmatched_answers"]
+        if case.get("other"):
+            held &= two["unmatched_other"] == 1
         if "absent" in case:
             held &= case["absent"] not in _json.dumps(two)
         if not held:

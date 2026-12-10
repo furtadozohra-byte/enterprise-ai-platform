@@ -329,7 +329,7 @@ def sample_answers(round_one: dict) -> str:
 def sample_qa(status: dict, record: dict) -> dict:
     """Round 1 sent on 29 Nov 2026; the seller's fictional answers read on 6 Dec 2026 (round 2). The files are kept in
     docs/sample/qa so a reader can follow the loop."""
-    present = {d for docs in (record.get("documents_read") or {}).values() for d in docs or []}
+    present = seller_qa.room_documents(ROOT / "data" / "dataroom")  # every document in the room
     one = seller_qa.build(status, None, None, present, "2026-11-29")
     answers = sample_answers(one)
     two = seller_qa.build(status, one, seller_qa.read_answers(answers), present, "2026-12-06")

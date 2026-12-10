@@ -214,7 +214,8 @@ def build_handover(status: dict, record: dict) -> str:
         for t in qd.get("topics") or []:
             if isinstance(t, dict):
                 lines.append(f"- **{t.get('topic', '')}** ({t.get('area', '')}): asked {t.get('asked', 0)}, answered "
-                             f"{t.get('answered', 0)}, not answered or declined {t.get('not_answered', 0)}, open {t.get('open', 0)}.")
+                             f"{t.get('answered', 0)}, flagged {t.get('flagged', 0)}, not answered or declined "
+                             f"{t.get('not_answered', 0)}, withdrawn {t.get('withdrawn', 0)}, open {t.get('open', 0)}.")
         if qd.get("escalated"):
             lines.append(f"- **Still open after three rounds** (a person takes it up with the seller): "
                          f"{', '.join(_strings(qd.get('escalated')))}.")
