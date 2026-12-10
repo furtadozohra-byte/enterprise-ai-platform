@@ -357,3 +357,15 @@ def test_check_rerun_idioms_resilient_claims_and_capital_area_names():
     assert quantum.build(room("There is no doubt our encryption key inventory is complete."))["inventory"]["status"] == quantum.NAMED
     assert quantum.build(room("Our platform is quantum-resilient."))["claims"] == ["it/doc.txt"]
     assert quantum.build({"HR": {"hr/a.txt": "Dana Okafor uses RSA keys."}})["methods"] == []
+
+
+def test_dsa_is_shown_as_no_longer_approved_for_new_signatures_since_fips_186_5(tmp_path):
+    from src.diligence.status_deck import build_status, write_deck
+
+    out = quantum.build(room("Old devices sign with DSA keys. Connections use TLS."))
+    row = out["methods"][0]
+    assert row["status_note"] == quantum.DSA_NOTE and "FIPS 186-5" in quantum.DSA_NOTE and "2023" in quantum.DSA_NOTE
+    assert any(quantum.DSA_NOTE in q for q in out["questions"]) and any("FIPS 186-5" in s for s in out["steps"])
+    _, text = _deck_text(write_deck(build_status({"findings": [], "traffic_light": "GREEN", "quantum": out}),
+                                    str(tmp_path / "d.pptx")))
+    assert "since February 2023 (FIPS 186-5)" in text and "Not in NIST IR 8547's tables" not in text

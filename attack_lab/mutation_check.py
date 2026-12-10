@@ -104,6 +104,7 @@ def main(argv=None) -> int:
     import src.diligence.improve as improve
     import src.diligence.ai_estate as ai_estate
     import src.diligence.quantum as quantum
+    import src.diligence.intake as intake
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -179,6 +180,8 @@ def main(argv=None) -> int:
                      [(quantum, "_says_none", lambda sentence, topic: False)]),
         switched_off("A31", "the encryption-inventory test (any inventory counts, a list of laptops included)",
                      [(quantum, "ENCRYPTION_INVENTORY", quantum.INVENTORY)]),
+        switched_off("A32", "the HR clean-team check at intake (employee records stay where the seller filed them)",
+                     [(intake, "employee_data", lambda text: [])]),
         switched_off("A31", "the guard that keeps post-quantum names out of the old methods (ML-DSA is read as DSA)",
                      [(quantum, "METHODS", tuple((m, re.compile(r"DSA\b") if m == "DSA" else p, d, x)
                                                  for m, p, d, x in quantum.METHODS))]),

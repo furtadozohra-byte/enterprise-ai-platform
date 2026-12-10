@@ -3,7 +3,8 @@
 Code, not AI. Reads the data room text the shield passed to the agents (never an HR document, and never the buyer's
 own plans) and lists:
   - every public-key method a document names (RSA, elliptic-curve, Diffie-Hellman, DSA), with NIST's dates: deprecated
-    after 2030 and disallowed after 2035; and SHA-1, disallowed after 2030. A mention is never dropped: one in a
+    after 2030 and disallowed after 2035; SHA-1, disallowed after 2030; and DSA, no longer approved for new signatures since February 2023
+    (FIPS 186-5). A mention is never dropped: one in a
     sentence that may say the method is retired is marked for a person to confirm;
   - whether the data room shows an inventory of where encryption is used, and a plan to move to post-quantum
     cryptography: the data room says there is none, names one, disagrees with itself, or does not mention one; a
@@ -18,7 +19,8 @@ know, or in a file the shield withheld: a person checks with the seller.
 Sources, read on 10 Dec 2026:
   NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, 27 Oct 2026), Tables 2 and 4: ECDSA, EdDSA,
   RSA, finite field and elliptic curve Diffie-Hellman and MQV are "deprecated after 2030" and "disallowed after
-  2035"; Table 8: SHA-1 is disallowed in validated cryptographic modules after 2030. Replacements: ML-KEM (FIPS 203),
+  2035"; Table 8: SHA-1 is disallowed in validated cryptographic modules after 2030. FIPS 186-5, Digital Signature
+  Standard (effective 3 Feb 2023): DSA is retained only for verifying existing signatures. Replacements: ML-KEM (FIPS 203),
   ML-DSA (FIPS 204), SLH-DSA (FIPS 205).
   NCSC, Timelines for migration to post-quantum cryptography: by 2028 a full discovery exercise and an initial plan;
   by 2031 the early, highest-priority migration activities; by 2035 migration of all systems, services and products.
@@ -41,6 +43,8 @@ from src.guardrails.guardrails import clean_text
 NIST = "https://csrc.nist.gov/pubs/ir/8547/final"
 NCSC = "https://www.ncsc.gov.uk/guidance/pqc-migration-timelines"
 DEPRECATED, DISALLOWED, NCSC_COMPLETE = 2030, 2035, 2035
+# DSA is not in NIST IR 8547's tables: NIST's signature standard already retired it for new signatures
+DSA_NOTE = "no longer approved for new signatures since February 2023 (FIPS 186-5)"
 NCSC_MILESTONES = ("discovery and an initial plan by 2028", "the highest-priority moves by 2031",
                    "all systems, services and products by 2035")
 
@@ -167,7 +171,8 @@ def build(texts: dict) -> dict:
                         continue
                     row = rows.setdefault(method, {"method": method, "named_as": [], "documents": [], "sentences": [],
                                                    "deprecated_after": deprecated, "disallowed_after": disallowed,
-                                                   "maybe_retired": False, "maybe_not_encryption": True})
+                                                   "maybe_retired": False, "maybe_not_encryption": True,
+                                                   "status_note": DSA_NOTE if method == "DSA" else None})
                     row["named_as"] += [w for w in found if w not in row["named_as"]]
                     if name not in row["documents"]:
                         row["documents"].append(name)
@@ -235,7 +240,7 @@ def _questions(methods, inv, pln, claims, long_life, suppliers) -> list:
     for r in methods:
         when = (f"NIST deprecates it after {r['deprecated_after']} and disallows it after {r['disallowed_after']}"
                 if r["deprecated_after"] else f"NIST disallows it in validated modules after {r['disallowed_after']}"
-                if r["disallowed_after"] else "It is not in NIST IR 8547's tables: a person confirms its status")
+                if r["disallowed_after"] else f"NIST's signature standard: {r.get('status_note') or DSA_NOTE}")
         out.append(f"{r['method']} ({_list(r['documents'])}): which systems use it, what data does each protect, is any "
                    f"of it hardcoded or tied to hardware, and when will each move to a replacement? {when}.")
     if claims:
@@ -262,7 +267,7 @@ def _steps(methods, inv, pln, claims, it_read=True) -> list:
                    + "; ".join(([f"{_list(public)} named in the data room (NIST: deprecated after {DEPRECATED}, "
                                  f"disallowed after {DISALLOWED})"] if public else [])
                                + ([f"{_list(sha)} (NIST: disallowed in validated modules after {DEPRECATED})"] if sha else [])
-                               + ([f"{_list(undated)} (not in NIST IR 8547's tables: confirm its status)"] if undated else []))
+                               + ([f"{_list(undated)} ({DSA_NOTE})"] if undated else []))
                    + (" (a sentence may say it is retired: confirm)" if any(r["maybe_retired"] for r in methods) else "")
                    + (" (a name may not be about encryption: confirm)"
                       if any(r.get("maybe_not_encryption") for r in methods) else ""))
