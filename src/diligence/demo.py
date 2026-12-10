@@ -9,10 +9,10 @@ import sys
 
 from langchain_core.messages import HumanMessage
 
-from src.diligence import deal_memory, improve
+from src.diligence import deal_memory, improve, seller_qa
 from src.llm_gateway import chat
 from src.diligence.handover import write_handover
-from src.diligence.status_deck import build_status, save_status, write_deck
+from src.diligence.status_deck import add_qa, build_status, save_status, write_deck
 from src.workflows.ma_workflow_mcp import build_mcp_workflow
 
 
@@ -76,6 +76,23 @@ def main() -> int:
     with open("decisions_for_review.yaml", "w", encoding="utf-8") as f:  # for the reviewer to fill in for next run
         f.write(deal_memory.template(applied["findings"] + applied["closed"], prints,
                                      deal_memory.carry_forward(applied["unmatched"])))
+    # questions and answers with the seller: last run's ledger and the seller's Q&A export, if given (never from
+    # the data room); code reads them, never a model
+    ledger_prev = None
+    if os.path.exists("qa_ledger.json"):
+        try:
+            with open("qa_ledger.json", encoding="utf-8") as f:
+                ledger_prev = json.load(f)
+        except (OSError, ValueError):
+            ledger_prev = {"requests": "unreadable"}
+    present = {d for docs in (out.get("documents_read") or {}).values() for d in docs or []}
+    ledger = seller_qa.build(status, ledger_prev, seller_qa.load_answers("qa_answers.csv"), present,
+                             status.get("date") or "")
+    add_qa(status, ledger)
+    with open("qa_ledger.json", "w", encoding="utf-8") as f:
+        json.dump(ledger, f, indent=2, ensure_ascii=False)
+    with open("request_list.csv", "w", encoding="utf-8", newline="") as f:
+        f.write(seller_qa.request_list_csv(ledger))
     save_status(status, "status.json")
     write_deck(status, "status_deck.pptx")  # the IMO weekly status deck for this run
     write_handover(status, record, "handover.md")  # one handover note per workstream, for the person taking over

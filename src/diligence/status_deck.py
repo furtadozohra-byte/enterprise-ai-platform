@@ -5,12 +5,12 @@ traffic light), so every line on a slide traces to a finding, and each finding's
 notes. Needed-by stages and integration actions are the agents' own proposals, shown as proposed. Owners are proposed role titles, not people. HR findings that may carry personal data appear only
 as a gist (the same rule as routing between departments).
 
-A cover and eleven slides: status at a glance (with what is in good shape), decisions needed, the action
+A cover and twelve slides: status at a glance (with what is in good shape), decisions needed, the action
 tracker (urgency score, needed-by stage and proposed owner for every open item), Day 1 and integration actions
 (proposed by the agents), the integration roadmap and readiness for change (the change agent), value tracking and what each owner
 takes on (the value agent), the AI-law register for the AI found in the company (code, from a fixed rulebook),
 the AI the buyer inherits (code, src/diligence/ai_estate.py), the encryption the buyer inherits (code,
-src/diligence/quantum.py), risks and disputes, what changed and next steps.
+src/diligence/quantum.py), questions and answers with the seller (code, src/diligence/seller_qa.py), risks and disputes, what changed and next steps.
 """
 import json
 from datetime import date
@@ -437,6 +437,34 @@ def quantum_status(q) -> dict:
             "claims": strings(q.get("claims")) if checked else [], "suppliers": strings(q.get("suppliers")) if checked else [],
             "questions": strings(q.get("questions")) if checked else [], "steps": strings(q.get("steps")) if checked else [],
             "coverage": q.get("coverage") if checked and isinstance(q.get("coverage"), str) else ""}
+
+
+def add_qa(status: dict, ledger) -> dict:
+    """Adds the round's questions and answers with the seller to the status: counts by topic and status, what is
+    still open after three rounds, and the next steps. Question wording is the platform's own; no answer text is
+    ever shown (the ledger holds none)."""
+    from src.diligence import seller_qa as qa
+    reqs = [r for r in (ledger.get("requests") if isinstance(ledger, dict) else None) or [] if qa._valid(r)]
+    topics = {}
+    for r in reqs:
+        t = topics.setdefault(r["topic"], {"topic": r["topic"], "area": r["area"], "asked": 0, "answered": 0,
+                                           "not_answered": 0, "open": 0})
+        t["asked"] += r["round"] == 1
+        t["answered"] += r["status"] in (qa.ANSWERED, qa.FLAGGED)
+        t["not_answered"] += r["status"] in qa.NEEDS_FOLLOW_UP
+        t["open"] += r["status"] in qa.OPEN
+    rounds = [r["round"] for r in reqs if r["status"] in qa.OPEN]
+    status["qa"] = {"checked": bool(reqs), "run_date": str(ledger.get("run_date", "")) if isinstance(ledger, dict) else "",
+                    "topics": sorted(topics.values(), key=lambda t: (-t["open"], t["topic"])),
+                    "open": sum(r["status"] in qa.OPEN for r in reqs), "round": max(rounds) if rounds else 0,
+                    "escalated": [x for x in (ledger.get("escalated") or []) if isinstance(x, str)] if isinstance(ledger, dict) else [],
+                    "problems": [x for x in (ledger.get("problems") or []) if isinstance(x, str)] if isinstance(ledger, dict) else [],
+                    "open_questions": [{"id": r["id"], "area": r["area"], "topic": r["topic"], "round": r["round"],
+                                        "question": r["question"]} for r in reqs if r["status"] in qa.OPEN]}
+    steps = [x for x in (ledger.get("steps") or []) if isinstance(x, str)] if isinstance(ledger, dict) else []
+    status["next_steps"] = list(status.get("next_steps") or []) + steps + (
+        [f"Deal team to check the Q&A files: {p}" for p in status["qa"]["problems"]])
+    return status
 
 
 # --- The deck -----------------------------------------------------------------------------------------
@@ -1004,6 +1032,41 @@ def write_deck(status: dict, path: str) -> str:
           [state("Encryption inventory", inv) + ".", state("Post-quantum plan", pln) + "."] +
           ([f"Quantum-safe claim naming no standard: {', '.join(q['claims'])}."] if q.get("claims") else []) +
           [f"Question for the seller: {x}" for x in q.get("questions") or []])
+
+    # 7d. Questions and answers with the seller (code: the request list, the seller's answers, follow-ups)
+    qd = status.get("qa") if isinstance(status.get("qa"), dict) else {}
+    s = page("Questions and answers with the seller",
+             "The request list and the seller's answers, round by round: code says what kind of answer came back, a person reads it")
+    if not qd.get("checked"):
+        text(s, 0.6, 1.85, 12, 0.5, "No questions this run: a person checks the request list", size=12, colour=GREY)
+    else:
+        trows = qd.get("topics") or []
+        shown, bottom = table(s, 0.6, 1.8, [3.6, 1.9, 1.6, 1.8, 1.9, 1.33],
+                              ["Topic", "Clean team", "Asked", "Answered", "Not answered or declined", "Open now"],
+                              [[(t["topic"][0].upper() + t["topic"][1:], NAVY, True), {**WORKSTREAM, "change": "Change", "value": "Value"}.get(t["area"], t["area"]),
+                                str(t["asked"]), str(t["answered"]),
+                                (str(t["not_answered"]), RAG_COLOUR["AMBER"] if t["not_answered"] else GREY, bool(t["not_answered"])),
+                                str(t["open"])] for t in trows], size=10.5, min_h=0.4, bottom=4.6)
+        if shown < len(trows):
+            more(s, bottom, f"+{len(trows) - shown} more topic(s): listed in the notes")
+        lines = [f"{qd.get('open', 0)} question(s) open now, up to round {qd.get('round', 0)}. Follow-ups go to answers that are "
+                 "missing, declined or point to a document not in the data room, up to three rounds."]
+        lines += [f"Follow-up {q['id']}: {q['topic']}, round {q['round']}" for q in qd.get("open_questions") or []
+                  if isinstance(q, dict) and q.get("round", 1) > 1]
+        if qd.get("escalated"):
+            lines.append(f"{len(qd['escalated'])} still open after three rounds: a person takes it up with the seller")
+        lines += [f"Check: {p}" for p in qd.get("problems") or []]
+        listing(s, 0.6, min(bottom + 0.35, 4.95), 12.13, [clip(x, 160) for x in lines], "line(s)", size=10.5, bottom=6.15)
+    text(s, 0.6, 6.22, 12.13, 0.46, "The ledger keeps each answer's fingerprint, never its words. Key people questions ask "
+         "for roles; names go to the HR clean team only.", size=10, colour=GREY)
+    notes(s, ["How this slide is built: code, not AI. The request list comes from the gaps this run found and from sourced "
+              "standard questions (data/requests/standard_questions.yaml): shadow AI (Mayer Brown, AI: The Next Frontier of "
+              "PE Deal Risk), culture (McKinsey, Why managing culture is critical for value creation in M&A) and key people "
+              "(Bain, Human due diligence). After an answer, follow-up questions are asked (Intralinks, Q&A for buyers). "
+              "Answers never reach a model."] +
+          [f"{t['topic']}: asked {t['asked']}, answered {t['answered']}, not answered or declined {t['not_answered']}, "
+           f"open {t['open']}." for t in qd.get("topics") or []] +
+          [f"Open question {q['id']} ({q['area']}, round {q['round']}): {q['question']}" for q in qd.get("open_questions") or []])
 
     # 8. Risks and disputes
     s = page("Top risks and disputes", "Highest first; both sides shown where departments disagree")

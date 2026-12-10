@@ -205,6 +205,27 @@ def build_handover(status: dict, record: dict) -> str:
         if questions:
             lines += ["", "**Encryption questions for the seller**", ""] + [f"- {x}" for x in questions]
         lines += [""]
+    qd = status.get("qa") if isinstance(status.get("qa"), dict) else {}
+    if qd.get("checked"):
+        lines += ["## Questions and answers with the seller (code, not AI)", "",
+                  "- Code builds the request list, reads the seller's answers from the Q&A export, and asks follow-ups for "
+                  "answers that are missing, declined or point to a document not in the data room, up to three rounds. It "
+                  "says only what kind of answer came back; each workstream lead reads the answers.", ""]
+        for t in qd.get("topics") or []:
+            if isinstance(t, dict):
+                lines.append(f"- **{t.get('topic', '')}** ({t.get('area', '')}): asked {t.get('asked', 0)}, answered "
+                             f"{t.get('answered', 0)}, not answered or declined {t.get('not_answered', 0)}, open {t.get('open', 0)}.")
+        if qd.get("escalated"):
+            lines.append(f"- **Still open after three rounds** (a person takes it up with the seller): "
+                         f"{', '.join(_strings(qd.get('escalated')))}.")
+        open_qs = [q for q in qd.get("open_questions") or [] if isinstance(q, dict)]
+        if open_qs:
+            lines += ["", "**Open questions for the seller, by clean team**", ""]
+            for area in sorted({q.get("area", "") for q in open_qs}):
+                lines.append(f"- *{area}*")
+                lines += [f"  - {q.get('id', '')} (round {q.get('round', '')}): {q.get('question', '')}"
+                          for q in open_qs if q.get("area") == area]
+        lines += [""]
     shield = status.get("shield") if isinstance(status.get("shield"), dict) else {}
     if shield.get("documents"):
         def listed(key):

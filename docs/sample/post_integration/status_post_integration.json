@@ -1414,7 +1414,8 @@
         "deprecated_after": 2030,
         "disallowed_after": 2035,
         "maybe_retired": false,
-        "maybe_not_encryption": false
+        "maybe_not_encryption": false,
+        "status_note": null
       }
     ],
     "inventory": {

@@ -19,7 +19,8 @@ from langchain_core.messages import HumanMessage  # noqa: E402
 import src.workflows.ma_workflow_mcp as wf  # noqa: E402
 from src.diligence.identity import serve_read
 from src.diligence.handover import write_handover
-from src.diligence.status_deck import build_status, save_status, write_deck
+from src.diligence import seller_qa
+from src.diligence.status_deck import add_qa, build_status, save_status, write_deck
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "sample"
@@ -302,11 +303,52 @@ def run_sample(data_room_dir: str | None = None, shield_baseline: dict | None = 
         return wf.build_mcp_workflow().invoke(sample_request(shield_baseline))
 
 
+def sample_answers(round_one: dict) -> str:
+    """Fictional seller answers to round 1, one of each kind, as a data room's Q&A export (CSV)."""
+    import csv
+    import io
+
+    def ref(words):
+        return next(r["id"] for r in round_one["requests"] if words in r["question"])
+    rows = [["Ref", "Answer", "Documents"],
+            [ref("public generative AI platforms"), "Staff may use approved AI tools only. The acceptable use policy in "
+             "the compliance folder sets this out, and public chatbots are blocked on company laptops.",
+             "compliance/data_protection_register.txt"],
+            [ref("proprietary code"), "To follow.", ""],
+            [ref("how decisions are made"), "Decisions sit with the founders. The leadership team meets weekly and "
+             "approves spend above fifty thousand pounds.", ""],
+            [ref("inventory of where the company uses encryption"), "This is commercially sensitive and will not be "
+             "disclosed at this stage.", ""],
+            [ref("critical to keeping customers"), "Please see the data room.", ""],
+            [ref("insurance programmes"), "Our cyber policy is attached.", "finance/cyber_insurance_2026.pdf"]]
+    buf = io.StringIO()
+    csv.writer(buf).writerows(rows)
+    return buf.getvalue()
+
+
+def sample_qa(status: dict, record: dict) -> dict:
+    """Round 1 sent on 29 Nov 2026; the seller's fictional answers read on 6 Dec 2026 (round 2). The files are kept in
+    docs/sample/qa so a reader can follow the loop."""
+    present = {d for docs in (record.get("documents_read") or {}).values() for d in docs or []}
+    one = seller_qa.build(status, None, None, present, "2026-11-29")
+    answers = sample_answers(one)
+    two = seller_qa.build(status, one, seller_qa.read_answers(answers), present, "2026-12-06")
+    qa_dir = OUT / "qa"
+    qa_dir.mkdir(parents=True, exist_ok=True)
+    (qa_dir / "request_list_round_1.csv").write_text(seller_qa.request_list_csv(one), encoding="utf-8")
+    (qa_dir / "seller_answers_round_1_fictional.csv").write_text(answers, encoding="utf-8")
+    (qa_dir / "request_list_round_2.csv").write_text(seller_qa.request_list_csv(two), encoding="utf-8")
+    (qa_dir / "qa_ledger.json").write_text(json.dumps(two, indent=2, ensure_ascii=False), encoding="utf-8")
+    return two
+
+
 def main() -> None:
     record = run_sample()
     OUT.mkdir(parents=True, exist_ok=True)
     status = build_status(record, source_label="Sample findings written for the sample, not a live model run",
                           run_date="2026-12-06")
+    ledger = sample_qa(status, record)
+    add_qa(status, ledger)
     save_status(status, str(OUT / "status_sample.json"))
     write_deck(status, str(OUT / "status_deck_sample.pptx"))
     write_handover(status, record, str(OUT / "handover_sample.md"))
