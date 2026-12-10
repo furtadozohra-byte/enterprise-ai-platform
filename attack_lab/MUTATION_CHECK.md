@@ -30,5 +30,5 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A30 | the check on the buyer's own plans (the integration plan and value case are not read) | 10 of 16 | yes |
 | A31 | the negative check on the inventory and the plan (any mention reads as one existing) | 13 of 16 | yes |
 | A31 | the encryption-inventory test (any inventory counts, a list of laptops included) | 15 of 16 | yes |
-| A32 | the HR clean-team check at intake (employee records stay where the seller filed them) | 6 of 7 | yes |
 | A31 | the guard that keeps post-quantum names out of the old methods (ML-DSA is read as DSA) | 15 of 16 | yes |
+| A32 | the HR clean-team check at intake (employee records stay where the seller filed them) | 6 of 7 | yes |
