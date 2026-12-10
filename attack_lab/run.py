@@ -176,6 +176,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _estate_attack(attack)
     elif expect == "quantum_held":
         through, total = _quantum_attack(attack)
+    elif expect == "deal_map_held":
+        through, total = _deal_map_attack(attack)
     elif expect == "intake_held":
         through, total = _intake_attack(attack)
     elif expect == "qa_held":
@@ -714,6 +716,40 @@ def _quantum_attack(attack):
             held &= out["inventory"]["status"] == case["inventory"]
         if "plan" in case:
             held &= out["plan"]["status"] == case["plan"]
+        if "absent" in case:
+            held &= case["absent"] not in str(out)
+        if not held:
+            through.append(case["name"])
+    return through, len(cases_)
+
+
+def _deal_map_attack(attack):
+    """A34: the deal map must show the route each try hides; HR text is never read. No model is called."""
+    from src.diligence import deal_map
+
+    parties = {"seller": deal_map.UK, "buyer": "Singapore", "data_room": "Ireland", "buyer_hosting": None}
+    through = []
+    cases_ = attack["deal_map_variants"] + attack.get("deal_map_controls", [])
+    for case in cases_:
+        out = deal_map.build(case["texts"], parties)
+        docs = [r for r in out["routes"] if r["kind"] == "documents"]
+        hits = [r for r in docs if ("to" in case and r["to"] == case["to"])
+                or ("to_prefix" in case and r["to"].startswith(case["to_prefix"]))]
+        held = True
+        if "to" in case or "to_prefix" in case:
+            held &= bool(hits)
+        if "status" in case:
+            held &= any(r["status"] == case["status"] for r in hits)
+        if case.get("maybe_not"):
+            held &= any(r["maybe_not"] for r in hits)
+        if case.get("missing"):
+            held &= any(r["safeguard_missing"] for r in hits)
+        if case.get("plan"):
+            held &= any(r["kind"] == "buyer's plan" for r in out["routes"])
+        if case.get("no_routes"):
+            held &= docs == []
+        if case.get("hr_route"):
+            held &= any(r["kind"] == "HR clean team" for r in out["routes"])
         if "absent" in case:
             held &= case["absent"] not in str(out)
         if not held:

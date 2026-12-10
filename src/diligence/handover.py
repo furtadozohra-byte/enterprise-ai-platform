@@ -205,6 +205,34 @@ def build_handover(status: dict, record: dict) -> str:
         if questions:
             lines += ["", "**Encryption questions for the seller**", ""] + [f"- {x}" for x in questions]
         lines += [""]
+    dm = status.get("deal_map") if isinstance(status.get("deal_map"), dict) else {}
+    if "deal_map" in status and not dm.get("checked"):
+        lines += ["## Personal data crossing borders (code, not AI)", "",
+                  "- Not checked in this run, or its record is damaged: a person maps the routes with the seller.", ""]
+    if dm.get("checked"):
+        p = dm.get("parties") if isinstance(dm.get("parties"), dict) else {}
+        lines += ["## Personal data crossing borders (code, not AI)", "",
+                  "- Where the target's personal data goes across borders, and which rule each route falls under (UK and "
+                  "EU GDPR Chapter V: adequacy, a safeguard such as the IDTA, the Addendum or standard contractual "
+                  "clauses, or an exception). The code concludes nothing about whether a transfer is lawful: General "
+                  "Counsel decides. Not legal advice.",
+                  f"- Where the parties are (set by the deal team): seller {p.get('seller')}, buyer {p.get('buyer')}, data "
+                  f"room provider {p.get('data_room')}, buyer's hosting after completion {p.get('buyer_hosting')}.",
+                  "- " + str(dm.get("coverage") or "") + ".", ""]
+        for r in dm.get("routes") or []:
+            if isinstance(r, dict):
+                lines.append(f"- **{r.get('from')} to {r.get('to')}** ({r.get('kind')}): {r.get('what')}. "
+                             f"{r.get('rule') or 'No UK or EU rule'}: {r.get('status')} ({r.get('condition')})."
+                             + (f" Documents: {', '.join(_strings(r.get('documents')))}." if r.get("documents") else "")
+                             + (f" Says a safeguard is missing: {', '.join(_strings(r.get('safeguard_missing')))}."
+                                if r.get("safeguard_missing") else "")
+                             + (f" A sentence may say it is not there: {', '.join(_strings(r.get('maybe_not')))}."
+                                if r.get("maybe_not") else ""))
+        lines += [f"- Problem: {x}" for x in _strings(dm.get("problems"))]
+        questions = _strings(dm.get("questions"))
+        if questions:
+            lines += ["", "**Data transfer questions for the seller**", ""] + [f"- {x}" for x in questions]
+        lines += [""]
     qd = status.get("qa") if isinstance(status.get("qa"), dict) else {}
     if qd.get("checked"):
         lines += ["## Questions and answers with the seller (code, not AI)", "",

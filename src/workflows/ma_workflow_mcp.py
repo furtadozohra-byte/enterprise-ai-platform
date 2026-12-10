@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import sys
+from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from src.llm_gateway import chat
@@ -18,7 +19,7 @@ from src.guardrails.guardrails import (APPROVAL_NOTICE, apply_jurisdiction_guard
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence import improve
 from src.diligence import ai_estate
-from src.diligence import quantum
+from src.diligence import deal_map, quantum
 from src.diligence.route import route_mode, run_routed
 from src.diligence.dataroom import unread_items
 from src.diligence.agents import (CHECKLISTS, _scan_one, agent_text_flags, apply_responses, behaviour_check, finding_ids,
@@ -56,6 +57,7 @@ class WorkflowState(TypedDict):
     value: NotRequired[dict]  # the value agent's sourced value targets and status updates
     ai_estate: NotRequired[dict]  # every AI system the buyer would inherit, joined across departments (code, not AI)
     quantum: NotRequired[dict]  # where the target's encryption must change, and by when (code, not AI)
+    deal_map: NotRequired[dict]  # where the target's personal data goes across borders, and the rule for each route
     routing: NotRequired[dict]  # need-to-know routing: the audit log and the routes held for the gatekeeper
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
@@ -387,6 +389,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
                                      {n: t for area in ai_estate.PLAN_AREAS for n, t in (docs_by_dept.get(area) or {}).items()}),
         # where the target's encryption must change, and by when, from the same text (never HR, never the buyer's plans)
         "quantum": quantum.build(docs_by_dept),
+        # where personal data goes across borders: the same text (never HR's words) and the deal team's own settings
+        "deal_map": deal_map.build(docs_by_dept, *deal_map.load_parties(
+            os.environ.get("DEAL_PARTIES") or Path(__file__).resolve().parents[2] / "data" / "deal_parties.yaml")),
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
         "routes": routes,
         "checklist_additions": additions,  # what each agent was asked to check beyond its built-in checklist

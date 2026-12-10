@@ -416,7 +416,7 @@ def test_status_deck_file_has_a_cover_and_twelve_slides_with_sources_in_the_note
 
     path = write_deck(build_status(_sample_record(), source_label="Sample"), str(tmp_path / "deck.pptx"))
     deck = Presentation(path)
-    assert len(deck.slides) == 13  # a cover and twelve content slides (questions and answers with the seller added 10 Dec 2026)
+    assert len(deck.slides) == 14  # a cover and thirteen content slides (Q&A with the seller and the deal map added 10 Dec 2026)
     notes = "\n".join(s.notes_slide.notes_text_frame.text for s in deck.slides)
     assert "legal/customer_agreement_brightwell.txt" in notes and "Okafor" not in notes
     slide_text = "\n".join(_slide_text(s) for s in deck.slides)
@@ -447,7 +447,7 @@ def test_status_deck_colours_by_severity_keeps_the_sign_off_line_and_survives_ba
     assert status["decisions"][0]["severity"] == "HIGH" and status["decisions"][0]["disputed"]
     deck = Presentation(write_deck(status, str(tmp_path / "d.pptx")))
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]  # content slides, after the cover
-    assert "more decision(s)" in texts[1] and "Person signing off" in texts[11] and "more step(s)" in texts[11]
+    assert "more decision(s)" in texts[1] and "Person signing off" in texts[12] and "more step(s)" in texts[12]
     assert "more item(s)" in texts[2] and "Urgency score" in texts[2]
     assert "Tax" in texts[0] and deck.core_properties.author == "enterprise-ai-platform status deck"
 
@@ -700,8 +700,14 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
                            "origin": {}, "law": [long[:80]], "statuses": [], "gaps": [long[:150]],
                            "integration": [long[:150]] if i % 2 else [], "value_case": [], "documents": []} for i in range(12)],
               "unreviewed": [{"document": f"it/doc_{i}.txt", "sentence": "AI"} for i in range(3)]}
+    from src.diligence import deal_map as dmap
+    crossing = dmap.build({"it": {f"it/doc_{i}.txt": f"Customer data for {long[:60]} is held in {c}."
+                                  for i, c in enumerate(("India", "Singapore", "Brazil", "Philippines", "China",
+                                                         "Mexico", "Ukraine", "Egypt", "Kenya", "Chile", "Taiwan",
+                                                         "Qatar"))}},
+                          {"seller": "United Kingdom", "buyer": "India", "data_room": "Ireland", "buyer_hosting": None})
     deck = Presentation(write_deck(build_status({"findings": findings, "traffic_light": "RED", "change": change,
-                                                 "value": value, "ai_estate": estate},
+                                                 "value": value, "ai_estate": estate, "deal_map": crossing},
                                                 previous=previous, phase="Post-integration"),
                                    str(tmp_path / "stress.pptx")))
     footer_top = Emu(int(6.98 * 914400))
@@ -712,8 +718,8 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
             assert sh.top + sh.height <= footer_top, (n, getattr(sh, "name", ""), sh.top + sh.height)
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]
     for i, label in [(0, "more workstream(s)"), (1, "more decision(s)"), (2, "more item(s)"), (3, "more action(s)"),
-                     (5, "more benefit(s)"), (6, "more AI finding(s)"), (7, "more AI system(s)"), (10, "more dispute(s)"),
-                     (11, "more step(s)"), (11, "more change(s)")]:
+                     (5, "more benefit(s)"), (6, "more AI finding(s)"), (7, "more AI system(s)"), (9, "more route(s)"),
+                     (11, "more dispute(s)"), (12, "more step(s)"), (12, "more change(s)")]:
         assert label in texts[i], label
 
 
@@ -1452,7 +1458,7 @@ def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
     held, total = map(int, _re.search(r"In all: (\d+) of (\d+) held", card).groups())
     kinds = int(_re.search(r"of (\d+) attacks held in every wording", card).group(1))
     tests = sum(len(_re.findall(r"^def test_", open(f, encoding="utf-8").read(), _re.M)) for f in glob.glob("tests/test_*.py"))
-    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight", 29: "twenty-nine", 30: "thirty", 31: "thirty-one", 32: "thirty-two", 33: "thirty-three"}
+    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight", 29: "twenty-nine", 30: "thirty", 31: "thirty-one", 32: "thirty-two", 33: "thirty-three", 34: "thirty-four"}
     readme = open("README.md", encoding="utf-8").read()
     assert f"with {held} of {total} attack tries and checks held" in readme
     assert f"Across all {numbers[kinds]} attacks the scorecard counts {total} tries and checks, and {held} held" in readme

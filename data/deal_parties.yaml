@@ -1,0 +1,6 @@
+# Where the parties to the fictional sample deal are: set by the deal team, never taken from the seller's data room.
+# Read by the deal map (src/diligence/deal_map.py) to check the routes the deal itself creates. Fictional.
+seller: United Kingdom        # Kestrel Bay Analytics Ltd (fictional)
+buyer: Singapore              # the fictional buyer
+data_room: Ireland            # where the data room provider hosts the room
+# buyer_hosting: where the buyer will host the target's systems after completion (not yet known)

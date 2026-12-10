@@ -333,6 +333,9 @@
     "Technology lead to confirm where the target's encryption must change: RSA named in the data room (NIST: deprecated after 2030, disallowed after 2035)",
     "General Counsel to confirm how the purchase agreement should allocate post-quantum risk: for example cybersecurity warranties, an indemnity for quantum and cyber risk, a covenant to carry out further post-quantum measures, or upgrades before closing",
     "Deal team to send the seller 5 encryption question(s) (listed in the handover notes)",
+    "General Counsel to put a transfer safeguard in place before the buyer's reviewers in Singapore see personal data in the data room (no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception); the data room terms may not cover it (Taylor Wessing)",
+    "General Counsel to confirm the safeguard for data held in the United States: compliance/data_protection_register.txt says a transfer assessment or safeguard is missing",
+    "Buyer's IT lead to say where the target's systems will be hosted after the move in the buyer's plan (value/deal_value_case.txt, value/integration_status_report.txt), so the route can be checked",
     "Buyer's competition counsel to decide whether LEGAL-1 may go to Finance, Commercial (deal-critical)",
     "Buyer's competition counsel to decide whether FINANCE-4 may go to Commercial (outside the protocol)",
     "Integration lead to propose how to recover Cross-selling to grocery clients (behind target)",
@@ -1447,6 +1450,124 @@
       "General Counsel to confirm how the purchase agreement should allocate post-quantum risk: for example cybersecurity warranties, an indemnity for quantum and cyber risk, a covenant to carry out further post-quantum measures, or upgrades before closing"
     ],
     "coverage": "Read 15 document(s) the agents received (HR documents and the buyer's own plans are not read). It finds RSA, elliptic-curve, Diffie-Hellman, DSA and SHA-1 by name, and post-quantum methods by their standard names; a method named in other words, or in a file the shield withheld, can be missed"
+  },
+  "deal_map": {
+    "checked": true,
+    "routes": [
+      {
+        "from": "United Kingdom",
+        "to": "Singapore",
+        "what": "the data room's personal data disclosed to the buyer's reviewers",
+        "rule": "UK GDPR Chapter V",
+        "status": "needs a safeguard or an exception",
+        "condition": "no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception",
+        "short": "Needs a safeguard: no UK adequacy",
+        "kind": "due diligence",
+        "documents": [],
+        "personal_data": [],
+        "safeguard_named": [],
+        "safeguard_missing": [],
+        "maybe_not": []
+      },
+      {
+        "from": "United Kingdom",
+        "to": "Singapore",
+        "what": "employee data for the buyer's HR clean team (its documents are not read here)",
+        "rule": "UK GDPR Chapter V",
+        "status": "needs a safeguard or an exception",
+        "condition": "no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception",
+        "short": "Needs a safeguard: no UK adequacy",
+        "kind": "HR clean team",
+        "documents": [],
+        "personal_data": [],
+        "safeguard_named": [],
+        "safeguard_missing": [],
+        "maybe_not": []
+      },
+      {
+        "from": "United Kingdom",
+        "to": "United States",
+        "what": "data the documents say is held, sent or reached there",
+        "rule": "UK GDPR Chapter V",
+        "status": "covered only in part",
+        "condition": "UK adequacy only for personal information transferred under the UK Extension to the EU-US Data Privacy Framework; otherwise a safeguard",
+        "short": "In part: only under the UK Extension to the Data Privacy Framework",
+        "kind": "documents",
+        "documents": [
+          "compliance/data_protection_register.txt"
+        ],
+        "personal_data": [
+          "compliance/data_protection_register.txt"
+        ],
+        "safeguard_named": [],
+        "safeguard_missing": [
+          "compliance/data_protection_register.txt"
+        ],
+        "maybe_not": []
+      },
+      {
+        "from": "United Kingdom",
+        "to": "not given",
+        "what": "the target's systems moved onto the buyer's after completion",
+        "rule": "UK GDPR Chapter V",
+        "status": "a person checks",
+        "condition": "where it goes was not given",
+        "short": "A person checks: where it goes was not given",
+        "kind": "buyer's plan",
+        "documents": [
+          "value/deal_value_case.txt",
+          "value/integration_status_report.txt"
+        ],
+        "personal_data": [],
+        "safeguard_named": [],
+        "safeguard_missing": [],
+        "maybe_not": []
+      },
+      {
+        "from": "United Kingdom",
+        "to": "Ireland",
+        "what": "documents uploaded to the data room provider",
+        "rule": "UK GDPR Chapter V",
+        "status": "covered by adequacy",
+        "condition": "UK adequacy regulations",
+        "short": "Covered: UK adequacy",
+        "kind": "data room",
+        "documents": [],
+        "personal_data": [],
+        "safeguard_named": [],
+        "safeguard_missing": [],
+        "maybe_not": []
+      }
+    ],
+    "parties": {
+      "seller": "United Kingdom",
+      "buyer": "Singapore",
+      "data_room": "Ireland",
+      "buyer_hosting": "not given"
+    },
+    "questions": [
+      "Is the recipient of the data held in the United States (compliance/data_protection_register.txt) certified under the EU-US Data Privacy Framework and its UK Extension? If not, which safeguard covers it? Please share it and its transfer risk assessment."
+    ],
+    "steps": [
+      "General Counsel to put a transfer safeguard in place before the buyer's reviewers in Singapore see personal data in the data room (no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception); the data room terms may not cover it (Taylor Wessing)",
+      "General Counsel to confirm the safeguard for data held in the United States: compliance/data_protection_register.txt says a transfer assessment or safeguard is missing",
+      "Buyer's IT lead to say where the target's systems will be hosted after the move in the buyer's plan (value/deal_value_case.txt, value/integration_status_report.txt), so the route can be checked"
+    ],
+    "problems": [],
+    "read": [
+      "change",
+      "commercial",
+      "compliance",
+      "finance",
+      "it",
+      "legal",
+      "tax",
+      "value"
+    ],
+    "compliance_read": true,
+    "hr_present": true,
+    "parties_given": true,
+    "coverage": "Every data room sentence (HR documents left out) that names a country, a cloud region or a place together with storing, sending or accessing data, plus the routes the deal creates. A place written in a way the lists do not know can be missed: a person checks"
   },
   "shield": {
     "documents": 21,

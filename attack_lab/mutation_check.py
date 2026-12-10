@@ -106,6 +106,7 @@ def main(argv=None) -> int:
     import src.diligence.quantum as quantum
     import src.diligence.intake as intake
     import src.diligence.seller_qa as seller_qa
+    import src.diligence.deal_map as deal_map
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -188,6 +189,12 @@ def main(argv=None) -> int:
                      [(intake, "employee_data", lambda text: [])]),
         switched_off("A33", "the check for answers written to an AI (every such answer is read as answered)",
                      [(seller_qa, "_TO_AI", re.compile(r"(?!x)x"))]),
+        switched_off("A34", "the input gate's clean-up on the deal map (look-alike letters and invisible characters hide a country)",
+                     [(deal_map, "clean_text", lambda text: (text, []))]),
+        switched_off("A34", "the cloud region codes (us-east-1 is not read as a place)",
+                     [(deal_map, "CLOUD", re.compile(r"(?!x)x"))]),
+        switched_off("A34", "the rule that HR documents are never read by the deal map",
+                     [(deal_map, "NOT_READ", ())]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "
