@@ -10,6 +10,12 @@
   figcaption span{font-size:13px;color:var(--muted);line-height:1.45}
   .list{display:flex;flex-direction:column;justify-content:space-between;border-top:3px solid var(--teal);padding:14px 0 4px}
   .list div{border-left:1px solid var(--line);padding:4px 0 4px 14px;font-size:14.5px;line-height:1.5}
+  .four{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:16px}
+  .four figure{padding:10px 10px 12px}
+  .four figcaption b{font-size:17px}
+  .four figcaption span{font-size:13px}
+  .phase{font-size:13px;color:var(--muted);margin:26px 0 0;border-top:1px solid var(--line);padding-top:12px}
+  .phase b{color:var(--paper);font-weight:600}
   .list b{display:block;font-family:"SS4",serif;font-size:18px;color:var(--teal);font-weight:600;margin-bottom:3px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
 </style></head>
 <body>
@@ -17,7 +23,7 @@
   <div class="eyebrow">Decided by a person · picture 4 of 5</div>
   <h1>The steering committee pack</h1>
   <p class="lede"><b>Every run ends in a deck a person can act on, and sign off.</b> A cover and thirteen slides, built by code from the agents'
-    sourced findings. Every finding's quote is in the speaker notes. Shown here: the same fictional deal at post-integration.</p>
+    sourced findings. Every finding's quote is in the speaker notes. Shown here: the same fictional deal at post-integration, then at due diligence.</p>
 
   <div class="shots">
     <figure><img src="slides/post-2.png" alt="Status at a glance slide">
@@ -36,8 +42,22 @@
       <figcaption><b>Value tracking and handover</b><span>The money in one plain sentence, achieved or behind from a status report, and what each owner takes on.</span></figcaption></figure>
   </div>
 
+  <p class="phase"><b>At due diligence, the same deck answers what a buyer inherits.</b> Four of its slides, from the
+    sample at due diligence: each built by code from the data room, the deal team's
+    settings and the seller's answers.</p>
+  <div class="four">
+    <figure><img src="slides/dd-9.png" alt="The AI the buyer inherits slide">
+      <figcaption><b>The AI the buyer inherits</b><span>Every AI system joined across departments, how it came in, and what is missing.</span></figcaption></figure>
+    <figure><img src="slides/dd-10.png" alt="The encryption the buyer inherits slide">
+      <figcaption><b>The encryption it inherits</b><span>Each old method the room names, against NIST's 2030 and 2035 dates.</span></figcaption></figure>
+    <figure><img src="slides/dd-11.png" alt="Personal data crossing borders slide">
+      <figcaption><b>Personal data crossing borders</b><span>Every route, and the UK or EU rule for each.</span></figcaption></figure>
+    <figure><img src="slides/dd-12.png" alt="Questions and answers with the seller slide">
+      <figcaption><b>Questions and answers</b><span>Round by round: what came back, and what is still open.</span></figcaption></figure>
+  </div>
+
   <div class="foot" style="margin-top:22px">
-    <div>Fictional sample deal (Kestrel Bay Analytics). Slides rendered from docs/sample/post_integration.<br>github.com/furtadozohra-byte/enterprise-ai-platform</div>
+    <div>Fictional sample deal (Kestrel Bay Analytics). Slides rendered from docs/sample and docs/sample/post_integration.<br>github.com/furtadozohra-byte/enterprise-ai-platform</div>
     <div class="name">Zohra Furtado</div>
   </div>
 </body></html>
