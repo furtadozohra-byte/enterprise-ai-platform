@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<style>
+  .map{display:grid;grid-template-columns:0.9fr 0.18fr 1.75fr;gap:0;margin-top:28px;align-items:center}
+  .seller{background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--teal);padding:20px 18px}
+  .seller h3{font-family:"SS4",serif;font-weight:500;font-size:22px;margin-bottom:6px;font-optical-sizing:none;font-variation-settings:"opsz" 22}
+  .seller p{font-size:12.5px;line-height:1.45;color:var(--muted)}
+  .seller .law{margin-top:12px;font-size:13px;color:var(--paper)}
+  .lines{height:100%;display:flex;flex-direction:column;justify-content:space-around;padding:6px 0}
+  .lines span{display:block;border-top:1px solid var(--line);position:relative}
+  .lines span::after{content:"";position:absolute;right:-1px;top:-5px;border:5px solid transparent;border-left:7px solid var(--line)}
+  .routes{display:flex;flex-direction:column;gap:10px}
+  .route{display:grid;grid-template-columns:1.05fr 1.4fr;gap:14px;background:var(--navy2);border:1px solid var(--line);
+         border-left:4px solid var(--green);padding:11px 14px}
+  .route.red{border-left-color:var(--red)} .route.amber{border-left-color:var(--amber)}
+  .route b{display:block;font-size:14.5px;color:var(--paper);font-weight:600}
+  .route .what{font-size:12px;color:var(--muted);margin-top:2px}
+  .route .verdict{font-size:13px;line-height:1.4;color:var(--paper)}
+  .route .verdict em{font-style:normal;font-weight:600}
+  .red .verdict em{color:var(--red)} .amber .verdict em{color:var(--amber)} .route:not(.red):not(.amber) .verdict em{color:var(--green)}
+  .rules{display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:16px;margin-top:24px}
+  .rules div{border-top:1px solid var(--line);padding-top:10px}
+  .rules b{display:block;font-size:13.5px;margin-bottom:4px;color:var(--paper)}
+  .rules p{font-size:12.3px;line-height:1.45;color:var(--muted)}
+  .src{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.55}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Personal data crossing borders</div>
+  <h1>The deal map: every route, and the rule for each</h1>
+  <p class="lede"><b>A deal moves personal data before anyone signs.</b> The buyer's reviewers read the room, the room's
+    provider hosts it, the HR clean team receives employee data, and the buyer plans to move the systems. Code lists every
+    route, from the data room's own words and where the deal team says the parties are, and names the rule each falls under.
+    It never says a transfer is lawful: General Counsel decides.</p>
+
+  <div class="map">
+    <div class="seller">
+      <h3>The seller, in the United Kingdom</h3>
+      <p>Kestrel Bay Analytics (fictional). Where each party is comes from the deal team's own settings, never from the seller.</p>
+      <p class="law">Its transfers fall under UK GDPR Chapter V</p>
+    </div>
+    <div class="lines"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="routes">
+      <div class="route red"><div><b>Singapore</b><div class="what">The data room, read by the buyer's reviewers</div></div>
+        <div class="verdict"><em>Needs a safeguard:</em> no UK adequacy. The IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception</div></div>
+      <div class="route red"><div><b>Singapore</b><div class="what">Employee data for the buyer's HR clean team</div></div>
+        <div class="verdict"><em>Needs a safeguard:</em> its route is shown, its documents are never read here</div></div>
+      <div class="route amber"><div><b>United States</b><div class="what">Customer reports, from the data protection register</div></div>
+        <div class="verdict"><em>Covered only in part:</em> only under the UK Extension to the Data Privacy Framework. The register says no transfer assessment was recorded</div></div>
+      <div class="route amber"><div><b>Not given yet</b><div class="what">The buyer's plan to move the cloud hosting onto its own contract</div></div>
+        <div class="verdict"><em>A person checks:</em> the buyer's IT lead says where it will be hosted</div></div>
+      <div class="route"><div><b>Ireland</b><div class="what">Documents uploaded to the data room provider</div></div>
+        <div class="verdict"><em>Covered:</em> UK adequacy regulations (the EEA)</div></div>
+    </div>
+  </div>
+
+  <div class="rules">
+    <div><b>Read like a hostile seller would write it</b><p>"U.S.", New Jersey (never the island of Jersey), us-east-1,
+      a look-alike letter, an invisible character, a non-breaking space. "Offshore", "outside the UK" or eu-west-2 is
+      listed for a person; "the EU SCCs" is never a place; a denial is listed and marked, never dropped.</p></div>
+    <div><b>Two rule books, from fixed lists</b><p>From the UK: the ICO's adequacy list, in part for Canada, Japan and the
+      United States. From the EEA: the European Commission's list. Brazil is adequate for the EU, not the UK. From anywhere
+      else: outside this check.</p></div>
+    <div><b>What goes to the seller</b><p>Questions in the platform's own words, in the request list: which safeguard,
+      and its transfer risk assessment.</p></div>
+  </div>
+
+  <p class="src">Sources: ICO, Is the restricted transfer covered by adequacy regulations?; European Commission, Adequacy
+    decisions and Standard Contractual Clauses; ICO, the UK IDTA and the Addendum; Taylor Wessing, Dealing with
+    cross-border transfers and other data protection issues in M&amp;A deals. Not legal advice.</p>
+
+  <div class="foot"><span>Fictional data. Code, not AI: no model call, no cost.<br>github.com/furtadozohra-byte/enterprise-ai-platform</span><span class="name">Zohra Furtado</span></div>
+</body></html>

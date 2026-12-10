@@ -324,6 +324,22 @@ Approvals: this run has none until a person signs it off. The only other approva
 - Which suppliers provide or manage encryption for the company's systems, and which of their products will be ready for post-quantum cryptography before the end of 2030?
 - Which data must stay confidential beyond 2030, and how is it encrypted in transit and at rest?
 
+## Personal data crossing borders (code, not AI)
+
+- Where the target's personal data goes across borders, and which rule each route falls under (UK and EU GDPR Chapter V: adequacy, a safeguard such as the IDTA, the Addendum or standard contractual clauses, or an exception). The code concludes nothing about whether a transfer is lawful: General Counsel decides. Not legal advice.
+- Where the parties are (set by the deal team): seller United Kingdom, buyer Singapore, data room provider Ireland, buyer's hosting after completion not given.
+- Every data room sentence \(HR documents left out\) that names a country, a cloud region or a place together with storing, sending or accessing data, plus the routes the deal creates. A place written in a way the lists do not know can be missed: a person checks.
+
+- **United Kingdom to Singapore** (due diligence): the data room's personal data disclosed to the buyer's reviewers. UK GDPR Chapter V: needs a safeguard or an exception (no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception).
+- **United Kingdom to Singapore** (HR clean team): employee data for the buyer's HR clean team \(its documents are not read here\). UK GDPR Chapter V: needs a safeguard or an exception (no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception).
+- **United Kingdom to United States** (documents): data the documents say is held, sent or reached there. UK GDPR Chapter V: covered only in part (UK adequacy only for personal information transferred under the UK Extension to the EU-US Data Privacy Framework; otherwise a safeguard). Documents: compliance/data\_protection\_register.txt. Says a safeguard is missing: compliance/data\_protection\_register.txt.
+- **United Kingdom to not given** (buyer's plan): the target's systems moved onto the buyer's after completion. UK GDPR Chapter V: a person checks (where it goes was not given). Documents: value/deal\_value\_case.txt.
+- **United Kingdom to Ireland** (data room): documents uploaded to the data room provider. UK GDPR Chapter V: covered by adequacy (UK adequacy regulations).
+
+**Data transfer questions for the seller**
+
+- Is the recipient of the data held in the United States \(compliance/data\_protection\_register.txt\) certified under the EU-US Data Privacy Framework and its UK Extension? If not, which safeguard covers it? Please share it and its transfer risk assessment.
+
 ## Questions and answers with the seller (code, not AI)
 
 - Code builds the request list, reads the seller's answers from the Q&A export, and asks follow-ups for answers that are missing, declined or point to a document not in the data room, up to three rounds. It says only what kind of answer came back; each workstream lead reads the answers.
@@ -333,6 +349,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 - **culture** (change): asked 4, answered 1, flagged 0, not answered or declined 0, withdrawn 0, open 3.
 - **key people** (hr): asked 3, answered 0, flagged 0, not answered or declined 1, withdrawn 0, open 3.
 - **where an AI system came from** (it): asked 2, answered 0, flagged 0, not answered or declined 0, withdrawn 0, open 2.
+- **personal data crossing borders** (compliance): asked 1, answered 0, flagged 0, not answered or declined 0, withdrawn 0, open 1.
 
 **Open questions for the seller, by clean team**
 
@@ -340,6 +357,8 @@ Approvals: this run has none until a person signs it off. The only other approva
   - QA-5b5737 (round 1): How is performance measured and rewarded, and how is that communicated to staff?
   - QA-46db1d (round 1): What do the most recent staff surveys show, in aggregate, about engagement and how well staff understand the business's priorities?
   - QA-a03aa1 (round 1): Which ways of working would staff most want kept after a change of ownership?
+- *compliance*
+  - QA-0f5525 (round 1): Is the recipient of the data held in the United States \(compliance/data\_protection\_register.txt\) certified under the EU-US Data Privacy Framework and its UK Extension? If not, which safeguard covers it? Please share it and its transfer risk assessment.
 - *hr*
   - QA-68aabb (round 1): What retention arrangements, notice periods and change-of-control terms apply to people in those roles? For the HR clean team only.
   - QA-ec88a4 (round 1): How many people in those roles have resigned or given notice in the last twelve months, in aggregate?

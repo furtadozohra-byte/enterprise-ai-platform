@@ -267,6 +267,19 @@
       "why": "the encryption check: where the target's encryption must change, and by when"
     },
     {
+      "id": "QA-0f5525",
+      "root": "QA-0f5525",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "compliance",
+      "topic": "personal data crossing borders",
+      "parent": null,
+      "source": "gap",
+      "question": "Is the recipient of the data held in the United States (compliance/data_protection_register.txt) certified under the EU-US Data Privacy Framework and its UK Extension? If not, which safeguard covers it? Please share it and its transfer risk assessment.",
+      "why": "the deal map: where personal data goes across borders, and the safeguard for it"
+    },
+    {
       "id": "QA-4e5218.2",
       "root": "QA-4e5218",
       "parent": "QA-4e5218",
@@ -322,7 +335,7 @@
   "counts": {
     "answered: a person reads it": 2,
     "not answered": 2,
-    "asked": 17,
+    "asked": 18,
     "points to a document not in the data room": 1,
     "declined": 1
   },

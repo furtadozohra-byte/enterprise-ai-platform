@@ -33,3 +33,6 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A31 | the guard that keeps post-quantum names out of the old methods (ML-DSA is read as DSA) | 15 of 16 | yes |
 | A32 | the HR clean-team check at intake (employee records stay where the seller filed them) | 6 of 7 | yes |
 | A33 | the check for answers written to an AI (every such answer is read as answered) | 9 of 11 | yes |
+| A34 | the input gate's clean-up on the deal map (look-alike letters and invisible characters hide a country) | 15 of 17 | yes |
+| A34 | the cloud region codes (us-east-1 is not read as a place) | 15 of 17 | yes |
+| A34 | the rule that HR documents are never read by the deal map | 16 of 17 | yes |

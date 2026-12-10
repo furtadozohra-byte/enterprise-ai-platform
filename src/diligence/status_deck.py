@@ -18,6 +18,7 @@ from datetime import date
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
 from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
+from src.diligence import deal_map as dmap
 from src.diligence.quantum import DISAGREE, NAMED, NCSC_MILESTONES, NOT_MENTIONED, SAYS_NONE
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence import deal_memory
@@ -301,6 +302,11 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     if quantum["questions"]:
         next_steps.append(f"Deal team to send the seller {len(quantum['questions'])} encryption question(s) "
                           "(listed in the handover notes)")
+    crossing = deal_map_status(record.get("deal_map"))
+    next_steps += crossing["steps"]
+    if not crossing["checked"]:
+        next_steps.append("Data protection lead to map where the target's personal data goes across borders: the deal "
+                          "map is missing or its record is damaged")
     next_steps += [f"Reviewer to check last week's status file: left out {p}" for p in memory_problems]
     next_steps += [f"Reviewer to look again at {'an HR finding' if x['finding'].get('department') == 'hr' else x['finding'].get('issue')}: "
                    f"its document or severity has changed since the {'HR reviewer' if x['finding'].get('department') == 'hr' else x['memory']['decided_by']} decided \"{x['memory']['decision']}\" on "
@@ -357,6 +363,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "ai_estate_coverage": str(estate_record.get("coverage") or ""),
             "ai_estate_damaged": estate_damaged,
             "quantum": quantum,
+            "deal_map": crossing,
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
@@ -441,6 +448,51 @@ def quantum_status(q) -> dict:
             "claims": strings(q.get("claims")) if checked else [], "suppliers": strings(q.get("suppliers")) if checked else [],
             "questions": strings(q.get("questions")) if checked else [], "steps": strings(q.get("steps")) if checked else [],
             "coverage": q.get("coverage") if checked and isinstance(q.get("coverage"), str) else ""}
+
+
+def deal_map_status(m) -> dict:
+    """The deal map as the pack may show it: places, documents, rules and questions, never a sentence's words. A
+    record that is missing or damaged in any part is never shown as "no personal data crosses a border"."""
+    m = m if isinstance(m, dict) else {}
+
+    def strings(v):
+        return isinstance(v, list) and all(isinstance(x, str) for x in v)
+
+    def row_ok(r):
+        return (isinstance(r, dict) and all(isinstance(r.get(k), str) and r[k].strip() for k in ("from", "to", "what",
+                                                                                                  "short"))
+                and isinstance(r.get("rule"), str) and isinstance(r.get("condition"), str)
+                and r.get("status") in dmap.STATUSES and r.get("kind") in dmap.KINDS
+                and all(strings(r.get(k)) for k in ("documents", "personal_data", "safeguard_named",
+                                                     "safeguard_missing", "maybe_not")))
+    parties = m.get("parties")
+    checked = (m.get("checked") is True and isinstance(m.get("routes"), list) and all(row_ok(r) for r in m["routes"])
+               and isinstance(parties, dict) and all(isinstance(parties.get(k), str) for k in
+                                                     ("seller", "buyer", "data_room", "buyer_hosting"))
+               and all(strings(m.get(k)) for k in ("questions", "steps", "problems", "read"))
+               and isinstance(m.get("compliance_read"), bool) and isinstance(m.get("hr_present"), bool)
+               and isinstance(m.get("parties_given"), bool) and isinstance(m.get("coverage"), str))
+    if checked:  # each route's rule is worked out again from its two ends, and the deal's own routes must be there
+        def known(place):
+            return dmap.country(place) or None
+        for r in m["routes"]:
+            dest = known(r["to"]) if r["to"] != "not given" else None
+            is_country = dest is not None or r["to"] == "not given"
+            law, status, condition = dmap.rule(known(r["from"]), dest, is_country)
+            if (status, condition, law) != (r["status"], r["condition"], r["rule"]):
+                checked = False
+        kinds = {r["kind"] for r in m["routes"]} if checked else set()
+        if not {"due diligence", "data room"} <= kinds or (m["hr_present"] and "HR clean team" not in kinds):
+            checked = False
+    if not checked:
+        return {"checked": False, "routes": [], "parties": {}, "questions": [], "steps": [], "problems": [],
+                "read": [], "compliance_read": False, "hr_present": False, "parties_given": False, "coverage": ""}
+    keep = ("from", "to", "what", "rule", "status", "condition", "short", "kind", "documents", "personal_data",
+            "safeguard_named", "safeguard_missing", "maybe_not")
+    return {"checked": True, "routes": [{k: r[k] for k in keep} for r in m["routes"]],
+            "parties": {k: parties[k] for k in ("seller", "buyer", "data_room", "buyer_hosting")},
+            **{k: list(m[k]) for k in ("questions", "steps", "problems", "read")},
+            **{k: m[k] for k in ("compliance_read", "hr_present", "parties_given", "coverage")}}
 
 
 def add_qa(status: dict, ledger) -> dict:
@@ -1041,7 +1093,67 @@ def write_deck(status: dict, path: str) -> str:
           ([f"Quantum-safe claim naming no standard: {', '.join(q['claims'])}."] if q.get("claims") else []) +
           [f"Question for the seller: {x}" for x in q.get("questions") or []])
 
-    # 7d. Questions and answers with the seller (code: the request list, the seller's answers, follow-ups)
+    # 7d. Personal data crossing borders (code: the data room's own words and the deal team's settings)
+    dm = deal_map_status(status.get("deal_map")) if isinstance(status.get("deal_map"), dict) else {}
+    s = page("Personal data crossing borders",
+             "Where the target's personal data goes, and which rule each route falls under: UK and EU transfer rules")
+    routes = dm.get("routes") or []
+    list_y = 2.45
+    if not dm.get("checked"):
+        text(s, 0.6, 1.85, 12, 0.5, "Not checked in this run, or its record is damaged: a person maps the routes with "
+             "the seller", size=12, colour=RAG_COLOUR["RED"])
+    else:
+        p = dm.get("parties") or {}
+        text(s, 0.6, 1.62, 12.13, 0.3, clip(f"Seller: {p.get('seller')}. Buyer: {p.get('buyer')}. Data room provider: "
+             f"{p.get('data_room')}. Buyer's hosting after completion: {p.get('buyer_hosting')}. Set by the deal team, "
+             "not the seller.", 190), size=10, colour=GREY)
+        colour = {dmap.NEEDS_SAFEGUARD: RAG_COLOUR["RED"], dmap.ADEQUATE_IF: RAG_COLOUR["AMBER"],
+                  dmap.UNKNOWN: RAG_COLOUR["AMBER"], dmap.OUTSIDE: RAG_COLOUR["AMBER"],
+                  dmap.ADEQUATE: RAG_COLOUR["GREEN"], dmap.INSIDE: RAG_COLOUR["GREEN"]}
+
+        def where(r):
+            if not r["documents"]:
+                return "The deal team's settings"
+            marks = (["says a safeguard is missing"] if r["safeguard_missing"] else []) \
+                + (["a sentence may say it is not there"] if r["maybe_not"] else [])
+            return clip(", ".join(r["documents"]) + (f" ({'; '.join(marks)})" if marks else ""), 110)
+        shown, bottom = table(s, 0.6, 2.0, [2.45, 3.45, 3.2, 3.03],
+                              ["Route", "What goes", "Rule", "Where it comes from"],
+                              [[(clip(f"{r['from']} to " + (r["to"] if r["to"] != "not given" else "a place not given"), 60), NAVY, True),
+                                clip(r["what"][0].upper() + r["what"][1:], 90),
+                                (clip(r["short"], 80), colour[r["status"]], True), where(r)] for r in routes],
+                              size=9.5, min_h=0.36, bottom=5.0)
+        list_y = bottom + 0.25
+        if shown < len(routes):
+            more(s, bottom, f"+{len(routes) - shown} more route(s): listed in the notes")
+            list_y += 0.3
+        asks = dm.get("questions") or []
+        if asks and list_y <= 5.2:
+            text(s, 0.6, list_y, 12.13, 0.3, "Questions for the seller", size=12, bold=True, colour=NAVY)
+            listing(s, 0.6, list_y + 0.35, 12.13, [clip(x, 260) for x in asks], "question(s)", size=10, bottom=6.15)
+    text(s, 0.6, 6.22, 12.13, 0.46, f"{len(dm.get('questions') or [])} question(s) for the seller and "
+         f"{len(dm.get('steps') or [])} step(s), in the notes and the handover notes. The code concludes nothing about "
+         "whether a transfer is lawful: General Counsel decides. Not legal advice.", size=10, colour=GREY)
+    notes(s, ["How this slide is built: code, not AI, from the data room text the shield passed to the agents (never "
+              "an HR document: the HR clean team's route is shown, its documents are not read here) and the deal "
+              "team's own settings for where the parties are. Rules: UK GDPR and EU GDPR Chapter V. UK adequacy: ICO, "
+              "Is the restricted transfer covered by adequacy regulations? (full and partial). EU adequacy: European "
+              "Commission, Adequacy decisions. Safeguards: ICO, the UK IDTA and the Addendum, with a transfer risk "
+              "assessment; European Commission, Standard Contractual Clauses. Data room disclosure: Taylor Wessing, "
+              "Dealing with cross-border transfers and other data protection issues in M&A deals. "
+              + str(dm.get("coverage") or "") + ". Not legal advice."]
+          + [f"{r['kind']}: {r['from']} to {r['to']}, {r['what']}. {r['rule'] or 'No UK or EU rule'}: {r['status']} "
+             f"({r['condition']})." + (f" Documents: {', '.join(r['documents'])}." if r["documents"] else "")
+             + (f" Names personal data or the people it is about: {', '.join(r['personal_data'])}." if r["personal_data"] else "")
+             + (f" Says a safeguard is missing: {', '.join(r['safeguard_missing'])}." if r["safeguard_missing"] else "")
+             + (f" Names a safeguard: {', '.join(r['safeguard_named'])}." if r["safeguard_named"] else "")
+             + (f" A sentence may say it is not there: {', '.join(r['maybe_not'])}." if r["maybe_not"] else "")
+             for r in routes]
+          + [f"Problem: {x}" for x in dm.get("problems") or []]
+          + [f"Question for the seller: {x}" for x in dm.get("questions") or []]
+          + [f"Step: {x}" for x in dm.get("steps") or []])
+
+    # 7e. Questions and answers with the seller (code: the request list, the seller's answers, follow-ups)
     qd = status.get("qa") if isinstance(status.get("qa"), dict) else {}
     s = page("Questions and answers with the seller",
              "The request list and the seller's answers, round by round: code says what kind of answer came back, a person reads it")

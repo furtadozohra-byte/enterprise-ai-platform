@@ -122,6 +122,14 @@ def gap_questions(status: dict) -> tuple:
                 out.append({"area": "it", "topic": "encryption", "question": q.strip(),
                             "why": "the encryption check: where the target's encryption must change, and by when",
                             "source": "gap"})
+    crossing = status.get("deal_map") if isinstance(status.get("deal_map"), dict) else {}
+    if crossing.get("checked") is True:
+        ran.add("personal data crossing borders")
+        for q in crossing.get("questions") or []:
+            if isinstance(q, str) and q.strip():
+                out.append({"area": "compliance", "topic": "personal data crossing borders", "question": q.strip(),
+                            "why": "the deal map: where personal data goes across borders, and the safeguard for it",
+                            "source": "gap"})
     for q in out:
         q["key"] = _stable_key(q["area"], q["topic"], q["question"])
     return out, ran
