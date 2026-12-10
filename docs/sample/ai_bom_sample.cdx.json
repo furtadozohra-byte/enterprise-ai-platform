@@ -1,0 +1,290 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:248c4b34-bec3-5e15-8b97-e6404f40fab6",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "enterprise-ai-platform",
+          "externalReferences": [
+            {
+              "type": "vcs",
+              "url": "https://github.com/furtadozohra-byte/enterprise-ai-platform"
+            }
+          ]
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "target",
+      "name": "Kestrel Bay Analytics (fictional)"
+    },
+    "properties": [
+      {
+        "name": "eap:coverage",
+        "value": "AI systems the findings name or quote, joined across departments; how each came in, what the data room lacks for it, and what the buyer's own plans name near it, all from the documents' own words by fixed rules. A system no document names, and wording the rules do not know, can be missed: a person checks"
+      },
+      {
+        "name": "eap:note",
+        "value": "Built by code from this run's findings and the data room's own words; a person confirms each entry. A system no document names can be missed. A checklist for the people advising on the deal, not legal advice."
+      },
+      {
+        "name": "eap:ai_finding_without_a_system",
+        "value": "FINANCE-5"
+      },
+      {
+        "name": "eap:document_with_unquoted_ai_sentences",
+        "value": "commercial/supplier_terms.txt (1)"
+      },
+      {
+        "name": "eap:document_with_unquoted_ai_sentences",
+        "value": "finance/investor_presentation_notes.txt (1)"
+      },
+      {
+        "name": "eap:document_with_unquoted_ai_sentences",
+        "value": "it/systems_inventory.txt (1)"
+      },
+      {
+        "name": "eap:document_with_unquoted_ai_sentences",
+        "value": "tax/tax_computations_summary.docx (1)"
+      }
+    ],
+    "timestamp": "2026-12-06T00:00:00Z"
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "system-1",
+      "name": "An AI system (held back: HR clean team)",
+      "properties": [
+        {
+          "name": "eap:finding",
+          "value": "HR-3"
+        },
+        {
+          "name": "eap:department",
+          "value": "hr"
+        },
+        {
+          "name": "eap:worst_severity",
+          "value": "MEDIUM"
+        },
+        {
+          "name": "eap:law",
+          "value": "EU AI Act Annex III 4(a); Art. 26"
+        },
+        {
+          "name": "eap:law",
+          "value": "UK GDPR Arts. 22A to 22C"
+        },
+        {
+          "name": "eap:law",
+          "value": "EU GDPR Art. 22"
+        },
+        {
+          "name": "eap:law",
+          "value": "EU and UK GDPR Art. 35"
+        },
+        {
+          "name": "eap:law",
+          "value": "New York City Local Law 144"
+        },
+        {
+          "name": "eap:status",
+          "value": "bias audit required"
+        },
+        {
+          "name": "eap:status",
+          "value": "data protection impact assessment"
+        },
+        {
+          "name": "eap:status",
+          "value": "high-risk"
+        },
+        {
+          "name": "eap:status",
+          "value": "limits on solely automated decisions"
+        },
+        {
+          "name": "eap:status",
+          "value": "safeguards required"
+        },
+        {
+          "name": "eap:gap",
+          "value": "How it came in, its terms and any assessment: with the HR reviewer"
+        },
+        {
+          "name": "eap:held_back",
+          "value": "HR clean team: supplier, model and licence"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "system-2",
+      "name": "support chatbot",
+      "properties": [
+        {
+          "name": "eap:finding",
+          "value": "COMPLIANCE-2"
+        },
+        {
+          "name": "eap:finding",
+          "value": "COMPLIANCE-3"
+        },
+        {
+          "name": "eap:finding",
+          "value": "TECH-4"
+        },
+        {
+          "name": "eap:finding",
+          "value": "LEGAL-4"
+        },
+        {
+          "name": "eap:department",
+          "value": "compliance"
+        },
+        {
+          "name": "eap:department",
+          "value": "it"
+        },
+        {
+          "name": "eap:department",
+          "value": "legal"
+        },
+        {
+          "name": "eap:worst_severity",
+          "value": "MEDIUM"
+        },
+        {
+          "name": "eap:came_in",
+          "value": "built on a supplier's model or service"
+        },
+        {
+          "name": "eap:came_in",
+          "value": "third-party language model: bought from a supplier"
+        },
+        {
+          "name": "eap:law",
+          "value": "EU AI Act Art. 50(1)"
+        },
+        {
+          "name": "eap:law",
+          "value": "EU and UK GDPR Art. 35"
+        },
+        {
+          "name": "eap:status",
+          "value": "data protection impact assessment"
+        },
+        {
+          "name": "eap:status",
+          "value": "transparency duty"
+        },
+        {
+          "name": "eap:gap",
+          "value": "The data room says an impact assessment for it is missing or not done (compliance/data_protection_register.txt)"
+        }
+      ],
+      "components": [
+        {
+          "type": "machine-learning-model",
+          "bom-ref": "system-2-model-1",
+          "name": "third-party large language model",
+          "properties": [
+            {
+              "name": "eap:gap",
+              "value": "supplier: not in the documents"
+            },
+            {
+              "name": "eap:gap",
+              "value": "licence: not in the documents"
+            }
+          ]
+        },
+        {
+          "type": "machine-learning-model",
+          "bom-ref": "system-2-model-2",
+          "name": "third-party language model",
+          "properties": [
+            {
+              "name": "eap:gap",
+              "value": "supplier: not in the documents"
+            },
+            {
+              "name": "eap:gap",
+              "value": "licence: not in the documents"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "system-3",
+      "name": "forecasting engine",
+      "properties": [
+        {
+          "name": "eap:finding",
+          "value": "FINANCE-4"
+        },
+        {
+          "name": "eap:finding",
+          "value": "LEGAL-2"
+        },
+        {
+          "name": "eap:finding",
+          "value": "COMMERCIAL-3"
+        },
+        {
+          "name": "eap:finding",
+          "value": "COMMERCIAL-4"
+        },
+        {
+          "name": "eap:department",
+          "value": "commercial"
+        },
+        {
+          "name": "eap:department",
+          "value": "finance"
+        },
+        {
+          "name": "eap:department",
+          "value": "legal"
+        },
+        {
+          "name": "eap:worst_severity",
+          "value": "HIGH"
+        },
+        {
+          "name": "eap:also_called",
+          "value": "AI forecasting engine"
+        },
+        {
+          "name": "eap:also_called",
+          "value": "core forecasting engine"
+        },
+        {
+          "name": "eap:came_in",
+          "value": "built by the company"
+        },
+        {
+          "name": "eap:came_in",
+          "value": "offered to customers: General Counsel confirms whether the company is its provider, the role with the most duties under the EU AI Act (commercial/customer_contracts_summary.txt)"
+        },
+        {
+          "name": "eap:gap",
+          "value": "which model it runs on: not in the documents"
+        },
+        {
+          "name": "eap:gap",
+          "value": "supplier: not in the documents"
+        }
+      ]
+    }
+  ]
+}
