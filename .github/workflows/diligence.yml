@@ -6,8 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Gemini model (free tier)"
+        description: "Gemini model for the agents (free tier)"
         default: "gemini-3.6-flash"
+      check_model:
+        description: "A different Gemini model that checks the answer and proposes checklist improvements (free tier)"
+        default: "gemini-3.1-flash-lite"
       phase:
         description: "Deal phase shown on the deck"
         type: choice
@@ -49,6 +52,7 @@ jobs:
           CHROMA_PERSIST_DIR: ./data/vectors
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           LLM_MODEL: gemini/${{ inputs.model }}
+          ANSWER_CHECK_MODEL: gemini/${{ inputs.check_model }}
           DEAL_PHASE: ${{ inputs.phase }}
           ROUTE_MODE: ${{ inputs.route }}
           PROPOSE_IMPROVEMENTS: ${{ inputs.improve }}

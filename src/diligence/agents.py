@@ -78,8 +78,30 @@ def parse_findings(reply) -> list | None:
     try:
         data = json.loads(text)
     except (ValueError, TypeError):
-        return None
+        data = _first_list(text)  # a list wrapped in a sentence ("Here are the findings: ...") is still read
     return data if isinstance(data, list) else None
+
+
+def _first_list(text: str):
+    """The first complete JSON list in the text, or None. Every finding in it is still checked against its document."""
+    decoder = json.JSONDecoder()
+    for i, ch in enumerate(text):
+        if ch == "[":
+            try:
+                data, _ = decoder.raw_decode(text[i:])
+            except ValueError:
+                continue
+            if isinstance(data, list):
+                return data
+    return None
+
+
+def _what_came_back(reply) -> str:
+    """What the model returned, without its words (the log of a public run is public): for a flag."""
+    finish = getattr(reply, "finish_reason", None)
+    if not (reply.strip() if isinstance(reply, str) else ""):
+        return "an empty reply" + (f" (the model's finish reason: {finish})" if finish else "")
+    return f"a reply of {len(reply)} characters" + (f" (finish reason: {finish})" if finish and finish != "stop" else "")
 
 
 def verify(finding, documents: dict) -> str | None:
@@ -205,11 +227,23 @@ def run_department(department: str, documents: dict, ask, added: tuple = ()) -> 
     prompt = build_prompt(department, docs, added)
     started = time.time()
     reply = ask([{"role": "user", "content": prompt}])
-    seconds = round(time.time() - started, 2)
+    calls, used = 1, len(reply) if isinstance(reply, str) else 0
     raw = parse_findings(reply)
+    if raw is None:  # asked once more, plainly, before the work is flagged as missing (run of 9 Dec 2026)
+        first = _what_came_back(reply)
+        reply = ask([{"role": "user", "content": prompt + "\n\nReply with only the JSON list described above, and "
+                      "nothing else. If there are no findings, reply []."}])
+        calls, used = 2, used + (len(reply) if isinstance(reply, str) else 0)
+        raw = parse_findings(reply)
+        if raw is None:
+            flags.append(f"{department}: the agent's reply was not a list of findings: first {first}, then, asked once "
+                         f"more, {_what_came_back(reply)}; its work is missing, not clean")
+        else:
+            flags.append(f"{department}: the agent's first reply was {first}; it was asked once more and the second reply "
+                         "was read")
+    seconds = round(time.time() - started, 2)
     findings, rejected = [], []
     if raw is None:
-        flags.append(f"{department}: the agent's reply was empty or not a list of findings")
         raw = []
     for item in raw:
         reason = verify(item, docs)
@@ -235,9 +269,9 @@ def run_department(department: str, documents: dict, ask, added: tuple = ()) -> 
                                 else {})})
     return {
         "department": department, "findings": findings, "rejected": rejected, "flags": flags, "documents": docs,
-        "meter": {"seconds": seconds, "model_calls": 1,
+        "meter": {"seconds": seconds, "model_calls": calls,
                   # an estimate (about 4 characters a token), labelled as one: the gateway returns text only
-                  "estimated_tokens": round((len(prompt) + len(reply if isinstance(reply, str) else "")) / 4)},
+                  "estimated_tokens": round((len(prompt) * calls + used) / 4)},
     }
 
 

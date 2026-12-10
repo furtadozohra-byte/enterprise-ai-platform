@@ -23,6 +23,12 @@ def _is_hr(text) -> bool:
     return str(text).lower().startswith("hr") or "hr/" in str(text).lower()
 
 
+def review_chat(messages: list) -> str:
+    """The checking model (ANSWER_CHECK_MODEL), for work that reviews the agents' output: one model does the work and
+    a different one checks it, each with its own free daily requests (run of 9 Dec 2026)."""
+    return chat(messages, model=os.getenv("ANSWER_CHECK_MODEL") or None)
+
+
 def summary_lines(out: dict) -> list:
     """What the run log shows. The log is public on a public repo, so, as in the deck and the handover notes, HR
     wording and HR document names are held back, and the answer check shows only whether it held the answer and how
@@ -99,7 +105,7 @@ def main() -> int:
     # the agents' proposals to improve their own checklists: one model call; nothing changes until a person approves
     if os.environ.get("PROPOSE_IMPROVEMENTS", "yes").strip().lower() != "no":
         try:
-            proposed = improve.propose(out, chat)
+            proposed = improve.propose(out, review_chat)
         except Exception as e:  # the run's results stand without proposals
             proposed = {"proposals": [], "flags": [f"improvement proposals failed ({type(e).__name__}): none this run"]}
         with open("proposals_for_review.yaml", "w", encoding="utf-8") as f:
