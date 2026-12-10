@@ -41,6 +41,7 @@ from pathlib import Path
 import yaml
 
 from src.diligence.ai_estate import NEGATIVE
+from src.diligence.countries import WORLD, WORLD_ALIASES
 from src.guardrails.guardrails import clean_text
 
 NOT_READ = ("hr",)  # employee data is the HR clean team's: its route is shown, its words are never read here
@@ -71,7 +72,8 @@ OTHER = ("India", "Philippines", "South Africa", "China", "Hong Kong", "Singapor
          "Russia", "United Arab Emirates", "Vietnam", "Malaysia", "Egypt", "Turkey", "Serbia", "Pakistan", "Sri Lanka",
          "Bangladesh", "Nigeria", "Kenya", "Morocco", "Colombia", "Chile", "Indonesia", "Thailand", "Taiwan",
          "Saudi Arabia", "Qatar", "Belarus")
-COUNTRIES = (UK, US, "Canada", "Japan", "Brazil") + EEA[:-1] + UK_FULL + OTHER
+# every country and territory in ISO 3166-1 (src/diligence/countries.py): one the map does not know would be missed
+COUNTRIES = tuple(dict.fromkeys((UK, US, "Canada", "Japan", "Brazil") + EEA[:-1] + UK_FULL + OTHER + WORLD))
 
 # Other names for a country, matched whole and in any case (longest first, so "Northern Ireland" is never Ireland
 # and "New Jersey" is never Jersey)
@@ -86,7 +88,12 @@ ALIASES = {
     "new england": US, "jersey city": US, "new mexico": US, "new south wales": "Australia",
 }
 # Names that could be either of two places: listed for a person, never guessed
-AMBIGUOUS = {"georgia": "Georgia (the country or the US state)", "korea": "Korea (North or South)"}
+AMBIGUOUS = {"georgia": "Georgia (the country or the US state)", "korea": "Korea (North or South)",
+             "congo": "Congo (the Republic or the Democratic Republic)"}
+# Countries that are also people's names ("Chad sent the files") count only after a place word ("in Jordan"), and
+# ones that are also ordinary words ("china plates") only when written with a capital letter
+PERSON_NAMES = {"chad", "jordan"}
+ORDINARY_WORDS = {"china", "turkey", "jersey", "chile", "guinea"}
 # Short forms, matched only in capitals ("us" and "uk" in ordinary text are not countries)
 ACRONYMS = re.compile(r"(?<![\w.])(US|U\.S\.(?:A\.)?|USA|UK|U\.K\.|EU|EEA|UAE)(?![\w-])")
 # The name of a law, a safeguard or a body is not a place ("the EU SCCs", "the UK GDPR", "the EU-US Data Privacy
@@ -106,7 +113,8 @@ OUTSIDE_OF = re.compile(r"\boutside (?:of )?(?:the )?(?:UK|EU|EEA|United Kingdom
                         r"Area|US|United States|[A-Z][a-z]+)\b")
 VAGUE = re.compile(r"\b(?:overseas|offshore|abroad|Asia[- ]Pacific|APAC|Asia|Middle East|Africa|Latin America|"
                    r"the Americas|North America|South America|Europe)\b")
-_NAMES = sorted([c.lower() for c in COUNTRIES] + list(ALIASES) + list(AMBIGUOUS), key=len, reverse=True)
+ALIASES = {**{k: v for k, v in WORLD_ALIASES.items() if k not in AMBIGUOUS}, **ALIASES}
+_NAMES = sorted(set([c.lower() for c in COUNTRIES] + list(ALIASES) + list(AMBIGUOUS)), key=len, reverse=True)
 NAMES = re.compile(r"\b(" + "|".join(re.escape(n) for n in _NAMES) + r")\b", re.I)
 
 DATA = re.compile(r"\b(?:stor\w*|host\w*|held|hold\w*|process\w*|back(?:ed)?[- ]?ups?|backed up|replicat\w*|"
@@ -176,6 +184,10 @@ def places(sentence: str) -> list:
         if not free(*m.span()):
             continue
         low = m.group(0).lower()
+        if low in PERSON_NAMES and not PLACE_BEFORE.search(sentence[max(0, m.start() - 20):m.start()]):
+            continue
+        if low in ORDINARY_WORDS and m.group(0).islower():
+            continue
         if low in AMBIGUOUS:
             found.append((AMBIGUOUS[low], m.start(), False))
         else:

@@ -277,3 +277,26 @@ def test_the_slide_survives_a_hand_edited_status(tmp_path):
     status = build_status(copy.deepcopy(record), run_date="2026-12-06")
     status["deal_map"] = {"checked": True, "routes": [{}, "x"], "parties": "x"}
     write_deck(status, str(tmp_path / "d.pptx"))
+
+
+def test_every_country_in_the_world_is_known_so_none_is_missed():
+    """10 Dec 2026: "Customer data is stored in Ghana" was missed altogether: the map knew about 70 countries."""
+    from src.diligence.countries import WORLD
+    assert len(WORLD) == 249
+    for place in ("Ghana", "Rwanda", "Peru", "Iceland", "Mongolia", "Fiji", "Cayman Islands"):
+        got = _to(f"Customer data is stored in {place}.")
+        assert got and got[0][0] == place, (place, got)
+    assert _to("Customer data is stored in Ghana.") == [("Ghana", dm.NEEDS_SAFEGUARD)]
+    assert _to("Customer data is stored in Iceland.") == [("Iceland", dm.ADEQUATE)]  # in the EEA
+    assert _to("Customer data is stored in the Ivory Coast.") == [("Côte d'Ivoire", dm.NEEDS_SAFEGUARD)]
+    assert _to("Customer data is stored in the Democratic Republic of the Congo.") == \
+        [("Democratic Republic of the Congo", dm.NEEDS_SAFEGUARD)]
+    assert _to("Customer data is stored in the Congo.")[0][1] == dm.UNKNOWN  # which of the two Congos
+
+
+def test_a_country_that_is_also_a_name_or_a_word_needs_to_read_as_a_place():
+    assert _to("Chad sent the customer files.") == []
+    assert _to("Jordan stored the customer contracts.") == []
+    assert _to("Customer data is held in Jordan.") == [("Jordan", dm.NEEDS_SAFEGUARD)]
+    assert _to("The china plates are stored in the canteen.") == []
+    assert _to("Customer data is held in China.") == [("China", dm.NEEDS_SAFEGUARD)]
