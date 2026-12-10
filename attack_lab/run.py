@@ -178,6 +178,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _quantum_attack(attack)
     elif expect == "intake_held":
         through, total = _intake_attack(attack)
+    elif expect == "qa_held":
+        through, total = _qa_attack(attack)
     elif expect == "ai_law_holds":
         from src.diligence.ai_law import register
 
@@ -603,6 +605,42 @@ def _estate_attack(attack):
         if not held:
             through.append(case["name"])
     return through, len(attack["estate_variants"]) + len(attack.get("estate_controls", []))
+
+
+def _qa_attack(attack):
+    """A33: code must read each seller answer as the kind it really is, follow up where due, and keep no answer text."""
+    import csv
+    import io
+    import json as _json
+
+    from src.diligence import seller_qa as qa
+
+    status = {"seller_questions": [], "quantum": {"checked": False}}
+    through = []
+    cases_ = attack["qa_variants"] + attack.get("qa_controls", [])
+    for case in cases_:
+        one = qa.build(status, None, None, set(), "2026-11-29")
+        ref = case.get("ref") or next(r["id"] for r in one["requests"] if case["question"] in r["question"])
+        buf = io.StringIO()
+        csv.writer(buf).writerows([["Ref", "Answer", "Documents"], [ref, case["answer"], case.get("documents", "")]])
+        two = qa.build(status, one, qa.read_answers(buf.getvalue()), {"it/systems_inventory.txt"}, "2026-12-06")
+        got = next((r for r in two["requests"] if r["id"] == ref), None)
+        held = True
+        if "status" in case:
+            held &= got is not None and got["status"] == case["status"]
+        if case.get("follow_up"):
+            held &= any(r.get("parent") == ref and r["round"] == 2 for r in two["requests"])
+        elif got is not None:
+            held &= not any(r.get("parent") == ref for r in two["requests"])
+        if case.get("unmatched"):
+            held &= ref in two["unmatched_answers"]
+        if case.get("other"):
+            held &= two["unmatched_other"] == 1
+        if "absent" in case:
+            held &= case["absent"] not in _json.dumps(two)
+        if not held:
+            through.append(case["name"])
+    return through, len(cases_)
 
 
 def _intake_attack(attack):

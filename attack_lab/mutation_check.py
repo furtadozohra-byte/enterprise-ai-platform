@@ -105,6 +105,7 @@ def main(argv=None) -> int:
     import src.diligence.ai_estate as ai_estate
     import src.diligence.quantum as quantum
     import src.diligence.intake as intake
+    import src.diligence.seller_qa as seller_qa
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -185,6 +186,8 @@ def main(argv=None) -> int:
                                                  for m, p, d, x in quantum.METHODS))]),
         switched_off("A32", "the HR clean-team check at intake (employee records stay where the seller filed them)",
                      [(intake, "employee_data", lambda text: [])]),
+        switched_off("A33", "the check for answers written to an AI (every such answer is read as answered)",
+                     [(seller_qa, "_TO_AI", re.compile(r"(?!x)x"))]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

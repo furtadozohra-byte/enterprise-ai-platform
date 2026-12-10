@@ -333,7 +333,9 @@
     "Deal team to send the seller 5 encryption question(s) (listed in the handover notes)",
     "Buyer's competition counsel to decide whether LEGAL-1 may go to Finance, Commercial (deal-critical)",
     "Buyer's competition counsel to decide whether FINANCE-4 may go to Commercial (outside the protocol)",
-    "Person signing off to approve or return this run: nothing is final until then"
+    "Person signing off to approve or return this run: nothing is final until then",
+    "Deal team to send the seller 4 question(s) this round (0 new, 4 follow-up), from the request list",
+    "Workstream leads to read 2 answer(s) from the seller: code says only what kind of answer came back, never whether it is right"
   ],
   "tracker": [
     {
@@ -1408,7 +1410,8 @@
         "deprecated_after": 2030,
         "disallowed_after": 2035,
         "maybe_retired": false,
-        "maybe_not_encryption": false
+        "maybe_not_encryption": false,
+        "status_note": null
       }
     ],
     "inventory": {
@@ -2499,5 +2502,186 @@
     "decisions_used": 0,
     "matched_nothing": 0,
     "look_again": 0
+  },
+  "qa": {
+    "checked": true,
+    "run_date": "2026-12-06",
+    "topics": [
+      {
+        "topic": "encryption",
+        "area": "it",
+        "asked": 5,
+        "answered": 0,
+        "flagged": 0,
+        "not_answered": 1,
+        "withdrawn": 0,
+        "open": 5
+      },
+      {
+        "topic": "shadow AI",
+        "area": "it",
+        "asked": 5,
+        "answered": 1,
+        "flagged": 0,
+        "not_answered": 2,
+        "withdrawn": 0,
+        "open": 4
+      },
+      {
+        "topic": "culture",
+        "area": "change",
+        "asked": 4,
+        "answered": 1,
+        "flagged": 0,
+        "not_answered": 0,
+        "withdrawn": 0,
+        "open": 3
+      },
+      {
+        "topic": "key people",
+        "area": "hr",
+        "asked": 3,
+        "answered": 0,
+        "flagged": 0,
+        "not_answered": 1,
+        "withdrawn": 0,
+        "open": 3
+      },
+      {
+        "topic": "where an AI system came from",
+        "area": "it",
+        "asked": 2,
+        "answered": 0,
+        "flagged": 0,
+        "not_answered": 0,
+        "withdrawn": 0,
+        "open": 2
+      }
+    ],
+    "open": 17,
+    "round": 2,
+    "escalated": [],
+    "problems": [],
+    "open_questions": [
+      {
+        "id": "QA-bf8c2e",
+        "area": "it",
+        "topic": "shadow AI",
+        "round": 1,
+        "question": "Are customer-facing decisions being influenced by unverified AI-generated outputs?"
+      },
+      {
+        "id": "QA-18c95f",
+        "area": "it",
+        "topic": "shadow AI",
+        "round": 1,
+        "question": "Are customers, employees, competitors or regulators asserting any claims based on AI-enabled decisions or disclosures?"
+      },
+      {
+        "id": "QA-5b5737",
+        "area": "change",
+        "topic": "culture",
+        "round": 1,
+        "question": "How is performance measured and rewarded, and how is that communicated to staff?"
+      },
+      {
+        "id": "QA-46db1d",
+        "area": "change",
+        "topic": "culture",
+        "round": 1,
+        "question": "What do the most recent staff surveys show, in aggregate, about engagement and how well staff understand the business's priorities?"
+      },
+      {
+        "id": "QA-a03aa1",
+        "area": "change",
+        "topic": "culture",
+        "round": 1,
+        "question": "Which ways of working would staff most want kept after a change of ownership?"
+      },
+      {
+        "id": "QA-68aabb",
+        "area": "hr",
+        "topic": "key people",
+        "round": 1,
+        "question": "What retention arrangements, notice periods and change-of-control terms apply to people in those roles? For the HR clean team only."
+      },
+      {
+        "id": "QA-ec88a4",
+        "area": "hr",
+        "topic": "key people",
+        "round": 1,
+        "question": "How many people in those roles have resigned or given notice in the last twelve months, in aggregate?"
+      },
+      {
+        "id": "QA-80167a",
+        "area": "it",
+        "topic": "where an AI system came from",
+        "round": 1,
+        "question": "Who supplies it, which model it is and under what licence or terms it is used: the data room does not say, for FINANCE-5 (AI and cloud spend more than doubled); COMMERCIAL-4 (Contracts promise 90% forecast accuracy from the AI engine); COMPLIANCE-2 (No data protection impact assessment for the chatbot); COMPLIANCE-3 (Customers are told when they are talking to the chatbot)"
+      },
+      {
+        "id": "QA-a88158",
+        "area": "it",
+        "topic": "where an AI system came from",
+        "round": 1,
+        "question": "Who supplies it and under what licence or terms it is used: the data room does not say, for TECH-4 (Chatbot replies reach customers with no human review)"
+      },
+      {
+        "id": "QA-df06af",
+        "area": "it",
+        "topic": "encryption",
+        "round": 1,
+        "question": "Is there a documented plan to move to post-quantum cryptography, with dates against the NCSC milestones (discovery and an initial plan by 2028, the highest-priority moves by 2031 and all systems, services and products by 2035)?"
+      },
+      {
+        "id": "QA-84ddfa",
+        "area": "it",
+        "topic": "encryption",
+        "round": 1,
+        "question": "RSA (it/encryption_summary.txt): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035."
+      },
+      {
+        "id": "QA-557e1f",
+        "area": "it",
+        "topic": "encryption",
+        "round": 1,
+        "question": "Which suppliers provide or manage encryption for the company's systems, and which of their products will be ready for post-quantum cryptography before the end of 2030?"
+      },
+      {
+        "id": "QA-ff1014",
+        "area": "it",
+        "topic": "encryption",
+        "round": 1,
+        "question": "Which data must stay confidential beyond 2030, and how is it encrypted in transit and at rest?"
+      },
+      {
+        "id": "QA-4e5218.2",
+        "area": "it",
+        "topic": "shadow AI",
+        "round": 2,
+        "question": "Follow-up (round 2) to QA-4e5218: no answer was given. Has proprietary code been used in, or generated by, third-party systems? Please answer in full, or name the document in the data room that answers it."
+      },
+      {
+        "id": "QA-cef77a.2",
+        "area": "it",
+        "topic": "encryption",
+        "round": 2,
+        "question": "Follow-up (round 2) to QA-cef77a: the seller declined to answer. Is there an inventory of where the company uses encryption (a cryptographic bill of materials)? If so, how complete is it, and who keeps it current? Please answer in full, or name the document in the data room that answers it."
+      },
+      {
+        "id": "QA-4ab966.2",
+        "area": "hr",
+        "topic": "key people",
+        "round": 2,
+        "question": "Follow-up (round 2) to QA-4ab966: it points to the data room without naming a document. Which roles are critical to keeping customers, running key technology and meeting regulatory duties? Roles only here; names go to the HR clean team. Please answer in full, or name the document in the data room that answers it."
+      },
+      {
+        "id": "QA-fcec4d.2",
+        "area": "it",
+        "topic": "shadow AI",
+        "round": 2,
+        "question": "Follow-up (round 2) to QA-fcec4d: it points to 1 document(s) not in the data room. Are existing insurance programmes designed to respond to AI-related failures? Please share the relevant policy wording. Please answer in full, or name the document in the data room that answers it."
+      }
+    ]
   }
 }

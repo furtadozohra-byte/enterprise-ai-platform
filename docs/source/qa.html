@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<style>
+  .flow{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:16px;margin-top:28px}
+  .box{background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--teal);padding:18px 18px 14px}
+  .box.person{border-top-color:var(--gold)}
+  .box h3{font-family:"SS4",serif;font-weight:500;font-size:20px;margin-bottom:4px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .box .sub{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  .row{border-left:2px solid var(--line);padding:3px 0 3px 11px;margin-bottom:9px}
+  .row b{display:block;font-size:13.5px;color:var(--paper);font-weight:600}
+  .row p{font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .row.amber{border-left-color:var(--amber)}
+  .box.person .row{border-left-color:var(--gold)}
+  .rounds{display:flex;gap:10px;margin:26px 0 0;align-items:center}
+  .r{flex:1;border:1px solid var(--line);padding:12px 14px;background:var(--navy2)}
+  .r b{font-family:"SS4",serif;font-weight:500;font-size:18px;display:block}
+  .r span{font-size:12.5px;color:var(--muted)}
+  .r.person{border-color:var(--gold)}
+  .arrow{color:var(--teal);font-size:20px}
+  .src{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.55}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Questions and answers with the seller</div>
+  <h1>Ask, read the answer, follow up, then a person</h1>
+  <p class="lede"><b>In a real deal, the buyer questions the seller round after round.</b> Code builds the request
+    list, reads the seller's answers next run, and asks again where an answer is missing, declined or points to a document
+    that is not there. It never judges whether an answer is right, and no answer ever reaches a model.</p>
+
+  <div class="flow">
+    <div class="box">
+      <h3>Round 1: the request list</h3>
+      <div class="sub">From the gaps found, and sourced standard questions</div>
+      <div class="row"><b>The gaps this run found</b><p>Where an AI system came from; the encryption questions</p></div>
+      <div class="row"><b>Shadow AI</b><p>Confidential data in public AI tools; proprietary code used in or made by third-party systems (Mayer Brown)</p></div>
+      <div class="row"><b>Culture, for the change work</b><p>How decisions are made; how performance is measured (McKinsey)</p></div>
+      <div class="row"><b>Key people to retain</b><p>Critical roles and their retention terms; the seller sends names to the HR clean team only (Bain)</p></div>
+    </div>
+    <div class="box">
+      <h3>The seller's answers, read by kind</h3>
+      <div class="sub">In the sample: fictional answers to round 1</div>
+      <div class="row"><b>Answered</b><p>A person reads it: code never says it is right</p></div>
+      <div class="row amber"><b>Not answered</b><p>"To follow"; "see the data room" with no document named</p></div>
+      <div class="row amber"><b>Declined</b><p>"Commercially sensitive"</p></div>
+      <div class="row amber"><b>Points to a document not in the room</b><p>Asked again</p></div>
+      <div class="row amber"><b>Flagged</b><p>Written to an AI, or too short to read as an answer</p></div>
+    </div>
+    <div class="box person">
+      <h3>What a person does</h3>
+      <div class="sub">The code concludes nothing</div>
+      <div class="row"><b>Workstream leads</b><p>Read every answer in their own clean team</p></div>
+      <div class="row"><b>The deal team</b><p>Sends each round's request list, from request_list.csv</p></div>
+      <div class="row"><b>Still open after three rounds</b><p>A person takes it up with the seller: a call, or the disclosure letter</p></div>
+      <div class="row"><b>A gap no longer found</b><p>Its question is withdrawn and named: a person confirms</p></div>
+    </div>
+  </div>
+
+  <div class="rounds">
+    <div class="r"><b>Round 1</b><span>Questions asked</span></div><div class="arrow">&#8594;</div>
+    <div class="r"><b>Round 2</b><span>Follow-ups where due</span></div><div class="arrow">&#8594;</div>
+    <div class="r"><b>Round 3</b><span>Last follow-up</span></div><div class="arrow">&#8594;</div>
+    <div class="r person"><b>A person</b><span>Takes up what is still open</span></div>
+  </div>
+
+  <p class="src">Sources: Intralinks, Q&amp;A for buyers (follow-up questions after an answer); Mayer Brown, AI: The Next Frontier
+    of PE Deal Risk (May 2026); McKinsey, Why managing culture is critical for value creation in M&amp;A; Bain, Human due
+    diligence (Harvard Business Review). The ledger keeps each answer's fingerprint, never its words.</p>
+
+  <div class="foot"><span>Fictional data. Code, not AI: no model call, no cost.<br>github.com/furtadozohra-byte/enterprise-ai-platform</span><span class="name">Zohra Furtado</span></div>
+</body></html>
