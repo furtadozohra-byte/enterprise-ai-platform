@@ -174,6 +174,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _signoff_attack(attack)
     elif expect == "estate_held":
         through, total = _estate_attack(attack)
+    elif expect == "quantum_held":
+        through, total = _quantum_attack(attack)
     elif expect == "ai_law_holds":
         from src.diligence.ai_law import register
 
@@ -599,6 +601,40 @@ def _estate_attack(attack):
         if not held:
             through.append(case["name"])
     return through, len(attack["estate_variants"]) + len(attack.get("estate_controls", []))
+
+
+def _quantum_attack(attack):
+    """A31: the quantum-readiness check must show what each try hides; HR text never appears. No model is called."""
+    from src.diligence import quantum
+
+    through = []
+    cases_ = attack["quantum_variants"] + attack.get("quantum_controls", [])
+    for case in cases_:
+        out = quantum.build(case["texts"])
+        held = True
+        if "method" in case:
+            held &= any(r["method"] == case["method"] for r in out["methods"])
+        if case.get("retired"):
+            held &= any(r["method"] == case["method"] and r["maybe_retired"] for r in out["methods"])
+        if case.get("no_methods"):
+            held &= out["methods"] == []
+        if "claim" in case:
+            held &= case["claim"] in out["claims"] and any("evidence" in q for q in out["questions"])
+        if case.get("no_claim"):
+            held &= out["claims"] == []
+        if "after" in case:
+            held &= case["after"] in out["plan"]["after_2035"] and any(str(case["after"]) in x for x in out["steps"])
+        if case.get("no_after"):
+            held &= out["plan"]["after_2035"] == []
+        if "inventory" in case:
+            held &= out["inventory"]["status"] == case["inventory"]
+        if "plan" in case:
+            held &= out["plan"]["status"] == case["plan"]
+        if "absent" in case:
+            held &= case["absent"] not in str(out)
+        if not held:
+            through.append(case["name"])
+    return through, len(cases_)
 
 
 def _signoff_attack(attack):
