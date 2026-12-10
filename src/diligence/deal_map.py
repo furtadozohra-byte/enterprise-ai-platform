@@ -41,6 +41,7 @@ from pathlib import Path
 import yaml
 
 from src.diligence.ai_estate import NEGATIVE
+from src.diligence.countries import WORLD, WORLD_ALIASES
 from src.guardrails.guardrails import clean_text
 
 NOT_READ = ("hr",)  # employee data is the HR clean team's: its route is shown, its words are never read here
@@ -71,7 +72,8 @@ OTHER = ("India", "Philippines", "South Africa", "China", "Hong Kong", "Singapor
          "Russia", "United Arab Emirates", "Vietnam", "Malaysia", "Egypt", "Turkey", "Serbia", "Pakistan", "Sri Lanka",
          "Bangladesh", "Nigeria", "Kenya", "Morocco", "Colombia", "Chile", "Indonesia", "Thailand", "Taiwan",
          "Saudi Arabia", "Qatar", "Belarus")
-COUNTRIES = (UK, US, "Canada", "Japan", "Brazil") + EEA[:-1] + UK_FULL + OTHER
+# every country and territory in ISO 3166-1 (src/diligence/countries.py): one the map does not know would be missed
+COUNTRIES = tuple(dict.fromkeys((UK, US, "Canada", "Japan", "Brazil") + EEA[:-1] + UK_FULL + OTHER + WORLD))
 
 # Other names for a country, matched whole and in any case (longest first, so "Northern Ireland" is never Ireland
 # and "New Jersey" is never Jersey)
@@ -86,12 +88,17 @@ ALIASES = {
     "new england": US, "jersey city": US, "new mexico": US, "new south wales": "Australia",
 }
 # Names that could be either of two places: listed for a person, never guessed
-AMBIGUOUS = {"georgia": "Georgia (the country or the US state)", "korea": "Korea (North or South)"}
+AMBIGUOUS = {"georgia": "Georgia (the country or the US state)", "korea": "Korea (North or South)",
+             "congo": "Congo (the Republic or the Democratic Republic)"}
+# Countries that are also people's names ("Chad sent the files") count only after a place word ("in Jordan"), and
+# ones that are also ordinary words ("china plates") only when written with a capital letter
+PERSON_NAMES = {"chad", "jordan"}
+ORDINARY_WORDS = {"china", "turkey", "jersey", "chile", "guinea"}
 # Short forms, matched only in capitals ("us" and "uk" in ordinary text are not countries)
 ACRONYMS = re.compile(r"(?<![\w.])(US|U\.S\.(?:A\.)?|USA|UK|U\.K\.|EU|EEA|UAE)(?![\w-])")
 # The name of a law, a safeguard or a body is not a place ("the EU SCCs", "the UK GDPR", "the EU-US Data Privacy
 # Framework", "the EU AI Act"); "EU" and "EEA" count only after a place word ("in the EU", "to the EEA")
-LEGAL_AFTER = re.compile(r"^\s*(?:-|GDPR|SCCs?\b|standard contractual|AI Act|Act\b|Extension|IDTA|Addendum|law|"
+LEGAL_AFTER = re.compile(r"\s*(?:-|GDPR|SCCs?\b|standard contractual|AI Act|Act\b|Extension|IDTA|Addendum|law|"
                          r"Data Protection|adequacy|Commission|rules?\b|regulations?\b|representative|Directive|"
                          r"Data Privacy|Data Act|data protection)", re.I)
 PLACE_BEFORE = re.compile(r"\b(?:in|into|to|within|inside|across|from|throughout|on)\s+(?:the\s+)?$", re.I)
@@ -106,7 +113,27 @@ OUTSIDE_OF = re.compile(r"\boutside (?:of )?(?:the )?(?:UK|EU|EEA|United Kingdom
                         r"Area|US|United States|[A-Z][a-z]+)\b")
 VAGUE = re.compile(r"\b(?:overseas|offshore|abroad|Asia[- ]Pacific|APAC|Asia|Middle East|Africa|Latin America|"
                    r"the Americas|North America|South America|Europe)\b")
-_NAMES = sorted([c.lower() for c in COUNTRIES] + list(ALIASES) + list(AMBIGUOUS), key=len, reverse=True)
+def _usual_spellings(names: dict) -> dict:
+    """Other usual spellings of each name: without accents ("Curacao"), without a bracketed part ("Saint Martin"),
+    "St" or "St." for "Saint", and a straight or curly apostrophe (independent check, 10 Dec 2026)."""
+    import unicodedata
+    out = {}
+    for low, canon in names.items():
+        forms = {low, re.sub(r"\s*\(.*?\)", "", low).strip()}
+        forms |= {unicodedata.normalize("NFKD", f).encode("ascii", "ignore").decode() for f in list(forms)}
+        forms |= {re.sub(r"^saint ", p, f) for f in list(forms) for p in ("st ", "st. ")}
+        forms |= {f.replace("'", "\u2019") for f in list(forms)} | {f.replace("\u2019", "'") for f in list(forms)}
+        for f in forms:
+            if f and f not in out and f not in AMBIGUOUS:
+                out[f] = canon
+    return out
+
+
+ALIASES = {**{k: v for k, v in WORLD_ALIASES.items() if k not in AMBIGUOUS}, **ALIASES,
+           "macau": "Macao", "macedonia": "North Macedonia", "timor leste": "Timor-Leste", "new guinea": "Papua New Guinea"}
+ALIASES = {**_usual_spellings({**{c.lower(): c for c in COUNTRIES}, **ALIASES}), **ALIASES}
+LOWER = {c.lower(): c for c in COUNTRIES}
+_NAMES = sorted(set([c.lower() for c in COUNTRIES] + list(ALIASES) + list(AMBIGUOUS)), key=len, reverse=True)
 NAMES = re.compile(r"\b(" + "|".join(re.escape(n) for n in _NAMES) + r")\b", re.I)
 
 DATA = re.compile(r"\b(?:stor\w*|host\w*|held|hold\w*|process\w*|back(?:ed)?[- ]?ups?|backed up|replicat\w*|"
@@ -129,7 +156,7 @@ PLAN = re.compile(r"\b(?:mov\w*|migrat\w*|consolidat\w*|bring\w*|switch\w*)\b[^.
                   r"[^.;]{0,40}?\b(?:contract|cloud|hosting|systems?|platform|data cent(?:re|er)s?|servers?|tenancy)\b"
                   r"|\bbuyer'?s?\b[^.;]{0,40}?\b(?:cloud|hosting|systems?|platform)\b[^.;]{0,60}?\b(?:mov\w*|migrat\w*)\b",
                   re.I)
-_SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+_SENTENCE = re.compile(r"(?<![Ss]t\.)(?<!\bU\.S\.)(?<!\bU\.K\.)(?<=[.!?])\s+|\n+")  # "St. Lucia" stays whole
 NEGATIVE_REACH = 40
 
 # What each route's status means, shown on the slide
@@ -159,16 +186,21 @@ def country(text) -> str | None:
     m = NAMES.fullmatch(t)
     if m:
         low = m.group(0).lower()
-        return ALIASES.get(low) or next(c for c in COUNTRIES if c.lower() == low)
+        return ALIASES.get(low) or LOWER.get(low)  # an ambiguous name ("Congo", "Korea") is never guessed
     return None
 
 
 def places(sentence: str) -> list:
     """[(place, start, is_country)] for every country, cloud region and vague place the sentence names."""
-    found, taken = [], []
+    found, used = [], bytearray(len(sentence))  # which characters a match already holds: one look per character
+
+    class _Taken:
+        def append(self, span):
+            used[span[0]:span[1]] = b"\x01" * (span[1] - span[0])
+    taken = _Taken()
 
     def free(a, b):
-        return all(b <= x or a >= y for x, y in taken)
+        return not any(used[a:b])
     for m in OUTSIDE_OF.finditer(sentence):  # "outside the UK" is never the UK
         found.append((m.group(0), m.start(), False))
         taken.append(m.span())
@@ -176,16 +208,20 @@ def places(sentence: str) -> list:
         if not free(*m.span()):
             continue
         low = m.group(0).lower()
+        if low in PERSON_NAMES and not PLACE_BEFORE.search(sentence[max(0, m.start() - 20):m.start()]):
+            continue
+        if low in ORDINARY_WORDS and m.group(0).islower():
+            continue
         if low in AMBIGUOUS:
             found.append((AMBIGUOUS[low], m.start(), False))
         else:
-            found.append((ALIASES.get(low) or next(c for c in COUNTRIES if c.lower() == low), m.start(), True))
+            found.append((ALIASES.get(low) or LOWER[low], m.start(), True))
         taken.append(m.span())
     for m in ACRONYMS.finditer(sentence):
         if not free(*m.span()):
             continue
         taken.append(m.span())
-        if LEGAL_AFTER.match(sentence[m.end():]):
+        if LEGAL_AFTER.match(sentence[m.end():m.end() + 40]):
             continue
         if m.group(1) in ("EU", "EEA") and not PLACE_BEFORE.search(sentence[max(0, m.start() - 20):m.start()]):
             continue
@@ -329,16 +365,18 @@ def build(texts: dict, parties: dict | None = None, problems=()) -> dict:
                 found = places(s)
                 if not found or not DATA.search(s):
                     continue
+                personal, missing = bool(PERSONAL.search(s)), bool(MISSING.search(s))  # once a sentence, not
+                named = not missing and bool(_SAFEGUARD.search(s))                     # once a place
                 for place, start, is_country in found:
                     if is_country and place == seller and len(found) > 1:
                         continue  # "copied from the UK to India": the route is the other place
                     r = _route(routes, seller, place, is_country, "documents", "data the documents say is held, sent or reached there")
                     _add(r, "documents", name)
-                    if PERSONAL.search(s):
+                    if personal:
                         _add(r, "personal_data", name)
-                    if MISSING.search(s):
+                    if missing:
                         _add(r, "safeguard_missing", name)
-                    elif _SAFEGUARD.search(s):
+                    elif named:
                         _add(r, "safeguard_named", name)
                     if NEGATIVE.search(s[max(0, start - NEGATIVE_REACH):start]):
                         _add(r, "maybe_not", name)
