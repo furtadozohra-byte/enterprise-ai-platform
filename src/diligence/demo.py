@@ -9,7 +9,7 @@ import sys
 
 from langchain_core.messages import HumanMessage
 
-from src.diligence import deal_memory, improve, seller_qa
+from src.diligence import ai_bom, deal_memory, improve, seller_qa
 from src.llm_gateway import chat
 from src.diligence.handover import write_handover
 from src.diligence.status_deck import add_qa, build_status, save_status, write_deck
@@ -109,6 +109,13 @@ def main() -> int:
     with open("request_list.csv", "w", encoding="utf-8", newline="") as f:
         f.write(seller_qa.request_list_csv(ledger))
     save_status(status, "status.json")
+    # the inherited AI estate as a CycloneDX AI-BOM, for the buyer's own tools; none if the estate was not checked
+    bom, why_not = ai_bom.build(status)
+    if bom is None:
+        out["security_flags"] = list(out.get("security_flags") or []) + [why_not]
+    else:
+        with open("ai_bom.cdx.json", "w", encoding="utf-8") as f:
+            f.write(ai_bom.to_json(bom))
     write_deck(status, "status_deck.pptx")  # the IMO weekly status deck for this run
     write_handover(status, record, "handover.md")  # one handover note per workstream, for the person taking over
     # the agents' proposals to improve their own checklists: one model call; nothing changes until a person approves

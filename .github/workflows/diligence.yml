@@ -72,3 +72,6 @@ jobs:
             handover.md
             decisions_for_review.yaml
             proposals_for_review.yaml
+            qa_ledger.json
+            request_list.csv
+            ai_bom.cdx.json

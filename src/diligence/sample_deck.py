@@ -19,7 +19,7 @@ from langchain_core.messages import HumanMessage  # noqa: E402
 import src.workflows.ma_workflow_mcp as wf  # noqa: E402
 from src.diligence.identity import serve_read
 from src.diligence.handover import write_handover
-from src.diligence import seller_qa
+from src.diligence import ai_bom, seller_qa
 from src.diligence.status_deck import add_qa, build_status, save_status, write_deck
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -350,6 +350,10 @@ def main() -> None:
     ledger = sample_qa(status, record)
     add_qa(status, ledger)
     save_status(status, str(OUT / "status_sample.json"))
+    bom, why_not = ai_bom.build(status)
+    if bom is None:
+        raise SystemExit(why_not)
+    (OUT / "ai_bom_sample.cdx.json").write_text(ai_bom.to_json(bom), encoding="utf-8")
     write_deck(status, str(OUT / "status_deck_sample.pptx"))
     write_handover(status, record, str(OUT / "handover_sample.md"))
     print(f"Overall {status['overall']}; decisions {len(status['decisions'])}; disputes {len(status['disputes'])}; "
