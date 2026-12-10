@@ -162,8 +162,7 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="eyebrow">The deal map · a multinational seller, country by country</div>
   <h1>{n} group companies, {n_low} countries: {red} need a safeguard before their people's data reaches the UK buyer</h1>
   <p class="lede"><b>A multinational deal moves personal data out of every country it touches.</b> Code maps each group
-    company's own routes to the buyer and to the data room, and names that country's rule, read from its own regulator or
-    statute. Brazil's data may go to the Irish data room, but needs a safeguard to reach the UK buyer. General Counsel decides.</p>
+    company's own routes to the buyer and to the data room, and names that country's own rule. Brazil's data may go to the Irish data room, but needs a safeguard to reach the UK buyer. General Counsel decides.</p>
 
   <div class="mapbox"><svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg"><defs>{masks}<marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><path class="grat" d="{grat}"/><path class="land" d="{land}"/>{arcs}{dots}<g class="hubs"><circle class="pt" cx="{bx}" cy="{by}" r="7"/><circle class="pt" cx="{rx}" cy="{ry}" r="5.5"/><path d="M{bx},{by} l38,-34 h8" fill="none" stroke="#F2EFE8" stroke-width="1"/><text class="hub" x="{bx}" y="{by}" dx="50" dy="-30" text-anchor="start">Buyer (UK)</text><text class="hub" x="{rx}" y="{ry}" dx="-10" dy="10" text-anchor="end">Data room (Ireland)</text></g></svg></div>
   <div class="key"><span><i></i>To the buyer's reviewers</span><span><i class="dash"></i>To the data room</span>
@@ -175,18 +174,18 @@ TEMPLATE = """<!DOCTYPE html>
   </div>
 
   <div class="how">
-    <div><b>Nine rule books, each from its own regulator</b><p>Switzerland, Brazil, India, China, Singapore, Japan,
-      South Africa, Nigeria and Kenya, read on 10 Dec 2026, alongside the UK and EU lists. A seller anywhere else is
+    <div><b>Nine rule books, from each country's own law</b><p>Switzerland, Brazil, India, China, Singapore, Japan,
+      South Africa, Nigeria and Kenya, read on 10 Dec 2026 from the regulator or statute, or a law firm's report of it, alongside the UK and EU lists. A seller anywhere else is
       outside this check, never given another country's rule.</p></div>
     <div><b>One country's yes is not another's</b><p>The EU finds Japan adequate; Switzerland does not. Japan
       recognises the EEA and the UK, nothing else. India's own transfer rule starts in May 2027, so it shows amber.</p></div>
     <div><b>Never guessed, never dropped</b><p>A group company in a place the map does not know is named as a problem.
-      A record edited to drop one company's route, or to soften one, is treated as damaged. Tested by attack A35.</p></div>
+      A record edited to drop, soften or redirect one company's route is treated as damaged. Tested by attack A35.</p></div>
   </div>
 
   <p class="src">Sources, read on 10 Dec 2026: Swiss Federal Office of Justice, Annex 1 to the Data Protection
-    Ordinance, and FDPIC; ANPD Resolutions CD/ANPD 32/2026 and 19/2024 (Baker McKenzie); Japan's PPC (Baker McKenzie,
-    15 Jan 2026); Singapore PDPC, Transfer Limitation Obligation; Cyberspace Administration of China, 2024 provisions;
+    Ordinance, and FDPIC; ANPD Resolution CD/ANPD 32/2026 (Baker McKenzie) and the ANPD on Resolution 19/2024; Japan's PPC (Baker McKenzie,
+    15 Jan 2026); Singapore PDPC, Transfer Limitation Obligation; Cyberspace Administration of China, 2024 provisions, and the PIPL (DigiChina translation);
     India's DPDP Act and Rules (Hogan Lovells); South Africa, POPIA sections 57 and 72 (CMS); Nigeria NDPC, GAID 2025;
     Kenya ODPC, Guidance Note on Cross-border Data Transfers. Map outline: Natural Earth (public domain). Fictional
     group. Not legal advice.</p>

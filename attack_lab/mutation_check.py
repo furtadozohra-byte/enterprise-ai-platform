@@ -200,8 +200,10 @@ def main(argv=None) -> int:
         switched_off("A35", "each group company's own routes (only the head company's are mapped)",
                      [(deal_map, "build", (lambda build: lambda texts, parties=None, problems=(): build(
                          texts, {k: v for k, v in (parties or {}).items() if k != "entities"}, problems))(deal_map.build))]),
-        switched_off("A35", "the check that a hand-edited record kept every group company's routes",
-                     [(deal_map, "missing_group_routes", lambda routes, entities, hr_present: [])]),
+        switched_off("A35", "the check that a hand-edited record still matches the map's own working (routes, wording, "
+                     "destinations, group companies, questions, steps)", [(deal_map, "tampered", lambda m: [])]),
+        switched_off("A35", "the rule that an ambiguous name (Georgia, Congo, Korea) is never guessed as a setting",
+                     [(deal_map, "AMBIGUOUS", {})]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

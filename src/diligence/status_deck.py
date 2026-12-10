@@ -491,7 +491,7 @@ def deal_map_status(m) -> dict:
         if not {"due diligence", "data room"} <= kinds or (m["hr_present"] and "HR clean team" not in kinds):
             checked = False
         # every group company of a multinational seller keeps its own routes to the buyer and the data room
-        if checked and dmap.missing_group_routes(m["routes"], entities, m["hr_present"]):
+        if checked and dmap.tampered(m):  # hand-edited: wording, destinations, group companies, questions, steps
             checked = False
     if not checked:
         return {"checked": False, "routes": [], "parties": {}, "questions": [], "steps": [], "problems": [],
@@ -1158,7 +1158,7 @@ def write_deck(status: dict, path: str) -> str:
               "assessment; European Commission, Standard Contractual Clauses. Data room disclosure: Taylor Wessing, "
               "Dealing with cross-border transfers and other data protection issues in M&A deals. Rule books for a "
               "seller in Switzerland, Brazil, India, China, Singapore, Japan, South Africa, Nigeria or Kenya, each from "
-              "that country's regulator or statute, read on 10 Dec 2026 (sources in the code and SOURCES.md); any other "
+              "that country's regulator or statute, or a law firm's report of it, read on 10 Dec 2026 (sources in the code and SOURCES.md); any other "
               "seller country is outside this check. "
               + str(dm.get("coverage") or "") + ". Not legal advice."]
           + [f"Group company: {e['name']} ({e['country']})." for e in dm.get("entities") or []]

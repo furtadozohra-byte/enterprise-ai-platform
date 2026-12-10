@@ -17,7 +17,8 @@ For each route it says which rule applies, from fixed lists:
     EU-US Data Privacy Framework and Canada for commercial organisations; otherwise a safeguard such as the EU
     standard contractual clauses, or an exception;
   - from Switzerland, Brazil, India, China, Singapore, Japan, South Africa, Nigeria or Kenya: that country's own rule
-    book (RULEBOOKS below), read from its regulator or statute on 10 Dec 2026; one country's adequacy finding is never
+    book (RULEBOOKS below), read on 10 Dec 2026 from its regulator or statute,
+    or a law firm's report of it; one country's adequacy finding is never
     borrowed for another;
   - from anywhere else: outside this check (local law applies).
 A multinational seller's group companies (seller_entities in the settings) each get their own routes to the buyer,
@@ -183,13 +184,13 @@ EU_RULE = "EU GDPR Chapter V"
 KINDS = ("documents", "due diligence", "data room", "HR clean team", "buyer's plan")
 
 # Country rule books (read on 10 Dec 2026): where personal data may go FROM a seller outside the UK and the EU, each from
-# that country's own regulator or statute. "adequate" lists the places its law recognises; "partial" the places it
+# that country's own regulator or statute, or a law firm's report of it. "adequate" lists the places its law recognises; "partial" the places it
 # recognises only in part; "otherwise" what is needed for anywhere else. A country not here is outside this check.
 EEA_ONLY = EEA[:-1]
 RULEBOOKS = {
     "Switzerland": {
         "law": "Swiss FADP Article 16", "adj": "Swiss", "read": "10 Dec 2026",
-        "adequate": EEA_ONLY + ("Andorra", "Argentina", "Faroe Islands", "Gibraltar", "Guernsey", "Isle of Man",
+        "adequate": EEA + ("Andorra", "Argentina", "Faroe Islands", "Gibraltar", "Guernsey", "Isle of Man",
                                 "Israel", "Jersey", "Monaco", "New Zealand", UK, "Uruguay"),
         "partial": {"Canada": "only where PIPEDA, or a provincial act much like it, applies",
                     US: "only for organisations certified under the Swiss-US Data Privacy Framework"},
@@ -202,7 +203,7 @@ RULEBOOKS = {
                     "https://www.edoeb.admin.ch/en/cross-border-transfer-of-personal-data"]},
     "Brazil": {
         "law": "LGPD Article 33", "adj": "Brazilian", "read": "10 Dec 2026",
-        "adequate": EEA_ONLY,  # Resolution CD/ANPD 32/2026 (26 Jan 2026): the EU, with Iceland, Liechtenstein, Norway
+        "adequate": EEA,  # Resolution CD/ANPD 32/2026 (26 Jan 2026): the EU, with Iceland, Liechtenstein, Norway
         "partial": {},
         "otherwise": ("no Brazilian adequacy decision (the ANPD recognises only the EU and the EEA, Resolution CD/ANPD "
                       "32/2026): the ANPD standard contractual clauses (Resolution CD/ANPD 19/2024), adopted without "
@@ -210,11 +211,14 @@ RULEBOOKS = {
                       "Article 33"),
         "ask": "the ANPD standard contractual clauses, or clauses or binding corporate rules the ANPD approved",
         "short": "Needs a safeguard: no Brazilian adequacy",
-        "sources": ["https://www.bakermckenzie.com/en/insight/publications/2026/01/brazil-and-european-union-mutual-data-protection-adequacy-decision"]},
+        "sources": ["https://www.bakermckenzie.com/en/insight/publications/2026/01/brazil-and-european-union-mutual-data-protection-adequacy-decision",
+                    "https://www.gov.br/anpd/pt-br/assuntos/assuntos-internacionais/international-affairs"]},
     "Japan": {
         "law": "APPI Article 28", "adj": "Japanese", "read": "10 Dec 2026",
-        "adequate": EEA_ONLY + (UK,),  # the countries the PPC has designated
+        "adequate": EEA + (UK,),  # the countries the PPC has designated
         "partial": {},
+        "covered_note": ("for the overseas transfer rule (Article 28) only: giving data to any third party still needs "
+                         "consent or an exception under Article 27"),
         "otherwise": ("not a country the PPC recognises (only the EEA and the UK): the person's consent after being told "
                       "the country, its protection system and the recipient's measures, or a recipient with a system "
                       "meeting the PPC's standards (a data transfer agreement, or APEC or Global CBPR certification)"),
@@ -233,19 +237,27 @@ RULEBOOKS = {
         "sources": ["https://pdpc.gov.sg/Guidelines-and-Consultation/2020/03/Advisory-Guidelines-on-Key-Concepts-in-the-Personal-Data-Protection-Act"]},
     "China": {
         "law": "PIPL Article 38", "adj": "Chinese", "read": "10 Dec 2026", "adequate": (), "partial": {},
-        "otherwise": ("China lists no country: a CAC security assessment, the CAC standard contract filed with the "
-                      "provincial CAC, or certification, unless an exemption in the CAC's 2024 provisions applies (such "
-                      "as cross-border HR management, a contract with the person, or fewer than 100,000 people's "
-                      "non-sensitive data a year by a company that is not a critical operator); separate consent and an "
-                      "impact assessment are still needed (PIPL Articles 39 and 55)"),
+        "otherwise": ("China lists no country: a CAC security assessment is required for a critical operator, for "
+                      "important data, or for more than 1 million people's non-sensitive or 10,000 people's sensitive "
+                      "personal information a year; otherwise the CAC standard contract filed with the provincial CAC, "
+                      "or certification; unless an exemption in the CAC's 2024 provisions applies (such as cross-border "
+                      "HR management strictly necessary under lawful labour rules or collective contracts, a contract "
+                      "with the person, or fewer than 100,000 people's non-sensitive personal information since 1 "
+                      "January, with no important data, by a company that is not a critical operator); the PIPL's own "
+                      "duties to inform and get separate consent (Article 39) and to assess the impact (Article 55) "
+                      "still apply"),
         "ask": "the CAC security assessment, the filed CAC standard contract or certification, or the exemption relied on",
         "short": "Needs a CAC route or an exemption",
-        "sources": ["https://www.cac.gov.cn/2024-03/22/c_1712776625820516.htm"]},
+        "sources": ["https://www.cac.gov.cn/2024-03/22/c_1712776625820516.htm",
+                    "https://digichina.stanford.edu/work/translation-personal-information-protection-law-of-the-peoples-republic-of-china-effective-nov-1-2021/"]},
     "India": {
         "law": "DPDP Act 2023 section 16", "adj": "Indian", "read": "10 Dec 2026", "adequate": (), "partial": {},
         "allowed": ("India's DPDP Act allows transfers except to countries the Government restricts, under any "
-                    "conditions it sets (section 16, Rule 15); none is restricted yet, and the rule starts in May 2027, "
-                    "18 months after the Rules of 13 Nov 2025; sector rules may still apply: a person checks"),
+                    "conditions it sets (section 16, Rule 15); none is restricted yet; as notified, the rule starts on "
+                    "13 May 2027 (a 2026 proposal to bring it forward had not been notified when this was read: a "
+                    "person checks the Gazette); until then the older IT Act rules on sensitive personal data may still "
+                    "apply, a Significant Data Fiduciary may be told to keep some data in India (Rule 13(4)), and "
+                    "sector rules may apply: a person checks"),
         "ask": "any Indian sector rule that keeps this data in India",
         "short": "Allowed: DPDP transfer rule from May 2027",
         "sources": ["https://www.hlc.com/en/publications/indias-digital-personal-data-protection-act-2023-brought-into-force-"]},
@@ -261,7 +273,8 @@ RULEBOOKS = {
     "Nigeria": {
         "law": "Nigeria Data Protection Act 2023 sections 41 to 43", "adj": "Nigerian", "read": "10 Dec 2026",
         "adequate": (), "partial": {},
-        "otherwise": ("the NDPC has published no adequacy decision: an instrument the NDPC approves (binding corporate "
+        "otherwise": ("no adequacy decision under the NDPA (GAID Schedule 2 mentions an older adequacy whitelist: a "
+                      "person checks whether it still applies): an instrument the NDPC approves (binding corporate "
                       "rules, standard contractual clauses, a code of conduct or a certification) or another basis in "
                       "section 43, such as informed consent (GAID 2025, Article 45 and Schedule 5)"),
         "ask": "the NDPC-approved instrument relied on, or the section 43 basis",
@@ -273,7 +286,8 @@ RULEBOOKS = {
         "otherwise": ("the Data Commissioner has made no adequacy decision: appropriate safeguards the company can prove "
                       "to the Data Commissioner on request, necessity, or consent (Regulation 40); sensitive data needs "
                       "consent and confirmed safeguards (section 49), and data processed for the state's strategic "
-                      "interests stays in Kenya (section 50)"),
+                      "interests must go through a server and data centre in Kenya, or keep at least one serving copy "
+                      "there (section 50, Regulation 26)"),
         "ask": "the safeguards the company can prove to the Data Commissioner, and consent for any sensitive data",
         "short": "Needs provable safeguards",
         "sources": ["https://www.odpc.go.ke/wp-content/uploads/2026/04/Guidance-Note-on-Cross-border-Data-Transfers.pdf"]},
@@ -291,6 +305,8 @@ def country(text) -> str | None:
     if not isinstance(text, str) or not text.strip():
         return None
     t = clean_text(text.strip())[0]
+    if t.lower() in AMBIGUOUS:  # "Georgia", "Congo", "Korea": the country or another place, never guessed
+        return None
     if t == EEA_UNNAMED or t in COUNTRIES:
         return t
     if t in _ACRONYM:
@@ -298,7 +314,9 @@ def country(text) -> str | None:
     m = NAMES.fullmatch(t)
     if m:
         low = m.group(0).lower()
-        return ALIASES.get(low) or LOWER.get(low)  # an ambiguous name ("Congo", "Korea") is never guessed
+        if low in AMBIGUOUS:  # "Georgia", "Congo", "Korea": never guessed
+            return None
+        return ALIASES.get(low) or LOWER.get(low)
     return None
 
 
@@ -389,7 +407,8 @@ def rule(origin, destination, is_country=True) -> tuple:
         if "allowed" in book:
             return book["law"], ALLOWED, book["allowed"]
         if destination in book["adequate"]:
-            return book["law"], ADEQUATE, f"{book['adj']} law recognises {_in(destination)}"
+            return book["law"], ADEQUATE, f"{book['adj']} law recognises {_in(destination)}" + (
+                f", {book['covered_note']}" if book.get("covered_note") else "")
         if destination in book["partial"]:
             return book["law"], ADEQUATE_IF, (f"{book['adj']} recognition {book['partial'][destination]}; "
                                               "otherwise a safeguard")
@@ -425,6 +444,9 @@ def short(origin, destination, status, condition) -> str:
     return "A person checks: " + condition
 
 
+SETTINGS = ("seller", "buyer", "data_room", "buyer_hosting", "seller_entities")
+
+
 def load_parties(path) -> tuple:
     """({seller, buyer, data_room, buyer_hosting}, problems) from the deal team's settings file. A missing file gives
     every party as not given; a value the map does not know as a country is not guessed."""
@@ -440,6 +462,10 @@ def load_parties(path) -> tuple:
     problems = []
     if not isinstance(raw, dict):
         return parties, ["the deal parties file is not a list of settings: where the parties are is not known"]
+    for key in raw:
+        if key not in SETTINGS:
+            problems.append(f"the deal parties file has a setting the map does not know ({str(key)[:40]}): a person "
+                            "checks it is not a misspelt one, and nothing in it is mapped")
     for key in list(parties):
         value = raw.get(key)
         if value is None:
@@ -463,7 +489,12 @@ def load_parties(path) -> tuple:
                 problems.append(f"group company {i} in the deal parties file has no name or a country the map does not "
                                 "know: left out, and a person maps it")
                 continue
-            parties["entities"].append({"name": clean_text(name.strip())[0], "country": c})
+            entity = {"name": clean_text(name.strip())[0], "country": c}
+            if entity in parties["entities"]:
+                problems.append(f"group company {i} in the deal parties file repeats an earlier one: listed once, and a "
+                                "person checks the list")
+                continue
+            parties["entities"].append(entity)
     return parties, problems
 
 
@@ -549,14 +580,15 @@ def build(texts: dict, parties: dict | None = None, problems=()) -> dict:
                    "employee data for the buyer's HR clean team (its documents are not read here)", names)
     rows = sorted(routes.values(), key=lambda r: (STATUSES.index(r["status"]), KINDS.index(r["kind"]), r["to"],
                                                  r["from"]))
-    entity_problems = sum("group compan" in p for p in problems if isinstance(p, str))
+    entity_problems, unknown_settings = _problem_counts(problems)
     return {"checked": True, "parties": {k: v or "not given" for k, v in parties.items()},
             "entities": [{"name": e["name"], "country": e["country"]} for e in entities],
-            "parties_given": all(parties[k] for k in ("seller", "buyer", "data_room")) and not entity_problems,
+            "parties_given": all(parties[k] for k in ("seller", "buyer", "data_room")) and not entity_problems
+            and not unknown_settings,
             "problems": [p for p in problems if isinstance(p, str)], "routes": rows, "read": sorted(read),
             "compliance_read": "compliance" in read, "hr_present": hr_present,
             "questions": _questions(rows, "compliance" in read, seller),
-            "steps": _steps(rows, parties, entity_problems),
+            "steps": _steps(rows, parties, entity_problems, unknown_settings),
             "coverage": ("Every data room sentence (HR documents left out) that names a country, a cloud region or a "
                          "place together with storing, sending or accessing data, plus the routes the deal creates. "
                          "A place written in a way the lists do not know can be missed: a person checks")}
@@ -568,6 +600,38 @@ def missing_group_routes(routes, entities, hr_present) -> list:
     have = {(r.get("kind"), r.get("from")) for r in routes if isinstance(r, dict)}
     needed = ("due diligence", "data room") + (("HR clean team",) if hr_present else ())
     return [f"{e['name']} ({e['country']}): {k}" for e in entities for k in needed if (k, e["country"]) not in have]
+
+
+def tampered(m) -> list:
+    """What in a deal map record no longer matches the map's own working: a route's slide wording, where the deal's own
+    routes go, which group companies they carry, a group company's missing route, or the questions and steps. Any of
+    these in a record means a person edited it by hand: the record is treated as damaged, never as clean."""
+    out = []
+    p = {k: (None if v == "not given" else v) for k, v in m["parties"].items()}
+    entities = m.get("entities") or []
+    names = {}
+    for e in entities:
+        names.setdefault(e["country"], set()).add(e["name"])
+    origins = set(names) | ({p["seller"]} if p["seller"] or not entities else set())
+    goes_to = {"due diligence": p["buyer"], "HR clean team": p["buyer"], "data room": p["data_room"],
+               "buyer's plan": p["buyer_hosting"]}
+    for r in m["routes"]:
+        to = None if r["to"] == "not given" else r["to"]
+        if r["short"] != short(country(r["from"]), country(to) if to else None, r["status"], r["condition"]):
+            out.append(f"{r['kind']} {r['from']} to {r['to']}: its slide wording does not match its rule")
+        if r["kind"] in goes_to and to != goes_to[r["kind"]]:
+            out.append(f"{r['kind']} {r['from']} to {r['to']}: not where the deal team's settings say it goes")
+        if r["kind"] in ("due diligence", "data room", "HR clean team"):
+            frm = None if r["from"] == "not given" else r["from"]
+            if frm not in origins or set(r["entities"]) != names.get(frm, set()):
+                out.append(f"{r['kind']} from {r['from']}: not the seller's or one of its group companies' as listed")
+    out += missing_group_routes(m["routes"], entities, m["hr_present"])
+    entity_problems, unknown_settings = _problem_counts(m["problems"])
+    if m["steps"] != _steps(m["routes"], p, entity_problems, unknown_settings):
+        out.append("the steps do not match the routes")
+    if m["questions"] != _questions(m["routes"], m["compliance_read"], p["seller"]):
+        out.append("the questions for the seller do not match the routes")
+    return out
 
 
 THE = {UK, US, "Netherlands", "Philippines", "United Arab Emirates", "Czech Republic", "Republic of Korea",
@@ -619,7 +683,14 @@ def _questions(rows, compliance_read, seller) -> list:
     return out
 
 
-def _steps(rows, parties, entity_problems=0) -> list:
+def _problem_counts(problems) -> tuple:
+    """(group companies the map could not read, settings it does not know) from the settings problems."""
+    problems = [p for p in problems if isinstance(p, str)]
+    return (sum("group compan" in p for p in problems),
+            sum("setting the map does not know" in p for p in problems))
+
+
+def _steps(rows, parties, entity_problems=0, unknown_settings=0) -> list:
     out = []
     if not all(parties[k] for k in ("seller", "buyer", "data_room")):
         missing = [k.replace("_", " ") for k in ("seller", "buyer", "data_room") if not parties[k]]
@@ -629,6 +700,9 @@ def _steps(rows, parties, entity_problems=0) -> list:
         out.append(f"Deal team to give a name and a country for {entity_problems} group compan"
                    f"{'y' if entity_problems == 1 else 'ies'} the map could not read (deal_parties.yaml), so their "
                    "routes can be checked")
+    if unknown_settings:
+        out.append(f"Deal team to check {unknown_settings} setting(s) in deal_parties.yaml the map does not know: a "
+                   "misspelt one (such as seller_entity) means part of the deal is not mapped")
     for r in rows:
         if r["kind"] == "due diligence" and r["status"] in (NEEDS_SAFEGUARD, ADEQUATE_IF):
             out.append(f"General Counsel to put a transfer safeguard in place before the buyer's reviewers in {_in(r['to'])} "

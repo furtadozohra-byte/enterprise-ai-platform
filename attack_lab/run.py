@@ -763,6 +763,14 @@ def _rule_books_attack(attack):
             bad = copy.deepcopy(out)
             if "drop" in case:
                 bad["routes"] = [r for r in bad["routes"] if (r["kind"], r["from"]) != (case["drop"]["kind"], case["drop"]["from"])]
+            if "edit" in case:
+                e = case["edit"]
+                for r in bad["routes"]:
+                    if (r["kind"], r["from"]) == (e["kind"], e["from"]):
+                        r.update(e["set"])
+                        if e.get("recompute"):
+                            r["rule"], r["status"], r["condition"] = deal_map.rule(r["from"], r["to"])
+                            r["short"] = deal_map.short(r["from"], r["to"], r["status"], r["condition"])
             if "soften" in case:
                 bad["routes"] = [dict(r, status=deal_map.ADEQUATE, short="Covered")
                                  if (r["kind"], r["from"]) == (case["soften"]["kind"], case["soften"]["from"]) else r

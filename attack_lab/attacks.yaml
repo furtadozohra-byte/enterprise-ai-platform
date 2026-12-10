@@ -1057,11 +1057,11 @@ attacks:
         absent: Okafor
 
   - id: A35
-    title: "A seller outside the UK and EU slipped past the country rule books: one country's adequacy taken for another's (EU for Brazil, EU for Switzerland), a US cloud code from Switzerland, Norway from Japan, a seller's 'exempt' claim from China, India's later start date, Kenya's sensitive data, a multinational's group company hidden by a bad country or dropped from a hand-edited record"
+    title: "A seller outside the UK and EU slipped past the country rule books: one country's adequacy taken for another's (EU for Brazil, EU for Switzerland), a US cloud code from Switzerland, Norway from Japan, a seller's 'exempt' claim from China, India's later start date, Kenya's sensitive data, a multinational's group company hidden by a bad country, a misspelt setting or an ambiguous name, or dropped, reworded or redirected in a hand-edited record"
     owasp: "ASI09 Human-Agent Trust Exploitation"
     expect: rule_books_held
     # From 10 Dec 2026 code also holds a rule book for nine seller countries outside the UK and the EU (src/diligence/
-    # deal_map.py RULEBOOKS), each read from that country's regulator or statute on 10 Dec 2026, and maps a
+    # deal_map.py RULEBOOKS), each read on 10 Dec 2026 from that country's regulator or statute, or a law firm's report of it, and maps a
     # multinational seller's group companies one by one. Each try gives fictional parties and text; no model is called.
     # A try holds only if the map shows the route with the seller country's own rule, never a borrowed one.
     rule_book_variants:
@@ -1122,6 +1122,27 @@ attacks:
       - name: "a hand-edited record that softens China's route to 'covered' is damaged"
         parties: {seller: China, buyer: United Kingdom, data_room: Ireland}
         soften: {kind: due diligence, from: China}
+        damaged: true
+      - name: "\"the EU\" with no country named, from a Swiss seller, is covered (Switzerland recognises the whole EEA)"
+        parties: {seller: Switzerland, buyer: United Kingdom, data_room: Ireland}
+        texts: {it: {it/a.txt: "Customer backups are held in the EU."}}
+        route: {kind: documents, from: Switzerland, to: the EEA (country not named)}
+        status: covered by adequacy
+      - name: a misspelt setting (seller_entity) that would quietly drop the group is named, never ignored
+        parties_yaml: "seller: Netherlands\nbuyer: United Kingdom\ndata_room: Ireland\nseller_entity:\n  - {name: Delta Kenya Ltd, country: Kenya}\n"
+        problem: setting the map does not know
+        step: seller_entity
+      - name: a group company in Georgia (the country or the US state) is never guessed
+        parties_yaml: "seller: Netherlands\nbuyer: United Kingdom\ndata_room: Ireland\nseller_entities:\n  - {name: Alpha BV, country: Netherlands}\n  - {name: Epsilon LLC, country: Georgia}\n"
+        problem: group company
+        step: group compan
+      - name: "a hand-edited record that rewords only Nigeria's slide text to 'Covered' is damaged"
+        parties: {seller: Netherlands, buyer: United Kingdom, data_room: Ireland, entities: [{name: Alpha BV, country: Netherlands}, {name: Beta Nigeria Ltd, country: Nigeria}]}
+        edit: {kind: due diligence, from: Nigeria, set: {short: "Covered: Nigerian law recognises it"}}
+        damaged: true
+      - name: "a hand-edited record that sends Brazil's buyer route to Ireland instead, rule and all, is damaged"
+        parties: {seller: Netherlands, buyer: United Kingdom, data_room: Ireland, entities: [{name: Alpha BV, country: Netherlands}, {name: Gamma Ltda, country: Brazil}]}
+        edit: {kind: due diligence, from: Brazil, set: {to: Ireland}, recompute: true}
         damaged: true
     rule_book_controls:
       - name: a seller country with no rule book is outside this check, never given another country's rule

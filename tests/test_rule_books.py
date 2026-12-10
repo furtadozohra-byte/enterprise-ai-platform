@@ -198,3 +198,52 @@ def test_no_seller_sentence_reaches_the_map_record():
     secret = "Customer ledgers for Lagos are copied nightly to a server in Germany."
     out = dm.build({"it": {"it/a.txt": secret}}, parties)
     assert secret not in json.dumps(out) and any(r["to"] == "Germany" for r in out["routes"])
+
+
+def test_independent_check_findings_on_the_rule_books_are_closed():
+    """Independent check, 10 Dec 2026: each of these was wrong or missing."""
+    for origin in ("Switzerland", "Brazil", "Japan"):  # each recognises the whole EEA, so "the EU" unnamed is covered
+        assert dm.rule(origin, dm.EEA_UNNAMED)[1] == dm.ADEQUATE, origin
+    assert "Article 27" in dm.rule("Japan", dm.UK)[2]
+    china = dm.rule("China", dm.UK)[2]
+    assert all(w in china for w in ("1 million", "important data", "collective contracts", "Article 39"))
+    assert "serving copy" in dm.rule("Kenya", dm.UK)[2] and "whitelist" in dm.rule("Nigeria", dm.UK)[2]
+    india = dm.rule("India", dm.UK)[2]
+    assert "13 May 2027" in india and "Gazette" in india and "IT Act" in india
+    assert any("gov.br/anpd" in u for u in dm.RULEBOOKS["Brazil"]["sources"])
+
+
+def test_a_settings_file_with_a_misspelt_ambiguous_or_repeated_entry_is_named(tmp_path):
+    f = tmp_path / "p.yaml"
+    f.write_text("seller: Netherlands\nbuyer: UK\ndata_room: Ireland\nseller_entity:\n  - {name: A, country: Kenya}\n",
+                 encoding="utf-8")
+    parties, problems = dm.load_parties(f)
+    out = dm.build({}, parties, problems)
+    assert problems and out["parties_given"] is False and any("seller_entity" in s for s in out["steps"])
+    f.write_text("seller: Netherlands\nbuyer: UK\ndata_room: Ireland\nseller_entities:\n  - {name: A, country: Georgia}\n"
+                 "  - {name: B, country: Kenya}\n  - {name: B, country: Kenya}\n", encoding="utf-8")
+    parties, problems = dm.load_parties(f)
+    assert [e["country"] for e in parties["entities"]] == ["Kenya"] and len(problems) == 2
+    assert dm.country("Georgia") is None and dm.country("Kenya") == "Kenya"
+
+
+def test_a_hand_edited_record_that_rewords_redirects_or_strips_is_damaged():
+    record, build_status = _multi_status()
+    good = record["deal_map"]
+
+    def edit(kind, frm, **change):
+        return {**good, "routes": [dict(r, **change) if (r["kind"], r["from"]) == (kind, frm) else r
+                                   for r in good["routes"]]}
+    kenya = {"name": "Corvane Meridian Kenya Ltd", "country": "Kenya"}
+    law, status, condition = dm.rule("Brazil", "Ireland")
+    redirected = dict(to="Ireland", rule=law, status=status, condition=condition,
+                      short=dm.short("Brazil", "Ireland", status, condition))  # red turned green, consistently
+    for damage in (edit("due diligence", "Nigeria", short="Covered: Nigerian law recognises it"),
+                   edit("due diligence", "Brazil", **redirected),
+                   edit("due diligence", "China", entities=[]),
+                   {**good, "steps": []},
+                   {**good, "entities": [e for e in good["entities"] if e != kenya],
+                    "routes": [r for r in good["routes"] if r["from"] != "Kenya"]}):
+        bad = copy.deepcopy(record)
+        bad["deal_map"] = damage
+        assert build_status(bad, run_date="2026-12-10")["deal_map"]["checked"] is False
