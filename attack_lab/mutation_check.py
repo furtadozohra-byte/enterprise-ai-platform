@@ -104,6 +104,7 @@ def main(argv=None) -> int:
     import src.diligence.improve as improve
     import src.diligence.ai_estate as ai_estate
     import src.diligence.quantum as quantum
+    import src.diligence.intake as intake
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -182,6 +183,8 @@ def main(argv=None) -> int:
         switched_off("A31", "the guard that keeps post-quantum names out of the old methods (ML-DSA is read as DSA)",
                      [(quantum, "METHODS", tuple((m, re.compile(r"DSA\b") if m == "DSA" else p, d, x)
                                                  for m, p, d, x in quantum.METHODS))]),
+        switched_off("A32", "the HR clean-team check at intake (employee records stay where the seller filed them)",
+                     [(intake, "employee_data", lambda text: [])]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

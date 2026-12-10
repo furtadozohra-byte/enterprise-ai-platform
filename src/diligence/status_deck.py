@@ -413,7 +413,8 @@ def quantum_status(q) -> dict:
         return (isinstance(r, dict) and isinstance(r.get("method"), str) and r["method"].strip()
                 and isinstance(r.get("documents"), list) and r["documents"] and all(isinstance(d, str) for d in r["documents"])
                 and all(r.get(k) is None or year(r.get(k)) for k in ("deprecated_after", "disallowed_after"))
-                and (r.get("deprecated_after") is None or year(r.get("disallowed_after"))))
+                and (r.get("deprecated_after") is None or year(r.get("disallowed_after")))
+                and (r.get("status_note") is None or isinstance(r.get("status_note"), str)))
 
     def part_ok(key):
         v = q.get(key)
@@ -423,7 +424,8 @@ def quantum_status(q) -> dict:
                and isinstance(q.get("it_read"), bool))
     methods = [{"method": r["method"], "named_as": strings(r.get("named_as")), "documents": strings(r.get("documents")),
                 "deprecated_after": year(r.get("deprecated_after")), "disallowed_after": year(r.get("disallowed_after")),
-                "maybe_retired": r.get("maybe_retired") is True, "maybe_not_encryption": r.get("maybe_not_encryption") is True}
+                "maybe_retired": r.get("maybe_retired") is True, "maybe_not_encryption": r.get("maybe_not_encryption") is True,
+                "status_note": r.get("status_note")}
                for r in raw if row_ok(r)] if checked else []
 
     def part(key):
@@ -957,7 +959,8 @@ def write_deck(status: dict, path: str) -> str:
                 return (f"Deprecated after {r['deprecated_after']}; disallowed after {r['disallowed_after']}", RAG_COLOUR["AMBER"], True)
             if r["disallowed_after"]:
                 return (f"Disallowed in validated modules after {r['disallowed_after']}", RAG_COLOUR["AMBER"], True)
-            return ("Not in NIST IR 8547's tables: a person confirms", GREY, False)
+            note = r.get("status_note") or "not in NIST IR 8547's tables: a person confirms"
+            return (clip(note[0].upper() + note[1:], 80), RAG_COLOUR["AMBER"], True)
 
         def note(r):
             return "; ".join((["A sentence may say it is retired"] if r["maybe_retired"] else [])
@@ -997,7 +1000,7 @@ def write_deck(status: dict, path: str) -> str:
           [f"{r['method']}: named as {', '.join(r['named_as']) or r['method']} in {', '.join(r['documents'])}."
            + (" A sentence may say it is retired: a person confirms." if r["maybe_retired"] else "")
            + (" The name may not be about encryption: a person confirms." if r["maybe_not_encryption"] else "")
-           + ("" if r["disallowed_after"] else " Not in NIST IR 8547's tables: a person confirms its status.") for r in rows] +
+           + ("" if r["disallowed_after"] else f" {r.get('status_note') or 'not in NIST IR 8547 tables'}.") for r in rows] +
           [state("Encryption inventory", inv) + ".", state("Post-quantum plan", pln) + "."] +
           ([f"Quantum-safe claim naming no standard: {', '.join(q['claims'])}."] if q.get("claims") else []) +
           [f"Question for the seller: {x}" for x in q.get("questions") or []])

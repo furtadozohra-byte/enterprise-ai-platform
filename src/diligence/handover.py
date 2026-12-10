@@ -186,7 +186,8 @@ def build_handover(status: dict, record: dict) -> str:
                              + (f"NIST deprecated after {r['deprecated_after']}, disallowed after {r['disallowed_after']}."
                                 if r.get("deprecated_after") else
                                 f"NIST disallowed in validated modules after {r['disallowed_after']}."
-                                if r.get("disallowed_after") else "not in NIST IR 8547's tables: a person confirms its status.")
+                                if r.get("disallowed_after") else
+                                f"{r.get('status_note') or 'not in NIST IR 8547 tables: a person confirms its status'}.")
                              + (" A sentence may say it is retired: a person confirms." if r.get("maybe_retired") else "")
                              + (" The name may not be about encryption: a person confirms."
                                 if r.get("maybe_not_encryption") else ""))

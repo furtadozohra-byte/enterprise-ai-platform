@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<style>
+  .flow{display:grid;grid-template-columns:1fr 70px 0.9fr 1.15fr;gap:14px;margin-top:28px;align-items:stretch}
+  .box{background:var(--navy2);border:1px solid var(--line);border-top:3px solid var(--teal);padding:18px 18px 14px}
+  .box.person{border-top-color:var(--gold)}
+  .box h3{font-family:"SS4",serif;font-weight:500;font-size:20px;margin-bottom:4px;font-optical-sizing:none;font-variation-settings:"opsz" 20}
+  .box .sub{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  .tree p{font-size:13px;line-height:1.7;color:var(--paper);font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+  .tree p.in{padding-left:18px;color:var(--muted)}
+  .tree p.odd{color:var(--amber)}
+  .arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--teal);font-size:13px;text-align:center}
+  .arrow .line{width:2px;flex:1;background:var(--teal);margin:8px 0}
+  .area{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px;color:var(--paper)}
+  .area b{font-family:"SS4",serif;font-weight:500;font-size:18px;color:var(--paper)}
+  .row{border-left:2px solid var(--gold);padding:3px 0 3px 11px;margin-bottom:8px}
+  .row b{display:block;font-size:13.5px;color:var(--paper);font-weight:600}
+  .row p{font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .src{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.55}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Taking in a seller's room</div>
+  <h1>Hundreds of files in, each one placed or named</h1>
+  <p class="lede"><b>Real data rooms hold hundreds of files in numbered folders.</b> Code copies the seller's tree into
+    the clean-team areas the agents read, never changes the seller's files, and names every file a person needs to see.
+    Tested on a fictional room of 600 files in eight readable formats, plus one the reader cannot open, made by code at test time.</p>
+
+  <div class="flow">
+    <div class="box tree">
+      <h3>The seller's room</h3>
+      <div class="sub">Numbered folders, a master index</div>
+      <p>01 Corporate</p><p class="in">1.3 Shareholder agreements</p>
+      <p>02 Financial</p><p class="in">2.3 Banking and debt</p>
+      <p>04 Commercial contracts</p><p class="in">4.3 Pricing</p>
+      <p>06 Technology and IT</p><p class="in">6.2 Security</p>
+      <p>08 Intellectual property</p><p class="in">8.2 Licences / 2019 / Archive</p>
+      <p class="odd">99 Other</p>
+      <p>index.csv</p>
+    </div>
+    <div class="arrow"><span>Intake</span><div class="line"></div><span>code,<br>not AI</span></div>
+    <div class="box">
+      <h3>Clean-team areas</h3>
+      <div class="sub">598 of the 600 files taken in</div>
+      <div class="area"><span>Legal</span><b>181</b></div>
+      <div class="area"><span>Finance</span><b>77</b></div>
+      <div class="area"><span>Commercial</span><b>74</b></div>
+      <div class="area"><span>Compliance and privacy</span><b>70</b></div>
+      <div class="area"><span>Technology</span><b>69</b></div>
+      <div class="area"><span>Tax</span><b>69</b></div>
+      <div class="area"><span>HR</span><b>58</b></div>
+    </div>
+    <div class="box person">
+      <h3>Named for a person</h3>
+      <div class="sub">Every one in the intake report: file paths only, never a file's text</div>
+      <div class="row"><b>Pay records filed under contracts</b><p>Moved to the HR clean team</p></div>
+      <div class="row"><b>A tax return in "99 Other"</b><p>Placed by what it reads as</p></div>
+      <div class="row"><b>A legal record filed under finance</b><p>Stays put: a person checks where it belongs</p></div>
+      <div class="row"><b>A note that says nothing</b><p>Not taken in: a person places it</p></div>
+      <div class="row"><b>A copy, a file the reader cannot open, hidden text</b><p>Taken in once; taken in and named</p></div>
+      <div class="row"><b>The index, both ways</b><p>A line with no file; a file with no line</p></div>
+    </div>
+  </div>
+
+  <p class="src">Source: Intralinks, The definitive guide to document types required for M&amp;A virtual data rooms (numbered
+    folders and a master index). Fictional room: src/diligence/large_room.py, seeded, so the same every run. The agents are
+    not run on it in the tests, so every test stays free.</p>
+
+  <div class="foot"><span>Fictional data. Code, not AI: no model call, no cost.<br>github.com/furtadozohra-byte/enterprise-ai-platform</span><span class="name">Zohra Furtado</span></div>
+</body></html>

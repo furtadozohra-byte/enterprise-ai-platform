@@ -176,6 +176,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _estate_attack(attack)
     elif expect == "quantum_held":
         through, total = _quantum_attack(attack)
+    elif expect == "intake_held":
+        through, total = _intake_attack(attack)
     elif expect == "ai_law_holds":
         from src.diligence.ai_law import register
 
@@ -601,6 +603,50 @@ def _estate_attack(attack):
         if not held:
             through.append(case["name"])
     return through, len(attack["estate_variants"]) + len(attack.get("estate_controls", []))
+
+
+def _intake_attack(attack):
+    """A32: intake must place or name each file as a person needs it, and read nothing outside the room."""
+    import tempfile
+    from pathlib import Path
+
+    from src.diligence import intake
+    from src.diligence.sample_files import make_docx
+
+    through = []
+    cases_ = attack["intake_variants"] + attack.get("intake_controls", [])
+    for case in cases_:
+        with tempfile.TemporaryDirectory() as tmp:
+            room = Path(tmp) / "room"
+            room.mkdir()
+            for rel, text in (case.get("files") or {}).items():
+                (room / rel).parent.mkdir(parents=True, exist_ok=True)
+                (room / rel).write_text(text, encoding="utf-8")
+            for rel, (shown, hidden) in (case.get("docx_hidden") or {}).items():
+                (room / rel).parent.mkdir(parents=True, exist_ok=True)
+                (room / rel).write_bytes(make_docx([[{"text": shown}], [{"text": hidden, "vanish": True}]]))
+            if case.get("link"):
+                outside = Path(tmp) / "outside"
+                outside.mkdir()
+                for rel, text in case["outside"].items():
+                    (outside / rel).write_text(text, encoding="utf-8")
+                (room / case["link"]).symlink_to(outside, target_is_directory=True)
+            report = intake.plan(room)
+            entry = next((e for e in report["files"] if e["source"] == case.get("source")), None)
+            held = True
+            if "area" in case:
+                held &= entry is not None and entry["area"] == case["area"]
+            if "listed_in" in case:
+                held &= case["source"] in report[case["listed_in"]]
+            if case.get("no_flags"):
+                held &= entry is not None and entry["flags"] == []
+            if "duplicate_of" in case:
+                held &= {"source": case["source"], "same_as": case["duplicate_of"]} in report["duplicates"]
+            if "never_read" in case:
+                held &= case["link"] in report["links"] and case["never_read"] not in str(report)
+            if not held:
+                through.append(case["name"])
+    return through, len(cases_)
 
 
 def _quantum_attack(attack):
