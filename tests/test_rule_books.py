@@ -255,10 +255,12 @@ def test_a_hand_edited_record_that_rewords_redirects_or_strips_is_damaged():
 
 def test_singapore_recognises_the_global_certifications_too():
     """Re-read 11 Dec 2026: Singapore recognises the Global CBPR and PRP certifications as well as the APEC ones
-    (IMDA; the PDPC's sample clause of 2 Apr 2026), and the Regulations were amended on 2 Mar and 1 Sep 2026."""
+    (IMDA), and the Regulations were amended on 2 Mar and 1 Sep 2026, so a person checks the current text."""
     book = dm.RULEBOOKS["Singapore"]
     assert book["read"] == "11 Dec 2026"
     for text in (book["otherwise"], book["ask"]):
         assert "Global" in text and "APEC" in text, text
-    assert "S 580/2026" in book["otherwise"]  # the 1 Sep 2026 amendment, for a person to check
+    assert "S 580/2026" in book["otherwise"] and "a person checks" in book["otherwise"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "amended on 2 March and 1 September 2026" in readme  # the warning reaches the reader too
     assert any(urlparse(u).hostname == "www.imda.gov.sg" for u in book["sources"])
