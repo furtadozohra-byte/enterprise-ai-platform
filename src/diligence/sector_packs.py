@@ -111,11 +111,11 @@ UK = {
         ("https://www.gov.uk/guidance/medicines-marketing-authorisation-transfer-ownership",))],
     "energy": [_rule(
         "Ofgem", BEFORE,
-        "an energy supplier tells Ofgem at least 40 working days ahead and signs no binding agreement until Ofgem's "
-        "assessment is complete",
-        "a gas or electricity supplier notifies Ofgem at least 40 working days before a trade sale or purchase, a "
-        "relevant merger or a change in the persons with significant control over it, and does not enter a binding "
-        "agreement for it until Ofgem says its assessment is complete",
+        "an energy supplier tells Ofgem ahead (at least 40 working days for a trade sale) and signs no binding "
+        "agreement until Ofgem's assessment is complete",
+        "a gas or electricity supplier notifies Ofgem at least 40 working days before a trade sale or purchase, and "
+        "as far ahead as possible of a relevant merger or a change in the persons with significant control over it, "
+        "and does not enter a binding agreement for it until Ofgem says its assessment is complete",
         "Standard licence condition 19AA of the supply licences; Ofgem guidance on significant commercial developments",
         ("https://www.ofgem.gov.uk/sites/default/files/2022-02/Significant%20commercial%20developments%20and%20senior%20personnel%20changes%20guidance.pdf",
          "https://www.ofgem.gov.uk/sites/default/files/2022-02/For%20Decision%20-%20Elec%20SLC%20modifications.pdf"))],
