@@ -98,3 +98,16 @@ def test_the_readme_carries_the_us_sample_crime_count_from_the_code():
     red = sum(c["layers"]["sanctions"]["colour"] == "red" for c in out["countries"])
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"In the US sample, {red} of the {n} countries are on a FATF list or score below 50 for corruption" in readme
+
+
+def test_every_fatf_name_is_one_the_map_uses_so_none_can_be_missed():
+    from src.diligence import crime_books as cb
+    for name in cb.GREY + cb.CALL_FOR_ACTION:
+        assert dm.country(name) == name, name
+    assert cb.cell("British Virgin Islands")["colour"] == "red" and cb.cell("Laos")["colour"] == "red"
+
+
+def test_a_red_cell_says_it_is_a_signal_about_the_country_not_a_finding_about_the_company():
+    from src.diligence import crime_books as cb
+    for country in ("Kenya", "India", "Vietnam"):
+        assert cb.SIGNAL in cb.cell(country)["words"]

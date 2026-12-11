@@ -22,7 +22,7 @@ provider's) gets one cell per layer:
     are. Never green;
   - "sanctions": the FATF's lists and the 2025 Corruption Perceptions Index (crime_books.py). Red where the FATF lists
     the country or its score is below 50; amber otherwise. Never green: a person screens every party.
-Every layer is built now; a layer added later starts grey, "not yet checked", never clean. Until each is built, every cell in it says so, in grey: a layer not yet built is never shown as clean.
+Every layer is built now; a layer added later starts grey, "not yet checked", never clean.
 The record is checked again from its own settings, so a hand edit (a softer colour, a country dropped, a layer
 marked clean) is damage, never clean. A checklist for the people advising on the deal, not legal advice.
 """

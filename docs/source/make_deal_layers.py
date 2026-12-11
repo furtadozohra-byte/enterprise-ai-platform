@@ -205,8 +205,8 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="tabs">{tabs}</div>
   <div class="mapbox"><svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg"><path class="grat" d="{grat}"/><path class="land" d="{land}"/>{groups}{labels}</svg></div>
   <div class="key"><span><b class="red"></b>Data: needs a safeguard first. Deal-stoppers: a rule can hold completion.
-    AI: binding rules in force. Tech: some data must stay. Staff: rules apply where triggered. Crime: on a FATF list or
-    scoring below 50</span>
+    AI: binding rules in force. Tech: some data must stay. Staff: rules apply where triggered. Sanctions and bribery: on a FATF list
+    or scoring below 50 (a signal about the country)</span>
     <span><b class="amber"></b>A person checks: in part, allowed for now, listed, or local counsel</span>
     <span><b class="green"></b>Data: covered</span><span><b class="hub"></b>The buyer or the data room (none of the group's staff)</span>
     <span><b class="grey"></b>Layer not built yet: not checked</span></div>
