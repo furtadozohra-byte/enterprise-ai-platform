@@ -248,7 +248,7 @@ def build_handover(status: dict, record: dict) -> str:
         lines += ["## Personal data crossing borders (code, not AI)", "",
                   "- Where the target's personal data goes across borders, and which rule each route falls under (UK and "
                   "EU GDPR Chapter V: adequacy, a safeguard such as the IDTA, the Addendum or standard contractual "
-                  "clauses, or an exception; and the rule books for nine more seller countries). The code concludes nothing about whether a transfer is lawful: General "
+                  f"clauses, or an exception; and the rule books for {_books()} more seller countries). The code concludes nothing about whether a transfer is lawful: General "
                   "Counsel decides. Not legal advice.",
                   f"- Where the parties are (set by the deal team): seller {p.get('seller')}, buyer {p.get('buyer')}, data "
                   f"room provider {p.get('data_room')}, buyer's hosting after completion {p.get('buyer_hosting')}.",
@@ -408,3 +408,10 @@ def write_handover(status: dict, record: dict, path: str) -> str:
     with open(path, "w", encoding="utf-8") as f:
         f.write(build_handover(status, record))
     return path
+
+
+def _books() -> str:
+    """How many seller countries have their own data rule book, from the deal map's own list."""
+    from src.diligence.deal_map import RULEBOOKS
+    n = len(RULEBOOKS)
+    return {9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}.get(n, str(n))

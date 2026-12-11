@@ -24,9 +24,11 @@ def _status(r):
 
 def test_every_rule_book_names_its_law_its_source_and_the_day_it_was_read():
     assert set(dm.RULEBOOKS) == {"Switzerland", "Brazil", "India", "China", "Singapore", "Japan", "South Africa",
-                                 "Nigeria", "Kenya"}
+                                 "Nigeria", "Kenya", dm.US}
     for origin, book in dm.RULEBOOKS.items():
-        assert origin in dm.COUNTRIES and book["law"] and book["read"] == "10 Dec 2026", origin
+        read = "11 Dec 2026" if origin == dm.US else "10 Dec 2026"  # the US rule book joined on 11 Dec 2026
+        assert origin in dm.COUNTRIES and book["law"] and book["read"] == read, origin
+        assert all(dm.country(c) == c for c in book.get("restricted", ())), origin
         assert all(s.startswith("https://") for s in book["sources"]) and book["sources"], origin
         assert all(dm.country(c) == c for c in book["adequate"]), origin  # every listed country is one the map knows
         assert all(dm.country(c) == c for c in book["partial"]), origin
@@ -108,7 +110,8 @@ def test_the_multinational_sample_gives_every_group_company_its_own_routes():
     assert problems == [] and parties["buyer"] == dm.UK and parties["data_room"] == "Ireland"
     countries = [e["country"] for e in parties["entities"]]
     assert len(countries) == 11 and len(set(countries)) == 11
-    assert set(dm.RULEBOOKS) <= set(countries)  # every rule book is in use
+    us_sample = [e["country"] for e in dm.load_parties(ROOT / "data" / "deal_parties_us.yaml")[0]["entities"]]
+    assert set(dm.RULEBOOKS) <= set(countries) | set(us_sample)  # every rule book is in use in a sample
     assert {"Europe", "Africa", "South Asia", "South-East Asia"} <= {dm.REGION[c] for c in countries}
     out = dm.build({"hr": {"hr/x.txt": "Payroll."}}, parties)
     for kind in ("due diligence", "data room", "HR clean team"):

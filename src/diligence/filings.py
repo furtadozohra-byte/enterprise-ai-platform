@@ -22,14 +22,12 @@ Switzerland, Japan (from 4 January 2027) and the EU (from 17 January 2028); Germ
 This is a checklist for the people advising on the deal, not legal advice.
 """
 import datetime
-import hashlib
 import re
-import unicodedata
 
-from src.diligence.dataroom import DEPARTMENTS, HR_FOLDER_NAMES
+from src.diligence.dataroom import HR_FOLDER_NAMES
 
 from src.diligence.ai_estate import NEGATIVE
-from src.diligence.deal_map import EEA, country
+from src.diligence.deal_map import AREAS, EEA, area_of, country, hr_path, hr_words, label
 from src.guardrails.guardrails import clean_text
 
 READ = "11 Dec 2026"
@@ -42,9 +40,6 @@ NO_GENERAL = "no general rule"
 STANDINGS = (MANDATORY, VOLUNTARY, NOT_IN_FORCE, NO_GENERAL)
 UNITS = ("working days", "business days", "calendar days", "weeks", "months")
 NOT_READ = HR_FOLDER_NAMES  # the HR clean team's: never read here
-# The areas a document can be listed under: the workflow's own department names. Any other key (only a direct
-# caller can pass one) is listed as "other", so no text but the deal team's own area names reaches the pack.
-AREAS = tuple(d for d in DEPARTMENTS if d != "hr") + ("change", "value", "other")
 EU_MEMBERS = tuple(c for c in EEA if c not in ("Iceland", "Norway", "Liechtenstein", "the EEA (country not named)"))
 LEGAL_FIELDS = ("country", "kind", "name", "body", "standing", "suspensory", "trigger", "phases", "note", "sources",
                 "read")
@@ -503,6 +498,81 @@ REGIMES = (
                 "https://eur-lex.europa.eu/eli/dir/2025/2450/oj/eng",
                 "https://www.lewissilkin.com/insights/2025/12/18/navigating-the-new-european-works-council-directive-"
                 "essential-insights-for-multinational-employers"]),
+    # United States (read on 11 Dec 2026: the statute or regulation, and the regulator's own pages)
+    _r("US-CFIUS", "United States", FDI, "Defense Production Act section 721; 31 CFR Part 800 (CFIUS)",
+       "Committee on Foreign Investment in the United States (CFIUS), chaired by the Treasury", MANDATORY, False,
+       "A foreign person's investment in a US business. A declaration is mandatory (31 CFR 800.401) where a foreign "
+       "government would gain a substantial interest in a business dealing in critical technologies, critical "
+       "infrastructure or sensitive personal data, or where the business makes critical technologies that would need "
+       "a US export licence for the buyer; it is due 30 days before completion. Elsewhere a filing is voluntary, and "
+       "CFIUS can review a deal no one filed",
+       [_ph("declaration assessment", 30, "calendar days", "CFIUS accepts the declaration"),
+        _ph("notice review", 45, "calendar days", "CFIUS accepts the notice", True),
+        _ph("investigation, if opened", 45, "calendar days", "the end of the review", True),
+        _ph("extension, extraordinary circumstances", 15, "calendar days", "the end of the investigation", True),
+        _ph("President's decision, if referred", 15, "calendar days", "the end of the investigation", True)],
+       "Missing a mandatory declaration can cost up to $5,000,000 or the value of the transaction, whichever is "
+       "greater (31 CFR 800.901). A declaration can end with a request for a full notice, which then has its own 45-day "
+       "review. A Known Investor fast track was in a pilot in 2026; it does not change what CFIUS can review: a person "
+       "checks. Real estate near sensitive US sites has its own rules (31 CFR Part 802)",
+       ["https://home.treasury.gov/policy-issues/international/the-committee-on-foreign-investment-in-the-united-states-cfius/cfius-overview",
+        "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-VIII/part-800/subpart-D/section-800.401",
+        "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-VIII/part-800/subpart-I/section-800.901",
+        "https://cfius.gov/initiatives/known-investor-program/"]),
+    _r("US-ITAR", "United States", FDI, "International Traffic in Arms Regulations (ITAR) section 122.4(b)",
+       "Directorate of Defense Trade Controls (DDTC), State Department", MANDATORY, False,
+       "A company registered with the DDTC (it makes or exports defence articles or services) that is to be sold to, "
+       "or come under the ownership or control of, a foreign person must tell the DDTC at least 60 days in advance",
+       [_ph("notice before the sale", 60, "calendar days", "the sale or transfer of control (the notice is due at least "
+            "this long before it)")],
+       "The notice does not replace any licence needed to export defence articles or services, or to share technical "
+       "data with the buyer: a person checks before the buyer's reviewers see it",
+       ["https://www.ecfr.gov/current/title-22/chapter-I/subchapter-M/part-122/section-122.4"]),
+    _r("US-OUTBOUND", "United States", FDI, "Outbound Investment Security Program (31 CFR Part 850)",
+       "US Treasury", MANDATORY, False,
+       "A US person investing in, or acquiring, a business in a country of concern (China, including Hong Kong and "
+       "Macau) that works in semiconductors and microelectronics, quantum information technologies or artificial "
+       "intelligence systems: some deals are prohibited, and a notifiable one must be notified to the Treasury within "
+       "30 calendar days after it completes",
+       note="Congress wrote the program into law in the COINS Act (Dec 2025). The Treasury's proposed rule of Oct 2026 "
+            "would add Cuba, Iran, North Korea and Russia and more technologies; it is proposed, not in force, and "
+            "until a final rule Part 850 applies: a person checks on the signing date",
+       sources=["https://home.treasury.gov/policy-issues/international/outbound-investment-program",
+                "https://home.treasury.gov/news/press-releases/jy2690",
+                "https://www.federalregister.gov/documents/2026/10/26/2026-21786/outbound-investment-security-program-regulations",
+                "https://www.kslaw.com/Insights/Articles/Treasury-Proposes-Expanded-Outbound-Investment-Rules-Under-the-COINS-Act"]),
+    _r("US-HSR", "United States", MERGER, "Hart-Scott-Rodino Act (Clayton Act section 7A)",
+       "Federal Trade Commission and the Department of Justice Antitrust Division", MANDATORY, True,
+       "For deals closing from 17 Feb 2026: the buyer will hold voting securities, assets or non-corporate interests "
+       "of the target worth more than $133.9 million; up to $535.5 million, the size-of-person test (figures of "
+       "$26.8 million and $267.8 million) must also be met",
+       [_ph("initial waiting period", 30, "calendar days", "the agencies receive both complete filings (15 for a cash "
+            "tender offer)"),
+        _ph("after a request for more information", 30, "calendar days", "the parties comply with the request (10 for "
+            "a cash tender offer)", True)],
+       "The parties may not close until the waiting period ends, unless the agencies end it early. A court vacated the "
+       "2025 filing form (Chamber of Commerce v. FTC, 12 Feb 2026) and the appeal court refused a stay on 19 Mar 2026, "
+       "so filings use the form in place before 10 Feb 2025. Filing fees run from $35,000 to $2,460,000 by deal size",
+       ["https://www.law.cornell.edu/uscode/text/15/18a",
+        "https://www.ftc.gov/enforcement/competition-matters/2026/01/new-hsr-thresholds-filing-fees-2026",
+        "https://www.ftc.gov/enforcement/premerger-notification-program"]),
+    _r("US-WARN", "United States", STAFF, "Worker Adjustment and Retraining Notification (WARN) Act",
+       "the affected employees or their union, the state dislocated worker unit and the local government",
+       MANDATORY, None,
+       "An employer with 100 or more employees (part-time staff aside) must give 60 calendar days' written notice "
+       "before a plant closing (50 or more losing their jobs at one site) or a mass layoff (at least 50 and a third of "
+       "a site, or 500). On a sale, the seller gives notice for job losses up to and including the date the sale takes "
+       "effect, and the buyer for those after; the seller's staff count as the buyer's from that moment",
+       [_ph("notice before a plant closing or mass layoff", 60, "calendar days", "the closing or layoff")],
+       "WARN asks for notice of job losses, not consultation on the sale: where the sale brings no closing or layoff, "
+       "no notice is needed. A union's rights are a separate question. States can add their own laws: New York's covers "
+       "employers with 50 or more full-time employees and asks for 90 days' notice: a person checks each state where "
+       "the target has staff",
+       ["https://www.law.cornell.edu/uscode/text/29/2101",
+        "https://www.law.cornell.edu/cfr/text/20/639.4",
+        "https://webapps.dol.gov/elaws/eta/warn/faqs.asp",
+        "https://www.pa.gov/agencies/dli/programs-services/workforce-development-home/warn-requirements.html",
+        "https://dol.ny.gov/worker-adjustment-and-retraining-notification-warn"]),
     # Regional African regimes
     _r("COMESA", "COMESA", MERGER, "COMESA Competition and Consumer Protection Regulations 2025, in force 5 Dec 2025",
        "COMESA Competition and Consumer Commission", MANDATORY, True,
@@ -539,6 +609,22 @@ REGIMES = (
                 "https://bowmanslaw.com/insights/ecowas-africas-newest-regional-competition-regulator-becomes-fully-operational/"]),
 )
 REGIME_BY_ID = {r["id"]: r for r in REGIMES}
+# Rules whose own trigger reaches only a buyer from outside a place (each trigger above says so): with a buyer from
+# that place the rule is still listed, worded so it reads as applying only if the buyer counts as foreign (such as
+# through who controls it), which a person checks. Never dropped: the code does not decide who controls the buyer.
+FOREIGN_ONLY = {
+    "US-CFIUS": (("United States",), "a foreign person"),
+    "US-ITAR": (("United States",), "a foreign person"),
+    "DE-AWV": (("Germany",), "a buyer from outside Germany"),
+    "IE-STCT": (EU_MEMBERS + ("Iceland", "Norway", "Liechtenstein", "Switzerland"), "a third-country investor"),
+    "JP-FEFTA": (("Japan",), "a foreign investor"),
+    "CN-FISR": (("China",), "a foreign investor"),
+    "CH-LEXKOLLER": (("Switzerland",), "a person abroad"),
+    "CH-IPG": (("Switzerland",), "a foreign state-controlled investor"),
+}
+# The US outbound rule: a US buyer of a group company in a country of concern (31 CFR Part 850: China, including
+# Hong Kong and Macau)
+OUTBOUND = ("China", "Hong Kong", "Macao")
 COVERED = tuple(dict.fromkeys(r["country"] for r in REGIMES if r["country"] not in
                               ("European Union", "COMESA", "East African Community", "ECOWAS")))
 # Regional members this rule book holds (sources in each rule)
@@ -630,13 +716,6 @@ THE = ("United Kingdom", "Netherlands", "United States", "Philippines", "United 
        "Democratic Republic of the Congo", "Gambia", "Bahamas")
 
 
-def label(area: str, name: str) -> str:
-    """How a document is named in the pack: the deal team's own area and a short reference (the first 8
-    characters of the SHA-256 of its path in the data room), never the seller's file or folder name, which is the
-    seller's own text and can say anything."""
-    return f"{area} document {hashlib.sha256(name.encode('utf-8')).hexdigest()[:8]}"
-
-
 def _copy(r: dict) -> dict:
     out = {k: r[k] for k in ("id",) + LEGAL_FIELDS}
     out["phases"] = [dict(p) for p in r["phases"]]
@@ -652,6 +731,12 @@ def _list(items) -> str:
 def named(c: str) -> str:
     """"the United Kingdom", "the Netherlands": a country as a sentence names it."""
     return ("the " + c) if c in THE else c
+
+
+def foreign_only(r: dict, buyer) -> bool:
+    """True where the rule's own trigger reaches only a foreign buyer and the buyer is from the same place."""
+    places, _ = FOREIGN_ONLY.get(r.get("id"), ((), ""))
+    return bool(buyer) and buyer in places
 
 
 def select(parties: dict) -> tuple:
@@ -673,18 +758,27 @@ def select(parties: dict) -> tuple:
         if rid not in [p[0] for p in picked]:
             picked.append((rid, why, list(names)))
     for c, names in where.items():
-        rules = [r for r in REGIMES if r["country"] == c]
+        rules = [r for r in REGIMES if r["country"] == c and r["id"] != "US-OUTBOUND"]  # the buyer's rule: below
         if not rules:
             uncovered.append(c)
         who = (_list(names) + (" is" if len(names) == 1 else " are")) if names else "The seller is"
         for r in rules:
-            add(r["id"], f"{who} in {named(c)}", names)
+            why = f"{who} in {named(c)}"
+            if foreign_only(r, buyer):
+                why += (f"; the buyer is in {named(buyer)} too, so this applies only if the buyer counts as "
+                        f"{FOREIGN_ONLY[r['id']][1]}, which a person checks")
+            add(r["id"], why, names)
     if buyer and buyer not in where:
         rules = [r for r in REGIMES if r["country"] == buyer and r["kind"] == MERGER]
         if not rules:
             uncovered.append(buyer)
         for r in rules:
             add(r["id"], f"The buyer is in {named(buyer)}: listed in case the target also sells there, which a person checks")
+    held = [c for c in where if c in OUTBOUND]
+    if buyer == "United States" and held:
+        add("US-OUTBOUND", f"The buyer is in the United States and {_list(held)} "
+            f"{'is a country' if len(held) == 1 else 'are places'} the outbound rule covers: a person checks the "
+            "group company's work", [n for c in held for n in where[c]])
     eu = [c for c in list(where) + ([buyer] if buyer else []) if c in EU_MEMBERS]
     if eu:
         for rid in ("EU-EUMR", "EU-FSR", "EU-FDI", "EU-EWC"):
@@ -697,17 +791,6 @@ def select(parties: dict) -> tuple:
     return picked, list(dict.fromkeys(uncovered)), list(where)
 
 
-def _hr_words(text: str) -> bool:
-    t = re.sub(r"[\s_\-]+", " ", unicodedata.normalize("NFKC", text).replace(".", "")).strip().lower()
-    return any(re.search(rf"(?:^| ){w}(?: |$)", t) for w in NOT_READ)
-
-
-def _hr_path(name: str) -> bool:
-    """An HR folder (or an HR file) anywhere in a document's path, such as Legal/1.4 HR/policy.txt."""
-    return any(_hr_words(re.sub(r"^[\d.\s]+", "", part.rsplit(".", 1)[0] if i == n else part))
-               for parts in [name.split("/")] for n in [len(parts) - 1] for i, part in enumerate(parts))
-
-
 def _sentences(text: str) -> list:
     return [re.sub(r"\s+", " ", _HYPHENS.sub("-", clean_text(s.strip())[0])) for s in _SENTENCE.split(text)
             if s.strip()]
@@ -717,14 +800,12 @@ def _scan(texts) -> tuple:
     """({sector: [documents]}, {body: {"documents": [...], "maybe_not": [...]}}, departments read)."""
     sectors, bodies, read = {}, {}, set()
     for dept, documents in (texts.items() if isinstance(texts, dict) else []):
-        area = re.sub(r"[\s_\-]+", " ", unicodedata.normalize("NFKC", dept).replace(".", "")).strip().lower() \
-            if isinstance(dept, str) else None
-        if area is None or not isinstance(documents, dict) or _hr_words(area):
+        area = area_of(dept)
+        if area is None or not isinstance(documents, dict) or hr_words(area):
             continue
-        area = area if area in AREAS else "other"
         read.add(area)
         for name, text in sorted(documents.items(), key=lambda kv: str(kv[0])):
-            if not isinstance(text, str) or not isinstance(name, str) or _hr_path(name):
+            if not isinstance(text, str) or not isinstance(name, str) or hr_path(name):
                 continue
             name = label(area, name)
             for s in _sentences(text):

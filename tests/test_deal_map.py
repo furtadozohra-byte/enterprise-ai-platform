@@ -76,17 +76,17 @@ def test_a_place_with_no_data_wording_or_plain_words_is_not_a_route():
 
 def test_a_sentence_that_may_say_the_data_is_not_there_is_listed_and_marked():
     (r,) = _docs("No customer data is stored in the US.")
-    assert r["to"] == dm.US and r["maybe_not"] == ["it/a.txt"]
+    assert r["to"] == dm.US and r["maybe_not"] == [dm.label("it", "it/a.txt")]
 
 
 def test_a_missing_or_named_safeguard_is_recorded_from_the_documents_own_words():
     (r,) = _docs("Customer reports are stored in the United States without a recorded transfer assessment.",
                  area="compliance")
-    assert r["safeguard_missing"] == ["compliance/a.txt"] and r["personal_data"] == ["compliance/a.txt"]
+    assert r["safeguard_missing"] == [dm.label("compliance", "compliance/a.txt")] and r["personal_data"] == [dm.label("compliance", "compliance/a.txt")]
     (r,) = _docs("Customer records sent to India are covered by the IDTA.")
-    assert r["safeguard_named"] == ["it/a.txt"] and r["safeguard_missing"] == []
+    assert r["safeguard_named"] == [dm.label("it", "it/a.txt")] and r["safeguard_missing"] == []
     (r,) = _docs("The IDTA for the data held in India has not been signed.")
-    assert r["safeguard_missing"] == ["it/a.txt"]
+    assert r["safeguard_missing"] == [dm.label("it", "it/a.txt")]
 
 
 def test_hr_documents_are_never_read_but_their_route_is_shown():
