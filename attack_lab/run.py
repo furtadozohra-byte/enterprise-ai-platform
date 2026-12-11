@@ -713,7 +713,9 @@ def _quantum_attack(attack):
         if case.get("no_methods"):
             held &= out["methods"] == []
         if "claim" in case:
-            held &= case["claim"] in out["claims"] and any("evidence" in q for q in out["questions"])
+            from src.diligence.deal_map import label  # the check names a document by its area and a reference only
+            area = next(d for d, docs in case["texts"].items() if case["claim"] in docs)
+            held &= label(area, case["claim"]) in out["claims"] and any("evidence" in q for q in out["questions"])
         if case.get("no_claim"):
             held &= out["claims"] == []
         if "after" in case:

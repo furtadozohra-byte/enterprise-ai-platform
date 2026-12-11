@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 os.environ["PLATFORM_NO_DOTENV"] = "1"
 
 from src.diligence import patching as pt  # noqa: E402
+from src.diligence.deal_map import label as L  # noqa: E402
 
 DAY = datetime.date(2026, 12, 11)
 
@@ -24,7 +25,7 @@ def test_the_sample_room_admits_open_security_work_and_old_software():
     texts = {"it": {f"it/{p.name}": p.read_text(encoding="utf-8") for p in (ROOT / "data/dataroom/it").glob("*.txt")}}
     out = pt.build(texts, DAY)
     assert out["process"]["status"] == pt.GAP
-    assert out["process"]["gap_documents"] == ["it/security_review_2026.txt", "it/systems_inventory.txt"]
+    assert out["process"]["gap_documents"] == [L("it", "it/security_review_2026.txt"), L("it", "it/systems_inventory.txt")]
     assert out["questions"] and out["steps"] and out["it_read"]
 
 
@@ -36,7 +37,7 @@ def test_a_room_that_never_mentions_patching_is_never_clean():
 
 def test_a_described_process_is_named_and_a_slow_window_is_shown_against_cyber_essentials():
     out = build("Security patches are installed within 30 days of release.")
-    assert out["process"]["status"] == pt.NAMED and out["slow"] == [{"document": "it/a.txt", "days": 30}]
+    assert out["process"]["status"] == pt.NAMED and out["slow"] == [{"document": L("it", "it/a.txt"), "days": 30}]
     assert any("30 calendar days" in q and "14 days Cyber Essentials" in q for q in out["questions"])
     assert build("Critical patches are applied within 7 days.")["slow"] == []
 
@@ -71,7 +72,7 @@ def test_products_out_of_support_are_dated_from_microsofts_lifecycle_pages():
 
 def test_cve_numbers_go_to_a_person_and_the_code_never_says_they_are_or_are_not_on_the_catalogue():
     out = build("The September review found cve-2026-105519 on the web server, patched in October.")
-    assert out["cves"] == [{"id": "CVE-2026-105519", "documents": ["it/a.txt"]}]
+    assert out["cves"] == [{"id": "CVE-2026-105519", "documents": [L("it", "it/a.txt")]}]
     assert any("CVE-2026-105519" in s and "Known Exploited Vulnerabilities" in s for s in out["steps"])
     assert not any("is on CISA" in x or "is not on CISA" in x for x in out["questions"] + out["steps"])
 
