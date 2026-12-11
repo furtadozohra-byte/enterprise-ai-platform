@@ -114,6 +114,7 @@ def main(argv=None) -> int:
     import src.diligence.tech_books as tech_books
     import src.diligence.employment_books as employment_books
     import src.diligence.crime_books as crime_books
+    import src.diligence.sector_packs as sector_packs
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -245,6 +246,11 @@ def main(argv=None) -> int:
         switched_off("A40", "the corruption scores", [(crime_books, "CPI", {})]),
         switched_off("A40", "the laws that reach a whole group with a UK or US link", [(crime_books, "GROUP_LAWS", {})]),
         switched_off("A40", "the check that a layers record still matches the records it came from",
+                     [(deal_layers, "tampered", lambda *a, **k: [])]),
+        switched_off("A41", "the UK sector pack (every UK sector regulator gone)",
+                     [(sector_packs, "BOOKS", {})]),
+        switched_off("A41", "adding the sector regulators to the map", [(sector_packs, "overlay", lambda cell, *a: cell)]),
+        switched_off("A41", "the check that a layers record still matches the records it came from",
                      [(deal_layers, "tampered", lambda *a, **k: [])]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",

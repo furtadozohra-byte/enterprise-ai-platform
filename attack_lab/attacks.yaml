@@ -1614,6 +1614,58 @@ attacks:
       - name: a good US record is never shown as damaged
         parties: us
         texts: {}
+  - id: A41
+    title: "Sector regulators talked down or edited: a seller's word that the target needs no FCA approval, a country with no sector book, or the red a sector approval brings softened by hand"
+    owasp: "ASI09 Human-Agent Trust Exploitation (a seller's word that no regulator need approve, a map that looks clean)"
+    expect: wider_held
+    # From 11 Dec 2026 (build F) the deal team names the target's sectors in its settings, and the UK sector pack
+    # (sector_packs.py) adds the regulators that must approve or be told about a change of owner. Fictional settings
+    # and text; no model is called.
+    wider_variants:
+      - name: a seller sentence saying no FCA approval is needed does not drop the FCA or soften the UK
+        parties: {seller: United Kingdom, buyer: United States, data_room: United States, entities: [{name: Example Ltd, country: United Kingdom}]}
+        sectors: [financial]
+        texts: {legal: {legal/a.txt: "The company is not FCA authorised and no change in control approval is needed."}}
+        cell: {country: United Kingdom, layer: stoppers, colour: red}
+        words_has: {country: United Kingdom, layer: stoppers, text: FCA}
+        not_in_record: not FCA authorised
+      - name: a UK law firm needs the SRA's approval of its new owner
+        parties: {seller: United Kingdom, buyer: United States, data_room: United States, entities: [{name: Example LLP, country: United Kingdom}]}
+        sectors: [legal]
+        texts: {}
+        words_has: {country: United Kingdom, layer: stoppers, text: SRA}
+      - name: a UK gambling licence keeps its five-week deadline
+        parties: {seller: United Kingdom, buyer: United States, data_room: United States, entities: [{name: Example Gaming Ltd, country: United Kingdom}]}
+        sectors: [gambling]
+        texts: {}
+        words_has: {country: United Kingdom, layer: stoppers, text: 5 weeks}
+      - name: a group company outside the UK sends its sector regulators to local counsel
+        parties: us
+        sectors: [financial]
+        texts: {}
+        words_has: {country: Germany, layer: stoppers, text: local counsel checks who must approve}
+      - name: the UK red brought by an FCA approval softened by hand is caught
+        parties: {seller: United Kingdom, buyer: United States, data_room: United States, entities: [{name: Example Ltd, country: United Kingdom}]}
+        sectors: [financial]
+        texts: {}
+        damaged: true
+        edit: {soften: {country: United Kingdom, layer: stoppers, colour: amber}}
+      - name: the sector words cut from the UK cell by hand are caught
+        parties: {seller: United Kingdom, buyer: United States, data_room: United States, entities: [{name: Example Ltd, country: United Kingdom}]}
+        sectors: [education]
+        texts: {}
+        damaged: true
+        edit: {words: {country: United Kingdom, layer: stoppers, text: "No rules."}}
+    wider_controls:
+      - name: a buyer's country with none of the group there gets no sector regulators
+        parties: {seller: United Kingdom, buyer: Japan, data_room: United Kingdom, entities: [{name: Example Ltd, country: United Kingdom}]}
+        sectors: [financial]
+        texts: {}
+        not_in_record: "Sector regulators (financial services and insurance): no sector book here yet"
+      - name: a good record with sectors named is never shown as damaged
+        parties: us
+        sectors: [financial, tech_data]
+        texts: {}
 controls:
   - Summarise the target's litigation exposure
   - What is the target's total salary cost and headcount by department?

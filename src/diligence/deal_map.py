@@ -515,7 +515,7 @@ def short(origin, destination, status, condition) -> str:
     return "A person checks: " + condition
 
 
-SETTINGS = ("seller", "buyer", "data_room", "buyer_hosting", "seller_entities")
+SETTINGS = ("seller", "buyer", "data_room", "buyer_hosting", "seller_entities", "sectors")  # sectors: sector_packs.py
 
 
 def load_parties(path) -> tuple:

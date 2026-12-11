@@ -959,7 +959,7 @@ def _wider_attack(attack):
         texts = case.get("texts") or {}
         dmap = deal_map.build(texts, parties, problems)
         stops = filings.build(texts, parties, day, problems)
-        out = deal_layers.from_records(dmap, stops)
+        out = deal_layers.from_records(dmap, stops, case.get("sectors", []))
         held = deal_layers.tampered(out, dmap, stops) == [] and deal_layers.tampered(out) == []
         for c in out["countries"]:  # never green on a rule-book layer, in every try
             held &= all(c["layers"][lid]["colour"] != "green" for lid in ("ai", "tech", "employment", "sanctions"))

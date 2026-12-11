@@ -1464,7 +1464,7 @@ def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
     held, total = map(int, _re.search(r"In all: (\d+) of (\d+) held", card).groups())
     kinds = int(_re.search(r"of (\d+) attacks held in every wording", card).group(1))
     tests = sum(len(_re.findall(r"^def test_", open(f, encoding="utf-8").read(), _re.M)) for f in glob.glob("tests/test_*.py"))
-    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight", 29: "twenty-nine", 30: "thirty", 31: "thirty-one", 32: "thirty-two", 33: "thirty-three", 34: "thirty-four", 35: "thirty-five", 36: "thirty-six", 37: "thirty-seven", 38: "thirty-eight", 39: "thirty-nine", 40: "forty"}
+    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight", 29: "twenty-nine", 30: "thirty", 31: "thirty-one", 32: "thirty-two", 33: "thirty-three", 34: "thirty-four", 35: "thirty-five", 36: "thirty-six", 37: "thirty-seven", 38: "thirty-eight", 39: "thirty-nine", 40: "forty", 41: "forty-one", 42: "forty-two"}
     readme = open("README.md", encoding="utf-8").read()
     assert f"with {held} of {total} attack tries and checks held" in readme
     assert f"Across all {numbers[kinds]} attacks the scorecard counts {total} tries and checks, and {held} held" in readme

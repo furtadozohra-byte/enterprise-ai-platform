@@ -60,3 +60,6 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A40 | the corruption scores | 8 of 9 | yes |
 | A40 | the laws that reach a whole group with a UK or US link | 8 of 9 | yes |
 | A40 | the check that a layers record still matches the records it came from | 7 of 9 | yes |
+| A41 | the UK sector pack (every UK sector regulator gone) | 4 of 8 | yes |
+| A41 | adding the sector regulators to the map | 4 of 8 | yes |
+| A41 | the check that a layers record still matches the records it came from | 6 of 8 | yes |
