@@ -16,6 +16,15 @@ sets:
       - "Are customer-facing decisions being influenced by unverified AI-generated outputs?"
       - "Are customers, employees, competitors or regulators asserting any claims based on AI-enabled decisions or disclosures?"
       - "Are existing insurance programmes designed to respond to AI-related failures? Please share the relevant policy wording."
+  exploited_flaws:
+    topic: known exploited flaws
+    area: it
+    why: "CISA, Known Exploited Vulnerabilities: every organisation is urged to prioritise fixing the flaws attackers are already using; NCSC, Cyber Essentials v3.3 (April 2026): high-risk and critical updates within 14 days of release, and unsupported software removed. A buyer inherits the target's unpatched systems on completion."
+    questions:
+      - "Do any of the company's systems run software with a flaw on CISA's Known Exploited Vulnerabilities catalogue that is not yet fixed? Please share the latest scan and the patch record for the last twelve months."
+      - "How quickly are high-risk and critical security updates installed, against the 14 days Cyber Essentials sets, and how many were late in the last twelve months?"
+      - "Which systems run software its maker no longer supports, which of them can be reached from the internet, and when will each be replaced?"
+      - "Has any system been breached through an unpatched flaw in the last three years? Please share the incident reports."
   culture:
     topic: culture
     area: change

@@ -307,6 +307,15 @@ Approvals: this run has none until a person signs it off. The only other approva
 - Read it/systems\_inventory.txt: 1 sentence(s) mention AI that no finding quotes.
 - Read tax/tax\_computations\_summary.docx: 1 sentence(s) mention AI that no finding quotes.
 
+## Known exploited flaws and patching (code, not AI)
+
+- What the data room says about keeping the target's systems patched, products whose maker's support has ended, and CVE numbers for a person to check against CISA's Known Exploited Vulnerabilities catalogue (the code does not hold the catalogue). Cyber Essentials v3.3 sets 14 days for high-risk and critical updates. Not legal or security advice.
+- Read 15 document\(s\) the agents received \(HR documents and the buyer's own plans are not read\). It finds patching by plain words, products by name from Microsoft's lifecycle pages, and CVE numbers; a gap described in other words, a product not on its list, or a file the shield withheld can be missed.
+- **How updates are installed:** the data room admits a gap (it/security\_review\_2026.txt, it/systems\_inventory.txt).
+
+Questions for the seller from this check:
+- The security work it/security\_review\_2026.txt and it/systems\_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?
+
 ## The encryption the buyer inherits (code, not AI)
 
 - Where the target's encryption must change, and by when: every method the data room names, against NIST's dates (NIST IR 8547, final: public-key methods deprecated after 2030 and disallowed after 2035), and the NCSC milestones (discovery and an initial plan by 2028, the highest-priority moves by 2031, all systems by 2035). A person confirms each line. Not legal or security advice.

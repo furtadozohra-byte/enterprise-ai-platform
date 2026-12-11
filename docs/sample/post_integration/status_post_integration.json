@@ -333,6 +333,8 @@
     "Technology lead to confirm where the target's encryption must change: RSA named in the data room (NIST: deprecated after 2030, disallowed after 2035)",
     "General Counsel to confirm how the purchase agreement should allocate post-quantum risk: for example cybersecurity warranties, an indemnity for quantum and cyber risk, a covenant to carry out further post-quantum measures, or upgrades before closing",
     "Deal team to send the seller 5 encryption question(s) (listed in the handover notes)",
+    "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it/security_review_2026.txt and it/systems_inventory.txt",
+    "Deal team to send the seller 1 patching question(s) (listed in the handover notes)",
     "General Counsel to put a transfer safeguard in place before the buyer's reviewers in Singapore see personal data in the data room (no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception); the data room terms may not cover it (Taylor Wessing)",
     "General Counsel to confirm the safeguard for data held in the United States: compliance/data_protection_register.txt says a transfer assessment or safeguard is missing",
     "Buyer's IT lead to say where the target's systems will be hosted after the move in the buyer's plan (value/deal_value_case.txt, value/integration_status_report.txt), so the route can be checked",
@@ -1450,6 +1452,33 @@
       "General Counsel to confirm how the purchase agreement should allocate post-quantum risk: for example cybersecurity warranties, an indemnity for quantum and cyber risk, a covenant to carry out further post-quantum measures, or upgrades before closing"
     ],
     "coverage": "Read 15 document(s) the agents received (HR documents and the buyer's own plans are not read). It finds RSA, elliptic-curve, Diffie-Hellman, DSA and SHA-1 by name, and post-quantum methods by their standard names; a method named in other words, or in a file the shield withheld, can be missed"
+  },
+  "patching": {
+    "checked": true,
+    "it_read": true,
+    "process": {
+      "status": "the data room admits a gap",
+      "documents": [
+        "it/security_review_2026.txt",
+        "it/systems_inventory.txt"
+      ],
+      "gap_documents": [
+        "it/security_review_2026.txt",
+        "it/systems_inventory.txt"
+      ]
+    },
+    "slow": [],
+    "end_of_support": [],
+    "cves": [],
+    "questions": [
+      "The security work it/security_review_2026.txt and it/systems_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
+    ],
+    "steps": [
+      "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it/security_review_2026.txt and it/systems_inventory.txt"
+    ],
+    "coverage": "Read 15 document(s) the agents received (HR documents and the buyer's own plans are not read). It finds patching by plain words, products by name from Microsoft's lifecycle pages, and CVE numbers; a gap described in other words, a product not on its list, or a file the shield withheld can be missed",
+    "run_date": "2026-12-11",
+    "as_at": "2026-12-11"
   },
   "deal_map": {
     "checked": true,

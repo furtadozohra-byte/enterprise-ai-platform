@@ -4,5 +4,10 @@
     "ids": ["PYSEC-2026-311", "PYSEC-2026-3813", "PYSEC-2026-3814", "PYSEC-2026-3815"],
     "reason": "All four advisories are in ChromaDB's HTTP server: its /api/v2 endpoints and its server-side authorisation provider (GitHub advisories GHSA-f4j7-r4q5-qw2c, GHSA-2wm9-hf6c-p5cr, GHSA-36p7-vc44-83pf, GHSA-xph7-9rjv-w5fr). This platform never starts that server: it uses chromadb.PersistentClient inside its own process (src/rag/pipeline.py), with no network port. No fixed version is published yet (latest is 1.5.9).",
     "accepted": "2026-12-07"
+  },
+  "orjson": {
+    "ids": ["PYSEC-2026-4403", "PYSEC-2026-4404", "PYSEC-2026-4405", "PYSEC-2026-4406"],
+    "reason": "Four advisories published 8 to 10 Dec 2026 in orjson.loads() and orjson.dumps(): a hash collision in loads (CVE-2026-111182, GHSA-8w9h-qcf8-jg86), a use-after-free in loads on a released memoryview (CVE-2026-111189, GHSA-xx49-6mph-j9xm), and two heap overflows in dumps in its default compact format (CVE-2026-111186, GHSA-gxwc-9pfr-x84p; CVE-2026-120506, GHSA-x24x-6cph-g679). This platform never calls orjson: it is not in requirements.txt, no platform code imports it, and it arrives only as a dependency of chromadb, whose source calls it only in its HTTP server and HTTP clients (chromadb/server/fastapi, chromadb/api/fastapi.py, chromadb/api/async_fastapi.py). The platform uses chromadb.PersistentClient inside its own process (src/rag/pipeline.py) and never starts that server or client. The other installed packages that import it, langgraph's SQLite store and litellm's proxy, are not used (the platform uses litellm.completion and langgraph's SQLite checkpointer). Counted on 11 Dec 2026: a full sample run made no call to orjson.loads or orjson.dumps. No fixed version is published yet (latest is 3.13.0).",
+    "accepted": "2026-12-11"
   }
 }
