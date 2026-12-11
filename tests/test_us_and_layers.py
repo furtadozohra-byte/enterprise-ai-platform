@@ -220,3 +220,16 @@ def test_the_layered_picture_shows_exactly_what_the_code_says_for_the_us_sample(
     for layer in out["layers"]:
         if not layer["built"]:
             assert f'data-layer-status="{layer["id"]}|{dl.NOT_BUILT}"' in page
+
+
+def test_the_readme_carries_the_us_sample_counts_from_the_code():
+    from src.diligence import deal_layers as dl
+    out = dl.build(parties(), today=DAY)
+    n = len(out["countries"])
+    stop = sum(c["layers"]["stoppers"]["colour"] == "red" for c in out["countries"])
+    data = sum(c["layers"]["data"]["colour"] == "red" for c in out["countries"])
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert (f"In the US sample, {stop} of the {n} countries list a rule that, where it applies, holds completion, and "
+            f"{data} send data on a route that needs a safeguard first") in readme
+    page = (ROOT / "docs" / "source" / "deal_layers.html").read_text(encoding="utf-8")
+    assert f"{stop} of {n} countries list a rule" in page and f"{data} send data" in page

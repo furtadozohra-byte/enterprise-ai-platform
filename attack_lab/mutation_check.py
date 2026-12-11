@@ -109,6 +109,7 @@ def main(argv=None) -> int:
     import src.diligence.intake as intake
     import src.diligence.seller_qa as seller_qa
     import src.diligence.deal_map as deal_map
+    import src.diligence.deal_layers as deal_layers
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -218,6 +219,16 @@ def main(argv=None) -> int:
                      "destinations, group companies, questions, steps)", [(deal_map, "tampered", lambda m: [])]),
         switched_off("A35", "the rule that an ambiguous name (Georgia, Congo, Korea) is never guessed as a setting",
                      [(deal_map, "AMBIGUOUS", {})]),
+        switched_off("A38", "the US data rule book (US data to a country of concern is outside this check)",
+                     [(deal_map, "RULEBOOKS", {k: v for k, v in deal_map.RULEBOOKS.items() if k != deal_map.US})]),
+        switched_off("A38", "the US outbound rule for a US buyer of a group company in China",
+                     [(filings, "OUTBOUND", ())]),
+        switched_off("A38", "the foreign-buyer wording (CFIUS shown as a plain filing for a US buyer)",
+                     [(filings, "FOREIGN_ONLY", {})]),
+        switched_off("A38", "the check that a layers record still matches the records it came from",
+                     [(deal_layers, "tampered", lambda *a, **k: [])]),
+        switched_off("A38", "the grey, not-yet-checked cell for a layer not yet built",
+                     [(deal_layers, "NOT_CHECKED", "No issues found")]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

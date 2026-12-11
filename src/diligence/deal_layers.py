@@ -91,8 +91,9 @@ def _stoppers(c: str, rec: dict, roles: list) -> dict:
              and not fl.foreign_only(r, buyer)]
     if holds:
         return {"colour": "red", "status": "can hold completion",
-                "words": f"{len(holds)} of {len(rules)} rule{'s' if len(rules) != 1 else ''} listed can hold "
-                         "completion until clearance: General Counsel decides which apply"}
+                "words": f"{len(holds)} of {len(rules)} rule{'s' if len(rules) != 1 else ''} listed, where "
+                         f"{'it applies, holds' if len(holds) == 1 else 'they apply, hold'} completion until clearance: "
+                         "General Counsel decides which apply"}
     return {"colour": "amber", "status": "listed",
             "words": f"{len(rules)} rule{'s' if len(rules) != 1 else ''} listed, none of which holds completion by "
                      "itself: General Counsel decides which apply"}
