@@ -164,7 +164,7 @@ def build(texts: dict) -> dict:
                 continue  # an HR folder filed under another area is the HR clean team's: never read here
             name = label(area, name)  # never the seller's own file or folder name, which can say anything
             docs += 1
-            read.add(dept.lower())
+            read.add(area)
             sentences = _sentences(text)
             for i, s in enumerate(sentences):
                 about_encryption = bool(CONTEXT.search(s))

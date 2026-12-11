@@ -31,7 +31,7 @@ def test_every_book_has_what_stays_its_cyber_duties_sources_and_read_date():
         assert b["short"] and b["cyber"] and b["watch"], country
         assert b["read"] == "11 Dec 2026", country
         assert b["sources"] and all(urlparse(u).scheme == "https" and urlparse(u).hostname for u in b["sources"]), country
-        assert "—" not in str(b) and "–" not in str(b), country
+        assert "\u2014" not in str(b) and "\u2013" not in str(b), country
 
 
 def test_the_tech_layer_is_built_and_never_green():

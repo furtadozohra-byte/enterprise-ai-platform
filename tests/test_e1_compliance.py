@@ -33,3 +33,19 @@ def test_patching_and_encryption_never_read_an_hr_folder_filed_under_another_are
     p, q = patching.build(hr, DAY), quantum.build(hr)
     assert p["cves"] == [] and p["end_of_support"] == [] and p["process"]["documents"] == []
     assert q["methods"] == [] and q["coverage"].startswith("Read 0 document(s)")
+
+
+def test_a_record_built_on_an_older_rule_book_is_called_out_of_date_not_damaged():
+    from src.diligence import deal_layers as dl
+    rec = dl.build(dm.load_parties(ROOT / "data" / "deal_parties_us.yaml")[0], today=DAY)
+    assert dl.tampered(rec) == []
+    old = dict(rec, books=dict(rec["books"], ai="1 Jan 2026"))
+    out = dl.tampered(old)
+    assert len(out) == 1 and "rebuild it" in out[0] and "damage" not in out[0]
+
+
+def test_a_folder_named_differently_still_counts_its_area_as_read():
+    p = patching.build({"I.T.": {"I.T./servers.txt": TEXT}}, DAY)
+    q = quantum.build({"I.T.": {"I.T./servers.txt": TEXT}})
+    assert "no technology document was read" not in str(p).lower()
+    assert "no technology document was read" not in str(q).lower()

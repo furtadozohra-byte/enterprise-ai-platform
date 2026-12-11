@@ -42,11 +42,12 @@ BOOKS = {
         NO_GENERAL, "no general rule keeps data in the UK",
         "personal data breaches go to the ICO within 72 hours (UK GDPR Article 33); operators under the NIS "
         "Regulations 2018 report incidents to their regulator",
-        "The Cyber Security and Resilience Bill (a first notice within 24 hours, a full report within 72) was still "
-        "before Parliament when last reported: a person checks whether it has passed and whether the company is in "
+        "The Cyber Security and Resilience Bill (a first notice within 24 hours, a full report within 72) was in its "
+        "final stages in Parliament on 10 December 2026: a person checks whether it has passed and whether the company is in "
         "scope",
         ("https://www.legislation.gov.uk/eur/2016/679/article/33",
-         "https://www.gov.uk/government/publications/cyber-security-and-resilience-network-and-information-systems-bill-factsheets/incident-reporting")),
+         "https://www.gov.uk/government/publications/cyber-security-and-resilience-network-and-information-systems-bill-factsheets/incident-reporting",
+         "https://bills.parliament.uk/bills/4035")),
     "United States": _b(
         NO_GENERAL, "no general rule keeps data in the US (bulk data to countries of concern is on the data layer)",
         "state breach-notification laws and sector rules apply",
@@ -68,11 +69,11 @@ BOOKS = {
     "India": _b(
         LOCALISES, "payment system data is stored only in India (Reserve Bank of India direction of 6 April 2018), for "
                    "payment system providers and those in their payment chain",
-        "cyber incidents of the listed kinds go to CERT-In within 6 hours (Directions of 28 April 2022, in force from "
-        "June 2022)",
+        "cyber incidents of the listed kinds go to CERT-In within 6 hours (Directions of 28 April 2022)",
         "A person checks whether the company handles payment data",
         ("https://www.rbi.org.in/scripts/FS_FAQs.aspx?Id=130",
-         "https://www.linklaters.com/en/insights/blogs/digilinks/2022/may/india-new-and-onerous-cyber-security-framework-and-breach-reporting-obligations")),
+         "https://www.linklaters.com/en/insights/blogs/digilinks/2022/may/india-new-and-onerous-cyber-security-framework-and-breach-reporting-obligations",
+         "https://www.hunton.com/privacy-and-cybersecurity-law-blog/2022/05/02/india-to-require-cybersecurity-incident-reporting-within-six-hours/")),
     "Japan": _b(
         NO_GENERAL, "no general rule keeps data in Japan",
         "reportable personal data breaches go to the PPC promptly (usually within three to five days), with a final "
@@ -86,6 +87,7 @@ BOOKS = {
         "2025",
         "A person checks whether the company owns designated critical information infrastructure",
         ("https://www.pdpc.gov.sg/Report-Data-Breach/Before-You-Report-A-Data-Breach-3/Info",
+         "https://resourcehub.bakermckenzie.com/en/resources/global-data-privacy-and-cybersecurity-handbook/asia-pacific/singapore/topics/breach-notification-requirements",
          "https://cms.law/en/sgp/legal-updates/key-amendments-to-singapore-s-cybersecurity-regime-to-come-into-effect-on-31-october-2025")),
     "Switzerland": _b(
         NO_GENERAL, "no general rule keeps data in Switzerland",
@@ -104,10 +106,9 @@ BOOKS = {
     "Nigeria": _b(
         LOCALISES, "government (sovereign) data is hosted in Nigeria unless NITDA approves otherwise, and NITDA's "
                    "guidelines require networking service companies to host subscriber and consumer data in Nigeria",
-        "the Nigeria Data Protection Act 2023 sets breach duties; sector regulators (such as the central bank) add "
-        "their own",
-        "The National Cloud Policy 2025 ties hosting to how sensitive the data is: a person checks the company's data "
-        "and sector",
+        "the Nigeria Data Protection Act 2023 applies to personal data, and sector rules add more",
+        "NITDA's newer cloud and data classification documents link where data is hosted to how sensitive it is: a "
+        "person checks the company's data and sector",
         ("https://digitalpolicyalert.org/digest/dpa-digital-digest-nigeria",
          "https://chambers.com/articles/data-localisation-in-nigeria-separating-myth-from-reality")),
     "Kenya": _b(
@@ -124,8 +125,8 @@ BOOKS = {
     "South Africa": _b(
         NO_GENERAL, "no general rule keeps data in South Africa; the 2024 National Policy on Data and Cloud points to "
                     "local storage for sensitive government data",
-        "security compromises go to the Information Regulator, through its eServices portal, as soon as reasonably "
-        "possible (POPIA section 22)",
+        "security compromises go to the Information Regulator and the people affected as soon as reasonably possible "
+        "(POPIA section 22)",
         "The Cybercrimes Act's 72-hour reporting duty was not yet in force when last reported: a person checks it, and "
         "whether the company holds government data",
         ("https://resourcehub.bakermckenzie.com/en/resources/global-data-and-cyber-handbook/emea/south-africa/topics/key-data-and-cybersecurity-laws",
@@ -155,6 +156,9 @@ def cell(country: str, eu_members) -> dict:
         return {"colour": "red", "status": LOCALISES,
                 "words": f"Some data must stay in the country: {b['short']}. A person checks whether the company holds "
                          f"that data before any plan to move its systems. {cyber} {b['watch']}"}
-    eu = " (EU rules)" if name != country else ""
+    if name != country:
+        return {"colour": "amber", "status": NO_GENERAL,
+                "words": f"No EU-wide rule keeps data in a member state; {country}'s own rules are not in a book here: "
+                         f"a person checks them. {cyber} {b['watch']}"}
     return {"colour": "amber", "status": NO_GENERAL,
-            "words": f"No general rule keeps data here{eu}. {cyber} {b['watch']}"}
+            "words": f"No general rule keeps data here. {cyber} {b['watch']}"}

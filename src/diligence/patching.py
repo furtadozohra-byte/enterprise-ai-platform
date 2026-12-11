@@ -170,7 +170,7 @@ def build(texts: dict, today=None) -> dict:
                 continue  # an HR folder filed under another area is the HR clean team's: never read here
             name = label(area, name)  # never the seller's own file or folder name, which can say anything
             docs += 1
-            read.add(dept.strip().lower())
+            read.add(area)
             for s in _sentences(text):
                 about = _about(s)
                 if _admits(s):

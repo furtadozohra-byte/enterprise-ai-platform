@@ -24,7 +24,7 @@ PENSIONS = {
         "read": READ},
     "United States": {
         "words": "under ERISA, defined benefit and multiemployer plan liabilities are joint and several across the "
-                 "employer's controlled group, which a buyer of the shares joins; buyers of assets have been held liable "
+                 "employer's controlled group, and a buyer of the shares takes on the target's history; buyers of assets have been held liable "
                  "as successors for multiemployer withdrawal liability",
         "sources": ("https://legalsolutions.thomsonreuters.com/news-views/corporate-counsel/top-10-retirement-plan-issues-in-mergers-and-acquisitions",
                     "https://www.morganlewis.com/pubs/2015/09/asset-purchasers-may-be-found-liable-as-successors"),

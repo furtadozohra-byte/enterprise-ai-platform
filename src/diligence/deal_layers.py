@@ -51,7 +51,7 @@ COLOURS = ("red", "amber", "green", "hub", "grey")
 DATA_COLOUR = {dm.NEEDS_SAFEGUARD: "red", dm.ADEQUATE_IF: "amber", dm.UNKNOWN: "amber", dm.ALLOWED: "amber",
                dm.OUTSIDE: "amber", dm.ADEQUATE: "green", dm.INSIDE: "green"}
 _RANK = {s: i for i, s in enumerate(dm.STATUSES)}  # the deal map's own order: worst first
-RECORD_KEYS = ("checked", "run_date", "parties", "entities", "problems", "layers", "countries", "records")
+RECORD_KEYS = ("checked", "run_date", "parties", "entities", "problems", "layers", "countries", "records", "books")
 REGIONAL_NAMES = {"COMESA": "COMESA", "EAC": "East African Community", "ECOWAS": "ECOWAS"}
 
 
@@ -139,7 +139,14 @@ def from_records(dmap: dict, stops: dict) -> dict:
             "countries": countries,
             # the two records the layers came from, so the record can be checked on its own: routes found in the data
             # room text are in them, and each is checked by its own tampered()
-            "records": {"deal_map": dmap, "filings": stops}}
+            "records": {"deal_map": dmap, "filings": stops},
+            # the day each rule book was read: a record built on an older book is out of date, never shown as damage
+            "books": books()}
+
+
+def books() -> dict:
+    """The reading date of each rule book the wider layers come from."""
+    return {"ai": ab.READ, "tech": tb.READ, "pensions": eb.READ}
 
 
 def build(parties: dict | None, problems=(), texts=None, today=None) -> dict:
@@ -157,6 +164,9 @@ def tampered(rec, dmap=None, stops=None) -> list:
     colour, a dropped country or a layer marked clean is damage, never clean."""
     if not isinstance(rec, dict) or set(rec) != set(RECORD_KEYS) or rec.get("checked") is not True:
         return ["the record is not a layers record"]
+    if rec.get("books") != books():
+        return [f"built on rule books read {rec.get('books')}, not the current ones read {books()}: rebuild it from "
+                "the deal's settings before relying on it"]
     try:
         carried = rec["records"]
         if dmap is None and stops is None:

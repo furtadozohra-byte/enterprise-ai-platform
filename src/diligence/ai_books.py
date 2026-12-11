@@ -52,14 +52,16 @@ BOOKS = {
         "Each law asks different things of developers and deployers, such as notice to job applicants (Illinois), "
         "bias audits (New York City) and bans on certain intended uses (Texas); each reaches business connected to "
         "its own state or city",
-        "Colorado's replacement law (SB 26-189, on automated decision-making technology) is due from 1 January 2027, "
-        "with enforcement stayed by a federal court until it rules on a preliminary injunction; Executive Order 14365 "
+        "Colorado's replacement law (SB 26-189, on automated decision-making technology) is due from 1 January 2027; "
+        "in a federal case brought by xAI, Colorado's Attorney General agreed to stay enforcement of the old law or any "
+        "replacement until the court rules on a preliminary injunction motion; Executive Order 14365 "
         "(11 December 2025) set up a Justice Department task force to challenge state AI laws: a person checks which "
         "state laws reach the company and whether any has been struck down",
         ("https://www.govinfo.gov/content/pkg/DCPD-202501186/html/DCPD-202501186.htm",
          "https://www.texasattorneygeneral.gov/consumer-protection/file-consumer-complaint/consumer-ai-rights",
          "https://natlawreview.com/article/client-alert-new-ai-laws-will-prompt-changes-how-companies-do-business",
          "https://www.dlapiper.com/en/insights/publications/2026/05/colorado-pulls-back-on-ai-regulation",
+         "https://chambers.com/practice-guides/guides/artificial-intelligence-2026/usa-colorado/trends-and-developments",
          "https://www.kelleydrye.com/viewpoints/blogs/ad-law-access/ai-regulatory-roundup-recent-developments-in-colorado-connecticut-and-california",
          "https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page")),
     "China": _b(
@@ -67,7 +69,7 @@ BOOKS = {
         "Measures for Labelling AI-Generated Synthetic Content and the mandatory national standard "
                  "GB 45438-2025 (both in force from 1 September 2025), built on the rules on algorithmic "
                  "recommendation, deep synthesis and generative AI services; and the amended Cybersecurity Law, with "
-                 "its first article on AI, in force from 1 January 2026",
+                 "a new article on AI (Article 20), in force from 1 January 2026",
         "Service providers add visible and hidden labels to AI-generated text, images, audio, video and virtual "
         "scenes; platforms check for labels and flag synthetic content",
         "Further AI rules and standards may follow: a person checks the current rules for each AI service the "
@@ -80,8 +82,8 @@ BOOKS = {
         "No AI Act. The Information Technology (Intermediary Guidelines and Digital Media Ethics Code) "
                  "Amendment Rules, 2026, notified 10 February 2026 and in force from 20 February 2026, bring "
                  "synthetically generated information within the intermediary rules",
-        "Intermediaries ask users to declare synthetic content, label it prominently and take unlawful synthetic "
-        "content down faster",
+        "Significant social media intermediaries ask users to declare synthetic content and verify it; intermediaries "
+        "label permitted synthetic content prominently and take unlawful synthetic content down faster",
         "Binding only on intermediaries (platforms and services that host or pass on content): a person checks "
         "whether the company is one",
         ("https://chambers.com/articles/who-must-label-ai-content-in-india-it-rules-2026",
@@ -93,14 +95,15 @@ BOOKS = {
                      "penalties",
         "Promotes AI research, development and use; no penalties",
         "Government AI guidelines and the AI Basic Plan are updated over time: a person checks them",
-        ("https://www.japaneselawtranslation.go.jp/en/laws/view/5066",)),
+        ("https://www.japaneselawtranslation.go.jp/en/laws/view/5066/en",)),
     "Singapore": _b(
-        NOT_BINDING, "voluntary AI governance frameworks only",
-        "No AI-specific legislation. The IMDA's Model AI Governance Framework for Agentic AI "
-                     "(22 January 2026, updated 20 May 2026) and earlier model frameworks are voluntary guidance",
-        "Voluntary guidance on managing the risks of AI agents and other AI",
+        NOT_BINDING, "AI governance frameworks that are guidance only",
+        "No legislation specifically governing the use of AI. The IMDA's Model AI Governance Framework for "
+                     "Agentic AI (22 January 2026, updated 20 May 2026) and earlier model frameworks are guidance",
+        "Guidance on managing the risks of AI agents and other AI",
         "Sector regulators may set binding AI rules for their own sectors: a person checks the company's sectors",
-        ("https://www.mddi.gov.sg/newsroom/singapore-launches-new-model-ai-governance-framework-for-agentic-ai--/",
+        ("https://www.mayerbrown.com/en/insights/publications/2026/04/singapores-agentic-ai-framework-practical-guidance-for-market-entry",
+         "https://www.mddi.gov.sg/newsroom/singapore-launches-new-model-ai-governance-framework-for-agentic-ai--/",
          "https://www.bakermckenzie.com/en/insight/publications/2026/06/singapore-imda-updates-model-ai-governance-framework-for-agentic-ai")),
     "Switzerland": _b(
         NOT_BINDING, "no overarching AI law; existing laws apply",
@@ -122,8 +125,8 @@ BOOKS = {
         "No AI law yet. The National Digital Economy and E-Governance Bill, which has a chapter regulating "
                      "AI, was still awaiting enactment when last reported; the National AI Strategy (2025) is not "
                      "binding",
-        "If enacted: duties on AI operators, a classification of AI systems and regulatory powers for NITDA",
-        "Its target dates have slipped more than once: a person checks whether it has been signed into law",
+        "If enacted: duties on AI operators, a classification of AI systems and powers for the regulator",
+        "A person checks whether it has been signed into law",
         ("https://digitalpolicyalert.org/report/nigeria-ai-governance-approach",
          "https://nass.gov.ng/documents/billdownload/11219.pdf")),
     "Kenya": _b(
@@ -139,8 +142,8 @@ BOOKS = {
          "https://techweez.com/2026/10/16/kenya-ai-bill-2026-rejected/")),
     "South Africa": _b(
         NOT_BINDING, "the draft National AI Policy was withdrawn",
-        "No AI law. The Draft National AI Policy, published for comment on 10 April 2026, was withdrawn "
-                     "with Cabinet approval on 5 June 2026 to be redrafted",
+        "No AI law. The Draft National AI Policy, published for comment on 10 April 2026, has been "
+                     "withdrawn to be redrafted; Cabinet's approval of the withdrawal was announced on 5 June 2026",
         "No AI-specific duties",
         "A redrafted policy is expected: a person checks for it",
         ("https://www.sanews.gov.za/south-africa/cabinet-approves-withdrawal-ai-policy",
