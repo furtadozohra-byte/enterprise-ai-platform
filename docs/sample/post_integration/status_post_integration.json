@@ -341,8 +341,8 @@
     "Deal team to confirm where the buyer's group sells and whether a state owns or controls it: merger control can apply wherever both sides sell, and some screening rules turn on who the buyer is",
     "Deal team to send the seller the deal-stopping questions in the seller request list: the standard set, plus 3 naming what the data room shows",
     "General Counsel to put a transfer safeguard in place before the buyer's reviewers in Singapore see personal data in the data room (no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception); the data room terms may not cover it (Taylor Wessing)",
-    "General Counsel to confirm the safeguard for data held in the United States: compliance/data_protection_register.txt says a transfer assessment or safeguard is missing",
-    "Buyer's IT lead to say where the target's systems will be hosted after the move in the buyer's plan (value/deal_value_case.txt, value/integration_status_report.txt), so the route can be checked",
+    "General Counsel to confirm the safeguard for data held in the United States: compliance document 90af007d says a transfer assessment or safeguard is missing",
+    "Buyer's IT lead to say where the target's systems will be hosted after the move in the buyer's plan (value document d8356867, value document 29e05e59), so the route can be checked",
     "Buyer's competition counsel to decide whether LEGAL-1 may go to Finance, Commercial (deal-critical)",
     "Buyer's competition counsel to decide whether FINANCE-4 may go to Commercial (outside the protocol)",
     "Integration lead to propose how to recover Cross-selling to grocery clients (behind target)",
@@ -1530,14 +1530,14 @@
         "short": "In part: only under the UK Extension to the Data Privacy Framework",
         "kind": "documents",
         "documents": [
-          "compliance/data_protection_register.txt"
+          "compliance document 90af007d"
         ],
         "personal_data": [
-          "compliance/data_protection_register.txt"
+          "compliance document 90af007d"
         ],
         "safeguard_named": [],
         "safeguard_missing": [
-          "compliance/data_protection_register.txt"
+          "compliance document 90af007d"
         ],
         "maybe_not": [],
         "entities": []
@@ -1552,8 +1552,8 @@
         "short": "A person checks: where it goes was not given",
         "kind": "buyer's plan",
         "documents": [
-          "value/deal_value_case.txt",
-          "value/integration_status_report.txt"
+          "value document d8356867",
+          "value document 29e05e59"
         ],
         "personal_data": [],
         "safeguard_named": [],
@@ -1586,12 +1586,12 @@
     },
     "entities": [],
     "questions": [
-      "Is the recipient of the data held in the United States (compliance/data_protection_register.txt) certified under the EU-US Data Privacy Framework and its UK Extension? If not, which safeguard covers it? Please share it and its transfer risk assessment."
+      "Is the recipient of the data held in the United States (compliance document 90af007d) certified under the EU-US Data Privacy Framework and its UK Extension? If not, which safeguard covers it? Please share it and its transfer risk assessment."
     ],
     "steps": [
       "General Counsel to put a transfer safeguard in place before the buyer's reviewers in Singapore see personal data in the data room (no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception); the data room terms may not cover it (Taylor Wessing)",
-      "General Counsel to confirm the safeguard for data held in the United States: compliance/data_protection_register.txt says a transfer assessment or safeguard is missing",
-      "Buyer's IT lead to say where the target's systems will be hosted after the move in the buyer's plan (value/deal_value_case.txt, value/integration_status_report.txt), so the route can be checked"
+      "General Counsel to confirm the safeguard for data held in the United States: compliance document 90af007d says a transfer assessment or safeguard is missing",
+      "Buyer's IT lead to say where the target's systems will be hosted after the move in the buyer's plan (value document d8356867, value document 29e05e59), so the route can be checked"
     ],
     "problems": [],
     "read": [
@@ -1904,7 +1904,7 @@
         ]
       }
     ],
-    "coverage": "4 rules listed for 1 country or countries where the seller's group companies are, the buyer's country, and the EU and regional regimes they belong to; rule books held for 13 countries, the EU, COMESA, the East African Community and ECOWAS, read on 11 Dec 2026. Merger control can also apply wherever the buyer or the target sells: a person checks the other countries"
+    "coverage": "4 rules listed for 1 country or countries where the seller's group companies are, the buyer's country, and the EU and regional regimes they belong to; rule books held for 14 countries, the EU, COMESA, the East African Community and ECOWAS, read on 11 Dec 2026. Merger control can also apply wherever the buyer or the target sells: a person checks the other countries"
   },
   "shield": {
     "documents": 21,

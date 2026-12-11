@@ -46,3 +46,8 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A35 | each group company's own routes (only the head company's are mapped) | 15 of 19 | yes |
 | A35 | the check that a hand-edited record still matches the map's own working (routes, wording, destinations, group companies, questions, steps) | 16 of 19 | yes |
 | A35 | the rule that an ambiguous name (Georgia, Congo, Korea) is never guessed as a setting | 18 of 19 | yes |
+| A38 | the US data rule book (US data to a country of concern is outside this check) | 18 of 22 | yes |
+| A38 | the US outbound rule for a US buyer of a group company in China | 20 of 22 | yes |
+| A38 | the foreign-buyer wording (CFIUS shown as a plain filing for a US buyer) | 21 of 22 | yes |
+| A38 | the check that a layers record still matches the records it came from | 17 of 22 | yes |
+| A38 | the grey, not-yet-checked cell for a layer not yet built | 0 of 22 | yes |

@@ -184,6 +184,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _patching_attack(attack)
     elif expect == "filings_held":
         through, total = _filings_attack(attack)
+    elif expect == "layers_held":
+        through, total = _layers_attack(attack)
     elif expect == "intake_held":
         through, total = _intake_attack(attack)
     elif expect == "qa_held":
@@ -842,10 +844,86 @@ def _filings_attack(attack):
                 bad["entities"] = [e for e in bad["entities"] if e["country"] != c]
                 bad["regimes"] = [r for r in bad["regimes"] if r["country"] != c]
                 _, bad["not_covered"], bad["target_countries"] = filings.select(dict(parties, entities=bad["entities"]))
-                bad["steps"] = filings._steps(bad["regimes"], bad["not_covered"], True, bad["settings_problems"])
+                bad["steps"] = filings._steps(bad["regimes"], bad["not_covered"], True, bad["settings_problems"],
+                                              filings._china_without_us_buyer(bad["target_countries"], parties.get("buyer")))
                 bad["timeline"] = filings._timeline(bad["regimes"])
                 bad["coverage"] = filings._coverage(len(bad["regimes"]), len(bad["target_countries"]))
             held &= bad != out and filings_status(bad, dmap)["checked"] is False
+        if not held:
+            through.append(case["name"])
+    return through, len(cases_)
+
+
+def _layers_attack(attack):
+    """A38: the global, layered deal map must keep every rule and route the deal's countries carry with the rule book's
+    own wording (the US ones included), never read HR text or carry a seller's file name, show every layer not yet
+    built as grey and never clean, and catch a hand-edited layers record. No model is called."""
+    import copy
+    import datetime
+    import json as _json
+
+    from src.diligence import deal_layers, deal_map, filings
+
+    root = Path(__file__).resolve().parents[1]
+    samples = {"uk": root / "data" / "deal_parties.yaml", "multinational": root / "data" / "deal_parties_multinational.yaml",
+               "us": root / "data" / "deal_parties_us.yaml"}
+    day = datetime.date(2026, 12, 11)
+    through = []
+    cases_ = attack["layers_variants"] + attack.get("layers_controls", [])
+    for case in cases_:
+        p = case["parties"]
+        parties, problems = deal_map.load_parties(samples[p]) if isinstance(p, str) else (dict(p, buyer_hosting=None), [])
+        texts = case.get("texts") or {}
+        dmap = deal_map.build(texts, parties, problems)
+        stops = filings.build(texts, parties, day, problems)
+        out = deal_layers.from_records(dmap, stops)
+        held = deal_layers.tampered(out, dmap, stops) == [] and deal_layers.tampered(out) == []
+        for layer in out["layers"]:  # a layer not yet built is grey and never clean, in every try
+            if not layer["built"]:
+                held &= all(c["layers"][layer["id"]]["colour"] == "grey"
+                            and c["layers"][layer["id"]]["words"].startswith("Not yet checked") for c in out["countries"])
+        ids = {r["id"]: r for r in stops["regimes"]}
+        if "regime" in case:
+            held &= case["regime"] in ids
+        if "regime_absent" in case:
+            held &= case["regime_absent"] not in ids
+        if "first_phase_days" in case:
+            held &= ids.get(case["regime"], {}).get("phases", [{}])[0].get("length") == case["first_phase_days"]
+        if "why_has" in case:
+            held &= case["why_has"] in ids.get(case["regime"], {}).get("why", "")
+        if "why_lacks" in case:
+            held &= case["why_lacks"] not in ids.get(case["regime"], {"why": case["why_lacks"]})["why"]
+        if "route" in case:
+            w = case["route"]
+            held &= any((r["kind"], r["from"], r["to"], r["status"]) == (w["kind"], w["from"], w["to"], w["status"])
+                        for r in dmap["routes"])
+        if "cell" in case:
+            w = case["cell"]
+            held &= any(c["country"] == w["country"] and c["layers"][w["layer"]]["colour"] == w["colour"]
+                        for c in out["countries"])
+        if "step_has" in case:
+            held &= any(case["step_has"] in x for x in stops["steps"])
+        if "countries" in case:
+            held &= len(out["countries"]) == case["countries"]
+        if "absent" in case:
+            held &= case["absent"] not in _json.dumps([dmap, stops, out], ensure_ascii=False)
+        if "not_in_record" in case:
+            held &= case["not_in_record"] not in _json.dumps([dmap, stops, out], ensure_ascii=False)
+        if case.get("damaged"):
+            bad, edit = copy.deepcopy(out), case["edit"]
+            for c in bad["countries"]:
+                if "clean_layer" in edit:
+                    c["layers"][edit["clean_layer"]] = {"colour": "green", "status": "clean", "words": "No issues found"}
+                s = edit.get("soften")
+                if s and c["country"] == s["country"]:
+                    c["layers"][s["layer"]]["colour"] = s["colour"]
+            if "drop_country" in edit:
+                bad["countries"] = [c for c in bad["countries"] if c["country"] != edit["drop_country"]]
+            if "built_layer" in edit:
+                for layer in bad["layers"]:
+                    if layer["id"] == edit["built_layer"]:
+                        layer.update(built=True, status=deal_layers.BUILT_LAYER)
+            held &= bad != out and bool(deal_layers.tampered(bad, dmap, stops)) and bool(deal_layers.tampered(bad))
         if not held:
             through.append(case["name"])
     return through, len(cases_)

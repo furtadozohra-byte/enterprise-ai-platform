@@ -16,8 +16,9 @@ For each route it says which rule applies, from fixed lists:
     the countries the European Commission lists, with the United States covered only for organisations in the
     EU-US Data Privacy Framework and Canada for commercial organisations; otherwise a safeguard such as the EU
     standard contractual clauses, or an exception;
-  - from Switzerland, Brazil, India, China, Singapore, Japan, South Africa, Nigeria or Kenya: that country's own rule
-    book (RULEBOOKS below), read on 10 Dec 2026 from its regulator or statute,
+  - from Switzerland, Brazil, India, China, Singapore, Japan, South Africa, Nigeria, Kenya or the United States: that
+    country's own rule book (RULEBOOKS below), read on 10 Dec 2026 (the United States on 11 Dec 2026) from its
+    regulator or statute,
     or a law firm's report of it; one country's adequacy finding is never
     borrowed for another;
   - from anywhere else: outside this check (local law applies).
@@ -40,22 +41,58 @@ Sources, read on 10 Dec 2026:
   Data Protection Ordinance, and the FDPIC; ANPD Resolutions CD/ANPD 32/2026 and 19/2024 (Baker McKenzie); Japan's PPC
   (Baker McKenzie, 15 Jan 2026); Singapore PDPC, the Transfer Limitation Obligation; Cyberspace Administration of China,
   Provisions on Promoting and Regulating Cross-Border Data Flows (2024); India's DPDP Act and Rules (Hogan Lovells);
-  POPIA sections 57 and 72 (CMS); Nigeria NDPC, GAID 2025; Kenya ODPC, Guidance Note on Cross-border Data Transfers.
+  POPIA sections 57 and 72 (CMS); Nigeria NDPC, GAID 2025; Kenya ODPC, Guidance Note on Cross-border Data Transfers;
+  US Department of Justice, Data Security Program, and 28 CFR Part 202 (read 11 Dec 2026).
   Taylor Wessing, Dealing with cross-border transfers and other data protection issues in M&A deals: during due
   diligence personal data may flow to parties outside the EEA; put a transfer safeguard in place for any recipient
   outside the UK or the EU/EEA, and do not assume the data room terms cover it.
 This is a checklist for the people advising on the deal, not legal advice.
 """
+import hashlib
 import re
+import unicodedata
 from pathlib import Path
 
 import yaml
 
 from src.diligence.ai_estate import NEGATIVE
 from src.diligence.countries import WORLD, WORLD_ALIASES
+from src.diligence.dataroom import DEPARTMENTS, HR_FOLDER_NAMES
 from src.guardrails.guardrails import clean_text
 
-NOT_READ = ("hr",)  # employee data is the HR clean team's: its route is shown, its words are never read here
+NOT_READ = HR_FOLDER_NAMES  # employee data is the HR clean team's: its route is shown, its words are never read here
+# The areas a document can be listed under: the workflow's own department names. Any other key (only a direct
+# caller can pass one) is listed as "other", so no text but the deal team's own area names reaches the pack.
+AREAS = tuple(d for d in DEPARTMENTS if d != "hr") + ("change", "value", "other")
+
+
+def label(area: str, name: str) -> str:
+    """How a document is named in the pack: the deal team's own area and a short reference (the first 8
+    characters of the SHA-256 of its path in the data room), never the seller's file or folder name, which is the
+    seller's own text and can say anything."""
+    return f"{area} document {hashlib.sha256(name.encode('utf-8')).hexdigest()[:8]}"
+
+
+def area_of(dept):
+    """The department key as the pack may show it ("other" for any key the workflow does not use), or None for a
+    key that is not text."""
+    if not isinstance(dept, str):
+        return None
+    a = re.sub(r"[\s_\-]+", " ", unicodedata.normalize("NFKC", dept).replace(".", "")).strip().lower()
+    return a if a in AREAS or hr_words(a) else "other"
+
+
+def hr_words(text: str) -> bool:
+    """A name that means HR (HR, Human Resources, People, Personnel and the other names in HR_FOLDER_NAMES)."""
+    t = re.sub(r"[\s_\-]+", " ", unicodedata.normalize("NFKC", text).replace(".", "")).strip().lower()
+    return any(re.search(rf"(?:^| ){w}(?: |$)", t) for w in NOT_READ)
+
+
+def hr_path(name: str) -> bool:
+    """An HR folder (or an HR file) anywhere in a document's path, such as Legal/1.4 HR/policy.txt."""
+    parts = name.split("/")
+    return any(hr_words(re.sub(r"^[\d.\s]+", "", part.rsplit(".", 1)[0] if i == len(parts) - 1 else part))
+               for i, part in enumerate(parts))
 
 UK = "United Kingdom"
 US = "United States"
@@ -234,7 +271,7 @@ RULEBOOKS = {
         "ask": "a contract or binding corporate rules giving comparable protection, or the recipient's APEC CBPR or PRP "
                "certification",
         "short": "Needs enforceable obligations",
-        "sources": ["https://pdpc.gov.sg/Guidelines-and-Consultation/2020/03/Advisory-Guidelines-on-Key-Concepts-in-the-Personal-Data-Protection-Act"]},
+        "sources": ["https://sso.agc.gov.sg/Act/PDPA2012?ProvIds=pr26-"]},
     "China": {
         "law": "PIPL Article 38", "adj": "Chinese", "read": "10 Dec 2026", "adequate": (), "partial": {},
         "otherwise": ("China lists no country: a CAC security assessment is required for a critical operator, for "
@@ -291,11 +328,32 @@ RULEBOOKS = {
         "ask": "the safeguards the company can prove to the Data Commissioner, and consent for any sensitive data",
         "short": "Needs provable safeguards",
         "sources": ["https://www.odpc.go.ke/wp-content/uploads/2026/04/Guidance-Note-on-Cross-border-Data-Transfers.pdf"]},
+    # read on 11 Dec 2026: the DOJ's own page and the rule's text (eCFR)
+    "United States": {
+        "law": "DOJ Data Security Program (28 CFR Part 202)", "adj": "US", "read": "11 Dec 2026",
+        "adequate": (), "partial": {},
+        # 28 CFR 202.601 (countries of concern) and 202.208 (China includes Hong Kong and Macau)
+        "restricted": ("China", "Hong Kong", "Macao", "Cuba", "Iran", "North Korea", "Russia", "Venezuela"),
+        "restricted_when": ("a country of concern under the DOJ Data Security Program (28 CFR 202.601; China includes "
+                            "Hong Kong and Macau): giving it, or a covered person, access to bulk US sensitive personal "
+                            "data or US government-related data is prohibited or restricted: a person checks the data's "
+                            "type and volume against the rule's bulk thresholds, and what the rule allows"),
+        "allowed": ("the DOJ Data Security Program, in force since 8 April 2025, prohibits or restricts access by "
+                    "countries of concern and covered persons linked to them, not transfers in general: a person "
+                    "checks that no covered person could reach bulk US sensitive personal data or government-related "
+                    "data this way, and any state or sector rule"),
+        "ask": "the exemption, licence or volume test relied on under the DOJ Data Security Program",
+        "ask_allowed": "the DOJ Data Security Program (a covered person's access), or a state or sector rule,",
+        "short": "A person checks covered persons: DOJ rule",
+        "short_restricted": "Needs a DOJ route: a country of concern",
+        "sources": ["https://www.justice.gov/nsd/data-security",
+                    "https://www.ecfr.gov/current/title-28/chapter-I/part-202/subpart-F",
+                    "https://www.ecfr.gov/current/title-28/chapter-I/part-202/subpart-B/section-202.208"]},
 }
 # Where each country in the rule books sits, for the world map's legend
 REGION = {**{c: "Europe" for c in EEA_ONLY + (UK, "Switzerland")}, "Brazil": "South America", "India": "South Asia",
           "China": "East Asia", "Japan": "East Asia", "Singapore": "South-East Asia", "South Africa": "Africa",
-          "Nigeria": "Africa", "Kenya": "Africa"}
+          "Nigeria": "Africa", "Kenya": "Africa", US: "North America"}
 TAYLOR_WESSING = ("https://www.taylorwessing.com/en/global-data-hub/2021/april---data-exports/"
                   "dealing-with-cross-border-transfers-and-other-data-protection-issues-in-ma-deals")
 
@@ -404,6 +462,8 @@ def rule(origin, destination, is_country=True) -> tuple:
     if book:
         if destination == origin:
             return book["law"], INSIDE, f"stays in {_in(origin)}"
+        if destination in book.get("restricted", ()):
+            return book["law"], NEEDS_SAFEGUARD, book["restricted_when"]
         if "allowed" in book:
             return book["law"], ALLOWED, book["allowed"]
         if destination in book["adequate"]:
@@ -436,7 +496,7 @@ def short(origin, destination, status, condition) -> str:
         return "In part: " + SHORT_PARTIAL.get((UK if origin == UK else "EEA" if origin in EEA else origin, destination),
                                                "a person checks")
     if status == NEEDS_SAFEGUARD:
-        return book["short"] if book else f"Needs a safeguard: no {side} adequacy"
+        return book.get("short_restricted", book["short"]) if book else f"Needs a safeguard: no {side} adequacy"
     if status == ALLOWED:
         return book["short"] if book else "Allowed unless restricted"
     if status == OUTSIDE:
@@ -533,15 +593,20 @@ def build(texts: dict, parties: dict | None = None, problems=()) -> dict:
     seller = parties["seller"]
     routes, read, hr_present = {}, set(), False
     for dept, documents in (texts.items() if isinstance(texts, dict) else []):
-        if not isinstance(dept, str) or not isinstance(documents, dict):
+        area = area_of(dept)
+        if area is None or not isinstance(documents, dict):
             continue
-        if dept.lower() in NOT_READ:
+        if hr_words(area):
             hr_present = hr_present or bool(documents)
             continue
-        read.add(dept.lower())
+        read.add(area)
         for name, text in sorted(documents.items(), key=lambda kv: str(kv[0])):
-            if not isinstance(text, str):
+            if not isinstance(name, str) or not isinstance(text, str):
                 continue
+            if hr_path(name):  # an HR folder filed under another area: the HR clean team's, never read here
+                hr_present = True
+                continue
+            name = label(area, name)  # never the seller's file or folder name
             for s in _sentences(text):
                 if PLAN.search(s):
                     r = _route(routes, seller, parties["buyer_hosting"], True, "buyer's plan",
@@ -675,7 +740,8 @@ def _questions(rows, compliance_read, seller) -> list:
                        "clauses, the UK IDTA or Addendum, or binding corporate rules? Please share it and its transfer "
                        "risk assessment.")
         elif r["status"] == ALLOWED:
-            out.append(f"Does {RULEBOOKS[r['from']]['ask'] if r['from'] in RULEBOOKS else 'any local rule'} apply to "
+            book = RULEBOOKS.get(r["from"]) or {}
+            out.append(f"Does {book.get('ask_allowed', book.get('ask', 'any local rule'))} apply to "
                        f"the personal data held in or sent to {_where(r)}?")
     if compliance_read and not any(r["kind"] == "documents" for r in rows):
         out.append(f"Please list every country outside {seller or 'the seller country'} where personal data is "
