@@ -39,7 +39,7 @@ SOURCES = (
     "https://www.transparency.org/en/news/cpi-2025-findings-insights-corruption",
     "https://transparency.am/assets/documents/1770275534-28485-172.pdf",
     "https://www.gov.uk/government/news/new-measures-to-tackle-fraud-come-into-effect",
-    "https://www.gov.uk/government/publications/offence-of-failure-to-prevent-fraud-introduced-by-eccta",
+    "https://www.gov.uk/government/publications/offence-of-failure-to-prevent-fraud-introduced-by-eccta/economic-crime-and-corporate-transparency-act-2023-guidance-to-organisations-on-the-offence-of-failure-to-prevent-fraud-accessible-version",
     "https://www.legislation.gov.uk/ukpga/2010/23/section/7",
     "https://www.gtlaw.com/en/insights/2025/6/fcpa-enforcement-resumes-doj-outlines-new-investigative-priorities",
 )
