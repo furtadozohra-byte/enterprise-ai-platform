@@ -1463,7 +1463,8 @@
         "personal_data": [],
         "safeguard_named": [],
         "safeguard_missing": [],
-        "maybe_not": []
+        "maybe_not": [],
+        "entities": []
       },
       {
         "from": "United Kingdom",
@@ -1478,7 +1479,8 @@
         "personal_data": [],
         "safeguard_named": [],
         "safeguard_missing": [],
-        "maybe_not": []
+        "maybe_not": [],
+        "entities": []
       },
       {
         "from": "United Kingdom",
@@ -1499,7 +1501,8 @@
         "safeguard_missing": [
           "compliance/data_protection_register.txt"
         ],
-        "maybe_not": []
+        "maybe_not": [],
+        "entities": []
       },
       {
         "from": "United Kingdom",
@@ -1516,7 +1519,8 @@
         "personal_data": [],
         "safeguard_named": [],
         "safeguard_missing": [],
-        "maybe_not": []
+        "maybe_not": [],
+        "entities": []
       },
       {
         "from": "United Kingdom",
@@ -1531,7 +1535,8 @@
         "personal_data": [],
         "safeguard_named": [],
         "safeguard_missing": [],
-        "maybe_not": []
+        "maybe_not": [],
+        "entities": []
       }
     ],
     "parties": {
@@ -1540,6 +1545,7 @@
       "data_room": "Ireland",
       "buyer_hosting": "not given"
     },
+    "entities": [],
     "questions": [
       "Is the recipient of the data held in the United States (compliance/data_protection_register.txt) certified under the EU-US Data Privacy Framework and its UK Extension? If not, which safeguard covers it? Please share it and its transfer risk assessment."
     ],

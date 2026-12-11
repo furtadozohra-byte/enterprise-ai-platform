@@ -214,15 +214,19 @@ def build_handover(status: dict, record: dict) -> str:
         lines += ["## Personal data crossing borders (code, not AI)", "",
                   "- Where the target's personal data goes across borders, and which rule each route falls under (UK and "
                   "EU GDPR Chapter V: adequacy, a safeguard such as the IDTA, the Addendum or standard contractual "
-                  "clauses, or an exception). The code concludes nothing about whether a transfer is lawful: General "
+                  "clauses, or an exception; and the rule books for nine more seller countries). The code concludes nothing about whether a transfer is lawful: General "
                   "Counsel decides. Not legal advice.",
                   f"- Where the parties are (set by the deal team): seller {p.get('seller')}, buyer {p.get('buyer')}, data "
                   f"room provider {p.get('data_room')}, buyer's hosting after completion {p.get('buyer_hosting')}.",
+                  *([f"- The seller's group companies (each sends its own people's data): "
+                     + "; ".join(f"{e.get('name')} ({e.get('country')})" for e in dm.get("entities")
+                                 if isinstance(e, dict)) + "."] if dm.get("entities") else []),
                   "- " + str(dm.get("coverage") or "") + ".", ""]
         for r in dm.get("routes") or []:
             if isinstance(r, dict):
-                lines.append(f"- **{r.get('from')} to {r.get('to')}** ({r.get('kind')}): {r.get('what')}. "
-                             f"{r.get('rule') or 'No UK or EU rule'}: {r.get('status')} ({r.get('condition')})."
+                lines.append(f"- **{r.get('from')} to {r.get('to')}** ({r.get('kind')}): {r.get('what')}"
+                             + (f" ({', '.join(_strings(r.get('entities')))})" if r.get("entities") else "") + ". "
+                             f"{r.get('rule') or 'No rule book'}: {r.get('status')} ({r.get('condition')})."
                              + (f" Documents: {', '.join(_strings(r.get('documents')))}." if r.get("documents") else "")
                              + (f" Says a safeguard is missing: {', '.join(_strings(r.get('safeguard_missing')))}."
                                 if r.get("safeguard_missing") else "")

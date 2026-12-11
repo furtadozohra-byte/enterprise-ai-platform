@@ -36,3 +36,7 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A34 | the input gate's clean-up on the deal map (look-alike letters and invisible characters hide a country) | 15 of 17 | yes |
 | A34 | the cloud region codes (us-east-1 is not read as a place) | 15 of 17 | yes |
 | A34 | the rule that HR documents are never read by the deal map | 16 of 17 | yes |
+| A35 | the country rule books (every seller outside the UK and EU is outside this check) | 8 of 19 | yes |
+| A35 | each group company's own routes (only the head company's are mapped) | 15 of 19 | yes |
+| A35 | the check that a hand-edited record still matches the map's own working (routes, wording, destinations, group companies, questions, steps) | 16 of 19 | yes |
+| A35 | the rule that an ambiguous name (Georgia, Congo, Korea) is never guessed as a setting | 18 of 19 | yes |
