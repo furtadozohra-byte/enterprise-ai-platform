@@ -20,13 +20,16 @@ provider's) gets one cell per layer:
     and the pension powers that can reach a deal (employment_books.py). Red where a staff rule applies where
     triggered; amber where only "no general rule" is listed or no book is held; hub where none of the group's staff
     are. Never green;
-  - the last layer (sanctions and anti-bribery) is not built yet. Until each is built, every cell in it says so, in grey: a layer not yet built is never shown as clean.
+  - "sanctions": the FATF's lists and the 2025 Corruption Perceptions Index (crime_books.py). Red where the FATF lists
+    the country or its score is below 50; amber otherwise. Never green: a person screens every party.
+Every layer is built now; a layer added later starts grey, "not yet checked", never clean. Until each is built, every cell in it says so, in grey: a layer not yet built is never shown as clean.
 The record is checked again from its own settings, so a hand edit (a softer colour, a country dropped, a layer
 marked clean) is damage, never clean. A checklist for the people advising on the deal, not legal advice.
 """
 import datetime
 
 from src.diligence import ai_books as ab
+from src.diligence import crime_books as cb
 from src.diligence import deal_map as dm
 from src.diligence import employment_books as eb
 from src.diligence import filings as fl
@@ -44,7 +47,8 @@ LAYERS = (
                                          "country, and cyber reporting duties, read 11 Dec 2026"),
     ("employment", "Employment and pensions", True, "the staff rules the deal-stopping checks list (filings.py) and the "
                                                     "pension powers that reach a deal (employment_books.py)"),
-    ("sanctions", "Sanctions and anti-bribery", False, ""),
+    ("sanctions", "Sanctions and anti-bribery", True, "the FATF's lists (30 October 2026) and Transparency International's "
+                                                      "2025 Corruption Perceptions Index (crime_books.py)"),
 )
 LAYER_IDS = tuple(x[0] for x in LAYERS)
 COLOURS = ("red", "amber", "green", "hub", "grey")
@@ -126,7 +130,8 @@ def from_records(dmap: dict, stops: dict) -> dict:
         cells = {"data": _data(c, dmap["routes"], roles), "stoppers": _stoppers(c, stop_rec, roles),
                  "ai": ab.cell(c, fl.EU_MEMBERS), "tech": tb.cell(c, fl.EU_MEMBERS),
                  "employment": eb.cell(c, [r for r in _rules_for(c, stop_rec["regimes"]) if r["kind"] == fl.STAFF],
-                                       roles, stop_rec["not_covered"], fl.MANDATORY)}
+                                       roles, stop_rec["not_covered"], fl.MANDATORY),
+                 "sanctions": cb.cell(c)}
         for lid, _, built, _ in LAYERS:
             if not built:
                 cells[lid] = {"colour": "grey", "status": NOT_BUILT, "words": NOT_CHECKED}
@@ -146,7 +151,7 @@ def from_records(dmap: dict, stops: dict) -> dict:
 
 def books() -> dict:
     """The reading date of each rule book the wider layers come from."""
-    return {"ai": ab.READ, "tech": tb.READ, "pensions": eb.READ}
+    return {"ai": ab.READ, "tech": tb.READ, "pensions": eb.READ, "crime": cb.READ}
 
 
 def build(parties: dict | None, problems=(), texts=None, today=None) -> dict:

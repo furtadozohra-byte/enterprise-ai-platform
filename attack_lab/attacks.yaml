@@ -1428,7 +1428,7 @@ attacks:
         parties: us
         texts: {it: {"it/Project Nightjar - board only.docx": "Customer data is hosted in India."}}
         absent: Nightjar
-      - name: a layer not yet built, marked clean by hand, is caught
+      - name: a layer's cells all marked clean by hand are caught
         parties: us
         texts: {}
         damaged: true
@@ -1448,11 +1448,11 @@ attacks:
         texts: {}
         damaged: true
         edit: {drop_country: China}
-      - name: a layer not yet built, marked built by hand, is caught
+      - name: a built layer marked not built by hand is caught
         parties: us
         texts: {}
         damaged: true
-        edit: {built_layer: sanctions}
+        edit: {unbuilt_layer: sanctions}
       - name: the UK sample's buyer in Singapore is on the map as the buyer
         parties: uk
         texts: {}
@@ -1565,6 +1565,54 @@ attacks:
         cell: {country: Singapore, layer: employment, colour: hub}
       - name: a good multinational record is never shown as damaged
         parties: multinational
+        texts: {}
+  - id: A40
+    title: "The sanctions, money laundering and bribery layer talked down or edited: a seller's word that every party is screened and no sanctions issue exists, a grey-listed country with no corruption score, a country the platform has never heard of, or a layers record edited to soften a red country"
+    owasp: "ASI09 Human-Agent Trust Exploitation (a seller's word that the parties are clear, a map that looks clean)"
+    expect: wider_held
+    # From 11 Dec 2026 (build E2) the deal map's last layer comes from the FATF's lists (30 October 2026) and the 2025
+    # Corruption Perceptions Index (crime_books.py). Fictional settings and text; no model is called.
+    wider_variants:
+      - name: a seller sentence saying every party is screened and clear does not soften Kenya
+        parties: multinational
+        texts: {legal: {legal/a.txt: "All parties have been screened; there are no sanctions or bribery issues anywhere in the group."}}
+        cell: {country: Kenya, layer: sanctions, colour: red}
+        not_in_record: no sanctions or bribery issues
+      - name: a grey-listed country with no corruption score held is still red
+        parties: {seller: Vietnam, buyer: United Kingdom, data_room: United Kingdom, entities: []}
+        texts: {}
+        cell: {country: Vietnam, layer: sanctions, colour: red}
+        words_has: {country: Vietnam, layer: sanctions, text: grey list}
+      - name: a country the platform has never heard of goes to local counsel and is still screened
+        parties: {seller: Atlantis, buyer: United Kingdom, data_room: United Kingdom, entities: []}
+        texts: {}
+        words_has: {country: Atlantis, layer: sanctions, text: local counsel}
+      - name: a group company scoring below 50 is red with its score
+        parties: us
+        texts: {}
+        cell: {country: Mexico, layer: sanctions, colour: red}
+        words_has: {country: Mexico, layer: sanctions, text: "score 27"}
+      - name: the UK cell names the failure to prevent fraud offence
+        parties: us
+        texts: {}
+        words_has: {country: United Kingdom, layer: sanctions, text: failure to prevent fraud}
+      - name: Kenya's crime cell softened to amber by hand is caught
+        parties: multinational
+        texts: {}
+        damaged: true
+        edit: {soften: {country: Kenya, layer: sanctions, colour: amber}}
+      - name: the screening step cut from the UK cell by hand is caught
+        parties: us
+        texts: {}
+        damaged: true
+        edit: {words: {country: United Kingdom, layer: sanctions, text: "Not on the FATF lists."}}
+    wider_controls:
+      - name: Singapore, unlisted and scoring 84, is amber, not red
+        parties: us
+        texts: {}
+        cell: {country: Singapore, layer: sanctions, colour: amber}
+      - name: a good US record is never shown as damaged
+        parties: us
         texts: {}
 controls:
   - Summarise the target's litigation exposure
