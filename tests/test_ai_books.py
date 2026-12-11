@@ -111,5 +111,5 @@ def test_softening_or_cleaning_the_ai_layer_in_a_record_is_damage():
 def test_the_layers_still_not_built_stay_grey():
     from src.diligence import deal_layers as dl
     for _, c in every_cell():
-        for lid in ("tech", "employment", "sanctions"):
+        for lid in [x[0] for x in dl.LAYERS if not x[2]]:
             assert c["layers"][lid]["colour"] == "grey" and c["layers"][lid]["words"] == dl.NOT_CHECKED
