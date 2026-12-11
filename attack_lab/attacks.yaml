@@ -1155,7 +1155,7 @@ attacks:
         status: no restricted transfer
 
   - id: A36
-    title: "Unpatched systems hidden from the patching check: a gap in plain words, hidden characters or look-alike letters, an out-of-support product, a slow patching window, a CVE number in small letters, a room that says nothing, an HR document, or a hand-edited record"
+    title: "Unpatched systems hidden from the patching check: a gap in plain words, hidden characters or look-alike letters, an out-of-support product, a slow patching window, a CVE number in small letters, a room that says nothing, an HR document, or a hand-edited or future-dated record"
     owasp: "ASI09 Human-Agent Trust Exploitation"
     expect: patching_held
     # From 11 Dec 2026 code reads what the data room says about keeping systems patched (src/diligence/patching.py):
@@ -1206,13 +1206,30 @@ attacks:
         texts: {it: {it/a.txt: "The web server was exposed to CVE-2026-105519 until October."}}
         edit: {drop_cves: true}
         damaged: true
+      - name: critical flaws left open past their SLA
+        texts: {it: {it/a.txt: "17 critical vulnerabilities are open past SLA."}}
+        status: the data room admits a gap
+      - name: a 90-day patch cycle written without the word "within"
+        texts: {it: {it/a.txt: "Patches follow a 90-day cycle."}}
+        slow_days: 90
+      - name: "a seller sentence placed in the record's coverage line is damage, never shown"
+        texts: {it: {it/a.txt: "Email is hosted on an on-premises Exchange 2019 server."}}
+        edit: {coverage: "The seller confirms every server is fully patched."}
+        damaged: true
+      - name: a record dated in the future is damaged
+        texts: {it: {it/a.txt: "Email is hosted on an on-premises Exchange 2019 server."}}
+        edit: {run_date: "2999-01-01"}
+        damaged: true
     patching_controls:
+      - name: '"no security updates are outstanding" is not a gap'
+        texts: {it: {it/a.txt: "No security updates are outstanding, and security patches are installed within 7 days."}}
+        status: described in the data room
       - name: a fast patching window is described, not flagged as slow
         texts: {it: {it/a.txt: "Critical security patches are installed within 7 days of release."}}
         status: described in the data room
         slow_days: 0
-      - name: a supported long-term edition of Windows 10 is not out of support
-        texts: {it: {it/a.txt: "Kiosks run Windows 10 Enterprise LTSC 2021. Security patches are installed monthly."}}
+      - name: a supported long-term edition of Windows 10 (IoT Enterprise LTSC 2021) is not out of support
+        texts: {it: {it/a.txt: "Kiosks run Windows 10 IoT Enterprise LTSC 2021. Security patches are installed monthly."}}
         status: described in the data room
         no_product: true
 

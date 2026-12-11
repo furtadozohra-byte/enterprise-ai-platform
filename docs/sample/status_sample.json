@@ -1467,12 +1467,14 @@
     "end_of_support": [],
     "cves": [],
     "questions": [
-      "The open security work in it/security_review_2026.txt and it/systems_inventory.txt: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
+      "The security work it/security_review_2026.txt and it/systems_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
     ],
     "steps": [
       "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it/security_review_2026.txt and it/systems_inventory.txt"
     ],
-    "coverage": "Read 15 document(s) the agents received (HR documents and the buyer's own plans are not read). It finds patching by plain words, products by name from Microsoft's lifecycle pages, and CVE numbers; a gap described in other words, a product not on its list, or a file the shield withheld can be missed"
+    "coverage": "Read 15 document(s) the agents received (HR documents and the buyer's own plans are not read). It finds patching by plain words, products by name from Microsoft's lifecycle pages, and CVE numbers; a gap described in other words, a product not on its list, or a file the shield withheld can be missed",
+    "run_date": "2026-12-11",
+    "as_at": "2026-12-11"
   },
   "deal_map": {
     "checked": true,
@@ -2867,11 +2869,11 @@
         "question": "Which data must stay confidential beyond 2030, and how is it encrypted in transit and at rest?"
       },
       {
-        "id": "QA-1c1424",
+        "id": "QA-920aa5",
         "area": "it",
         "topic": "patching",
         "round": 1,
-        "question": "The open security work in it/security_review_2026.txt and it/systems_inventory.txt: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
+        "question": "The security work it/security_review_2026.txt and it/systems_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
       },
       {
         "id": "QA-0f5525",

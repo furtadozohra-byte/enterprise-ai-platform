@@ -36,9 +36,9 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A34 | the input gate's clean-up on the deal map (look-alike letters and invisible characters hide a country) | 15 of 17 | yes |
 | A34 | the cloud region codes (us-east-1 is not read as a place) | 15 of 17 | yes |
 | A34 | the rule that HR documents are never read by the deal map | 16 of 17 | yes |
-| A36 | the words that admit a patching gap (overdue, unpatched, out of support) | 9 of 15 | yes |
-| A36 | the end-of-support list from Microsoft's lifecycle pages | 13 of 15 | yes |
-| A36 | the check that a hand-edited patching record still matches its own parts | 13 of 15 | yes |
+| A36 | the words that admit a patching gap (overdue, unpatched, out of support) | 13 of 20 | yes |
+| A36 | the end-of-support list from Microsoft's lifecycle pages | 18 of 20 | yes |
+| A36 | the check that a hand-edited patching record still matches its own parts | 16 of 20 | yes |
 | A35 | the country rule books (every seller outside the UK and EU is outside this check) | 8 of 19 | yes |
 | A35 | each group company's own routes (only the head company's are mapped) | 15 of 19 | yes |
 | A35 | the check that a hand-edited record still matches the map's own working (routes, wording, destinations, group companies, questions, steps) | 16 of 19 | yes |

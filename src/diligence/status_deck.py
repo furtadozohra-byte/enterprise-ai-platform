@@ -13,7 +13,7 @@ the AI the buyer inherits (code, src/diligence/ai_estate.py), the encryption the
 src/diligence/quantum.py), questions and answers with the seller (code, src/diligence/seller_qa.py), risks and disputes, what changed and next steps.
 """
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
 from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
@@ -481,29 +481,38 @@ def patching_status(p) -> dict:
                and isinstance(proc, dict) and proc.get("status") in patch_check.STATES
                and strings(proc.get("documents")) and strings(proc.get("gap_documents"))
                and (proc["status"] == patch_check.GAP) == bool(proc["gap_documents"])
+               and set(proc["gap_documents"]) <= set(proc["documents"])
                and (proc["status"] != patch_check.NAMED or bool(proc["documents"]))
+               and (proc["status"] != patch_check.NOT_MENTIONED or not proc["documents"])
                and isinstance(p.get("slow"), list)
-               and all(isinstance(r, dict) and isinstance(r.get("document"), str) and isinstance(r.get("days"), int)
+               and all(isinstance(r, dict) and isinstance(r.get("document"), str) and r["document"].strip()
+                       and isinstance(r.get("days"), int)
                        and not isinstance(r.get("days"), bool) and r["days"] > patch_check.CYBER_ESSENTIALS_DAYS
                        for r in p["slow"])
-               and isinstance(p.get("end_of_support"), list)
+               and isinstance(p.get("end_of_support"), list) and isinstance(p.get("supported_later"), list)
                and all(isinstance(r, dict) and r.get("product") in products
-                       and (r.get("ends"), r.get("said")) == products[r["product"]]
-                       and r.get("ended") is (date.fromisoformat(r["ends"]) < day)
-                       and strings(r.get("documents"), need=True) for r in p["end_of_support"])
+                       and (r.get("ends"), r.get("said")) == products[r["product"]] and isinstance(r.get("ended"), bool)
+                       and strings(r.get("documents"), need=True) for r in p["end_of_support"] + p["supported_later"])
                and isinstance(p.get("cves"), list)
-               and all(isinstance(r, dict) and isinstance(r.get("id"), str) and patch_check.CVE.fullmatch(r["id"])
+               and all(isinstance(r, dict) and isinstance(r.get("id"), str) and patch_check.CVE_ID.fullmatch(r["id"])
                        and strings(r.get("documents"), need=True) for r in p["cves"])
-               and strings(p.get("supported_later")) and isinstance(p.get("coverage"), str))
+               and isinstance(p.get("coverage"), str))
     if checked:  # the questions and steps must be the ones its own parts give: a hand edit is damage
         checked = not patch_check.tampered(p)
     if not checked:
         return {"checked": False, "it_read": False, "process": {"status": "not checked in this run", "documents": [],
                                                                 "gap_documents": []},
-                "slow": [], "end_of_support": [], "cves": [], "questions": [], "steps": [], "coverage": ""}
-    return {"checked": True, "it_read": p["it_read"], "process": proc, "slow": p["slow"],
-            "end_of_support": p["end_of_support"], "cves": p["cves"], "questions": p["questions"],
-            "steps": p["steps"], "coverage": p["coverage"]}
+                "slow": [], "end_of_support": [], "cves": [], "questions": [], "steps": [], "coverage": "",
+                "run_date": "", "as_at": ""}
+    # whether support has ended is shown against today (or the run date, if later), never the stored mark: an old
+    # record never shows a date that has passed as still to come
+    shown_day = max(day, date.today())
+    soon = shown_day + timedelta(days=patch_check.SOON_DAYS)
+    rows = [dict(r, ended=date.fromisoformat(r["ends"]) < shown_day) for r in p["end_of_support"] + p["supported_later"]
+            if date.fromisoformat(r["ends"]) <= soon]
+    return {"checked": True, "it_read": p["it_read"], "process": proc, "slow": p["slow"], "end_of_support": rows,
+            "cves": p["cves"], "questions": p["questions"], "steps": p["steps"], "coverage": p["coverage"],
+            "run_date": p["run_date"], "as_at": shown_day.isoformat()}
 
 
 def deal_map_status(m) -> dict:
@@ -1178,7 +1187,8 @@ def write_deck(status: dict, path: str) -> str:
     rows += [[("Patching window", NAVY, True), (f"{r['days']} days: longer than Cyber Essentials' 14", RAG_COLOUR["AMBER"], True),
               clip(r["document"], 140)] for r in pc.get("slow") or []]
     rows += [[(clip(r["product"], 60), NAVY, True),
-              (("Support ended " if r["ended"] else "Support ends ") + r["ends"], RAG_COLOUR["RED"] if r["ended"]
+              (("Support ended " if r["ended"] else "Support ends ") + r["ends"] + f" (as at {pc.get('as_at')})",
+               RAG_COLOUR["RED"] if r["ended"]
                else RAG_COLOUR["AMBER"], True), clip(", ".join(r["documents"]), 140)] for r in pc.get("end_of_support") or []]
     rows += [[(r["id"], NAVY, True), ("Check against CISA's catalogue", RAG_COLOUR["AMBER"], True),
               clip(", ".join(r["documents"]), 140)] for r in pc.get("cves") or []]

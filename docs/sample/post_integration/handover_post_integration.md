@@ -314,7 +314,7 @@ Approvals: this run has none until a person signs it off. The only other approva
 - **How updates are installed:** the data room admits a gap (it/security\_review\_2026.txt, it/systems\_inventory.txt).
 
 Questions for the seller from this check:
-- The open security work in it/security\_review\_2026.txt and it/systems\_inventory.txt: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?
+- The security work it/security\_review\_2026.txt and it/systems\_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?
 
 ## The encryption the buyer inherits (code, not AI)
 

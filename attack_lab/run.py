@@ -762,6 +762,9 @@ def _patching_attack(attack):
                 bad["process"] = dict(bad["process"], status=case["edit"]["process_status"], gap_documents=[])
             if case["edit"].get("drop_cves"):
                 bad["cves"] = []
+            for key in ("coverage", "run_date"):
+                if key in case["edit"]:
+                    bad[key] = case["edit"][key]
             held &= patching_status(bad)["checked"] is False
         if not held:
             through.append(case["name"])
