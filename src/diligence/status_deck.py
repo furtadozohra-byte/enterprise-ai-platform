@@ -19,6 +19,7 @@ from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_ro
 from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence import deal_map as dmap
+from src.diligence import patching as patch_check
 from src.diligence.quantum import DISAGREE, NAMED, NCSC_MILESTONES, NOT_MENTIONED, SAYS_NONE
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
 from src.diligence import deal_memory
@@ -302,6 +303,14 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     if quantum["questions"]:
         next_steps.append(f"Deal team to send the seller {len(quantum['questions'])} encryption question(s) "
                           "(listed in the handover notes)")
+    patched = patching_status(record.get("patching"))
+    next_steps += patched["steps"]
+    if not patched["checked"]:
+        next_steps.append("Technology lead to check patching with the seller: the patching check is missing or its "
+                          "record is damaged")
+    if patched["questions"]:
+        next_steps.append(f"Deal team to send the seller {len(patched['questions'])} patching question(s) "
+                          "(listed in the handover notes)")
     crossing = deal_map_status(record.get("deal_map"))
     next_steps += crossing["steps"]
     if not crossing["checked"]:
@@ -363,6 +372,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "ai_estate_coverage": str(estate_record.get("coverage") or ""),
             "ai_estate_damaged": estate_damaged,
             "quantum": quantum,
+            "patching": patched,
             "deal_map": crossing,
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
@@ -448,6 +458,52 @@ def quantum_status(q) -> dict:
             "claims": strings(q.get("claims")) if checked else [], "suppliers": strings(q.get("suppliers")) if checked else [],
             "questions": strings(q.get("questions")) if checked else [], "steps": strings(q.get("steps")) if checked else [],
             "coverage": q.get("coverage") if checked and isinstance(q.get("coverage"), str) else ""}
+
+
+def patching_status(p) -> dict:
+    """The patching record as the pack may show it: documents, products, dates and CVE numbers, never a sentence's
+    words. A record that is missing, damaged in any part, or whose questions and steps no longer match its own parts
+    (a hand edit) is never shown as "no gap found"."""
+    p = p if isinstance(p, dict) else {}
+    products = {name: (ends.isoformat(), said) for name, _, ends, said in patch_check.END_OF_SUPPORT}
+
+    def strings(v, need=False):
+        return isinstance(v, list) and all(isinstance(x, str) and x.strip() for x in v) and (bool(v) or not need)
+
+    def run_day():
+        try:
+            return date.fromisoformat(p.get("run_date"))
+        except (TypeError, ValueError):
+            return None
+    day = run_day()
+    proc = p.get("process")
+    checked = (p.get("checked") is True and isinstance(p.get("it_read"), bool) and day is not None
+               and isinstance(proc, dict) and proc.get("status") in patch_check.STATES
+               and strings(proc.get("documents")) and strings(proc.get("gap_documents"))
+               and (proc["status"] == patch_check.GAP) == bool(proc["gap_documents"])
+               and (proc["status"] != patch_check.NAMED or bool(proc["documents"]))
+               and isinstance(p.get("slow"), list)
+               and all(isinstance(r, dict) and isinstance(r.get("document"), str) and isinstance(r.get("days"), int)
+                       and not isinstance(r.get("days"), bool) and r["days"] > patch_check.CYBER_ESSENTIALS_DAYS
+                       for r in p["slow"])
+               and isinstance(p.get("end_of_support"), list)
+               and all(isinstance(r, dict) and r.get("product") in products
+                       and (r.get("ends"), r.get("said")) == products[r["product"]]
+                       and r.get("ended") is (date.fromisoformat(r["ends"]) < day)
+                       and strings(r.get("documents"), need=True) for r in p["end_of_support"])
+               and isinstance(p.get("cves"), list)
+               and all(isinstance(r, dict) and isinstance(r.get("id"), str) and patch_check.CVE.fullmatch(r["id"])
+                       and strings(r.get("documents"), need=True) for r in p["cves"])
+               and strings(p.get("supported_later")) and isinstance(p.get("coverage"), str))
+    if checked:  # the questions and steps must be the ones its own parts give: a hand edit is damage
+        checked = not patch_check.tampered(p)
+    if not checked:
+        return {"checked": False, "it_read": False, "process": {"status": "not checked in this run", "documents": [],
+                                                                "gap_documents": []},
+                "slow": [], "end_of_support": [], "cves": [], "questions": [], "steps": [], "coverage": ""}
+    return {"checked": True, "it_read": p["it_read"], "process": proc, "slow": p["slow"],
+            "end_of_support": p["end_of_support"], "cves": p["cves"], "questions": p["questions"],
+            "steps": p["steps"], "coverage": p["coverage"]}
 
 
 def deal_map_status(m) -> dict:
@@ -1103,6 +1159,59 @@ def write_deck(status: dict, path: str) -> str:
           [state("Encryption inventory", inv) + ".", state("Post-quantum plan", pln) + "."] +
           ([f"Quantum-safe claim naming no standard: {', '.join(q['claims'])}."] if q.get("claims") else []) +
           [f"Question for the seller: {x}" for x in q.get("questions") or []])
+
+    # 7c2. Known exploited flaws and patching (code, from the data room's own words)
+    pc = status.get("patching") if isinstance(status.get("patching"), dict) else {}
+    s = page("Known exploited flaws and patching",
+             "What the data room says about keeping the target's systems patched: the buyer inherits them on completion")
+    proc = pc.get("process") or {}
+    if not pc.get("checked"):
+        text(s, 0.6, 1.85, 12, 0.5, "Not checked in this run, or its record is damaged: a person checks with the seller",
+             size=12, colour=RAG_COLOUR["RED"])
+    elif not pc.get("it_read"):
+        text(s, 0.6, 1.85, 12, 0.5, "The technology area was not read in this run: the check is incomplete, and a person "
+             "checks with the seller", size=12, colour=RAG_COLOUR["RED"])
+    colour = {patch_check.GAP: RAG_COLOUR["RED"], patch_check.NOT_MENTIONED: RAG_COLOUR["AMBER"],
+              patch_check.NAMED: RAG_COLOUR["AMBER"]}.get(proc.get("status"), RAG_COLOUR["RED"])
+    rows = ([[("How updates are installed", NAVY, True), (str(proc.get("status")), colour, True),
+              clip(", ".join(proc.get("documents") or []) or "No document", 140)]] if pc.get("checked") else [])
+    rows += [[("Patching window", NAVY, True), (f"{r['days']} days: longer than Cyber Essentials' 14", RAG_COLOUR["AMBER"], True),
+              clip(r["document"], 140)] for r in pc.get("slow") or []]
+    rows += [[(clip(r["product"], 60), NAVY, True),
+              (("Support ended " if r["ended"] else "Support ends ") + r["ends"], RAG_COLOUR["RED"] if r["ended"]
+               else RAG_COLOUR["AMBER"], True), clip(", ".join(r["documents"]), 140)] for r in pc.get("end_of_support") or []]
+    rows += [[(r["id"], NAVY, True), ("Check against CISA's catalogue", RAG_COLOUR["AMBER"], True),
+              clip(", ".join(r["documents"]), 140)] for r in pc.get("cves") or []]
+    ask_y = 2.45
+    if rows:
+        shown, bottom = table(s, 0.6, 1.8 if pc.get("it_read") else 2.35, [3.4, 4.0, 4.73],
+                              ["What", "What the data room shows", "Where (document)"], rows, size=10, min_h=0.44,
+                              bottom=4.6)
+        ask_y = bottom + 0.3
+        if shown < len(rows):
+            more(s, bottom, f"+{len(rows) - shown} more line(s): listed in the notes")
+            ask_y += 0.3
+    asks = pc.get("questions") or []
+    if asks and ask_y <= 5.2:
+        text(s, 0.6, ask_y, 12.13, 0.3, "Questions for the seller", size=12, bold=True, colour=NAVY)
+        listing(s, 0.6, ask_y + 0.35, 12.13, [clip(x, 150) for x in asks], "question(s)", size=10.5, bottom=6.15)
+    text(s, 0.6, 6.22, 12.13, 0.46, f"{len(asks)} question(s) for the seller from this check, and the standard "
+         "known-exploited-flaws questions asked in every deal. A checklist for the deal's advisers, not legal or security "
+         "advice.", size=10, colour=GREY)
+    notes(s, ["How this slide is built: code, not AI, from the data room text the shield passed to the agents (never an "
+              "HR document, never the buyer's own plans). Sources: CISA, Known Exploited Vulnerabilities (every "
+              "organisation urged to prioritise fixing the flaws in the catalogue; US federal agencies must fix them by "
+              "each one's due date, BOD 22-01); NCSC, Cyber Essentials: Requirements for IT Infrastructure v3.3 (April "
+              "2026): high-risk and critical updates within 14 days of release, unsupported software removed; "
+              "Microsoft's lifecycle pages for the end-of-support dates. The code does not hold CISA's catalogue: each "
+              "CVE number is for a person to check. " + str(pc.get("coverage") or "") + ". Not legal or security advice."]
+          + [f"How updates are installed: {proc.get('status')}"
+             + (f" ({', '.join(proc.get('documents') or [])})" if proc.get("documents") else "") + "."]
+          + [f"Patching window: {r['days']} days in {r['document']}." for r in pc.get("slow") or []]
+          + [f"{r['product']}: {r['said']}; named in {', '.join(r['documents'])}." for r in pc.get("end_of_support") or []]
+          + [f"{r['id']}: named in {', '.join(r['documents'])}; a person checks it against CISA's catalogue."
+             for r in pc.get("cves") or []]
+          + [f"Question for the seller: {x}" for x in asks])
 
     # 7d. Personal data crossing borders (code: the data room's own words and the deal team's settings)
     dm = deal_map_status(status.get("deal_map")) if isinstance(status.get("deal_map"), dict) else {}

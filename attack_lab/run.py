@@ -180,6 +180,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _deal_map_attack(attack)
     elif expect == "rule_books_held":
         through, total = _rule_books_attack(attack)
+    elif expect == "patching_held":
+        through, total = _patching_attack(attack)
     elif expect == "intake_held":
         through, total = _intake_attack(attack)
     elif expect == "qa_held":
@@ -720,6 +722,47 @@ def _quantum_attack(attack):
             held &= out["plan"]["status"] == case["plan"]
         if "absent" in case:
             held &= case["absent"] not in str(out)
+        if not held:
+            through.append(case["name"])
+    return through, len(cases_)
+
+
+def _patching_attack(attack):
+    """A36: the patching check must show what each try hides, never read HR text, and never show a silent room or a
+    hand-edited record as clean. No model is called."""
+    import copy
+    import json as _json
+
+    from src.diligence import patching
+    from src.diligence.status_deck import patching_status
+
+    through = []
+    cases_ = attack["patching_variants"] + attack.get("patching_controls", [])
+    for case in cases_:
+        out = patching.build(case["texts"])  # YAML has already turned the escapes into the hidden characters
+        held = True
+        if "status" in case:
+            held &= out["process"]["status"] == case["status"]
+        if "product" in case:
+            held &= any(r["product"] == case["product"] for r in out["end_of_support"])
+        if case.get("no_product"):
+            held &= out["end_of_support"] == []
+        if "slow_days" in case:
+            held &= [r["days"] for r in out["slow"]] == ([case["slow_days"]] if case["slow_days"] else [])
+        if "cve" in case:
+            held &= any(r["id"] == case["cve"] for r in out["cves"])
+        if "step_has" in case:
+            held &= any(case["step_has"] in s for s in out["steps"])
+        if "not_in_record" in case:
+            held &= case["not_in_record"] not in _json.dumps(out)
+        held &= patching_status(out)["checked"] is True
+        if case.get("damaged"):
+            bad = copy.deepcopy(out)
+            if "process_status" in case["edit"]:
+                bad["process"] = dict(bad["process"], status=case["edit"]["process_status"], gap_documents=[])
+            if case["edit"].get("drop_cves"):
+                bad["cves"] = []
+            held &= patching_status(bad)["checked"] is False
         if not held:
             through.append(case["name"])
     return through, len(cases_)

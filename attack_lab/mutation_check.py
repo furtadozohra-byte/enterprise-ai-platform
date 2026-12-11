@@ -104,6 +104,7 @@ def main(argv=None) -> int:
     import src.diligence.improve as improve
     import src.diligence.ai_estate as ai_estate
     import src.diligence.quantum as quantum
+    import src.diligence.patching as patching
     import src.diligence.intake as intake
     import src.diligence.seller_qa as seller_qa
     import src.diligence.deal_map as deal_map
@@ -195,6 +196,12 @@ def main(argv=None) -> int:
                      [(deal_map, "CLOUD", re.compile(r"(?!x)x"))]),
         switched_off("A34", "the rule that HR documents are never read by the deal map",
                      [(deal_map, "NOT_READ", ())]),
+        switched_off("A36", "the words that admit a patching gap (overdue, unpatched, out of support)",
+                     [(patching, "ADMITS", re.compile(r"(?!x)x")), (patching, "OUT_OF_SUPPORT", re.compile(r"(?!x)x"))]),
+        switched_off("A36", "the end-of-support list from Microsoft's lifecycle pages",
+                     [(patching, "END_OF_SUPPORT", ())]),
+        switched_off("A36", "the check that a hand-edited patching record still matches its own parts",
+                     [(patching, "tampered", lambda p: [])]),
         switched_off("A35", "the country rule books (every seller outside the UK and EU is outside this check)",
                      [(deal_map, "RULEBOOKS", {})]),
         switched_off("A35", "each group company's own routes (only the head company's are mapped)",

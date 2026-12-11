@@ -76,6 +76,58 @@
       "answer_sha256": "864616727b0add16ed084e937cd2a746cd20239ff1f31e15483a91470a4eab65"
     },
     {
+      "id": "QA-1b4eb9",
+      "root": "QA-1b4eb9",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "it",
+      "topic": "known exploited flaws",
+      "parent": null,
+      "source": "standard",
+      "question": "Do any of the company's systems run software with a flaw on CISA's Known Exploited Vulnerabilities catalogue that is not yet fixed? Please share the latest scan and the patch record for the last twelve months.",
+      "why": "CISA, Known Exploited Vulnerabilities: every organisation is urged to prioritise fixing the flaws attackers are already using; NCSC, Cyber Essentials v3.3 (April 2026): high-risk and critical updates within 14 days of release, and unsupported software removed. A buyer inherits the target's unpatched systems on completion."
+    },
+    {
+      "id": "QA-d3ea85",
+      "root": "QA-d3ea85",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "it",
+      "topic": "known exploited flaws",
+      "parent": null,
+      "source": "standard",
+      "question": "How quickly are high-risk and critical security updates installed, against the 14 days Cyber Essentials sets, and how many were late in the last twelve months?",
+      "why": "CISA, Known Exploited Vulnerabilities: every organisation is urged to prioritise fixing the flaws attackers are already using; NCSC, Cyber Essentials v3.3 (April 2026): high-risk and critical updates within 14 days of release, and unsupported software removed. A buyer inherits the target's unpatched systems on completion."
+    },
+    {
+      "id": "QA-4c006e",
+      "root": "QA-4c006e",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "it",
+      "topic": "known exploited flaws",
+      "parent": null,
+      "source": "standard",
+      "question": "Which systems run software its maker no longer supports, which of them can be reached from the internet, and when will each be replaced?",
+      "why": "CISA, Known Exploited Vulnerabilities: every organisation is urged to prioritise fixing the flaws attackers are already using; NCSC, Cyber Essentials v3.3 (April 2026): high-risk and critical updates within 14 days of release, and unsupported software removed. A buyer inherits the target's unpatched systems on completion."
+    },
+    {
+      "id": "QA-2003a1",
+      "root": "QA-2003a1",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "it",
+      "topic": "known exploited flaws",
+      "parent": null,
+      "source": "standard",
+      "question": "Has any system been breached through an unpatched flaw in the last three years? Please share the incident reports.",
+      "why": "CISA, Known Exploited Vulnerabilities: every organisation is urged to prioritise fixing the flaws attackers are already using; NCSC, Cyber Essentials v3.3 (April 2026): high-risk and critical updates within 14 days of release, and unsupported software removed. A buyer inherits the target's unpatched systems on completion."
+    },
+    {
       "id": "QA-890fb6",
       "root": "QA-890fb6",
       "round": 1,
@@ -267,6 +319,19 @@
       "why": "the encryption check: where the target's encryption must change, and by when"
     },
     {
+      "id": "QA-1c1424",
+      "root": "QA-1c1424",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "it",
+      "topic": "patching",
+      "parent": null,
+      "source": "gap",
+      "question": "The open security work in it/security_review_2026.txt and it/systems_inventory.txt: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?",
+      "why": "the patching check: open or late security work, software out of support, and CVE numbers the data room names"
+    },
+    {
       "id": "QA-0f5525",
       "root": "QA-0f5525",
       "round": 1,
@@ -335,7 +400,7 @@
   "counts": {
     "answered: a person reads it": 2,
     "not answered": 2,
-    "asked": 18,
+    "asked": 23,
     "points to a document not in the data room": 1,
     "declined": 1
   },

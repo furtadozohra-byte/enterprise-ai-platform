@@ -165,6 +165,37 @@ def build_handover(status: dict, record: dict) -> str:
             if isinstance(u, dict):
                 lines.append(f"- Read {u.get('document', '')}: {u.get('sentences', 0)} sentence(s) mention AI that no finding quotes.")
         lines += [""]
+    pc = status.get("patching") if isinstance(status.get("patching"), dict) else {}
+    if "patching" in status:
+        lines += ["## Known exploited flaws and patching (code, not AI)", ""]
+        if not pc.get("checked"):
+            lines += ["- Not checked in this run, or its record is damaged: a person checks with the seller.", ""]
+        else:
+            proc = pc.get("process") if isinstance(pc.get("process"), dict) else {}
+            lines += ["- What the data room says about keeping the target's systems patched, products whose maker's "
+                      "support has ended, and CVE numbers for a person to check against CISA's Known Exploited "
+                      "Vulnerabilities catalogue (the code does not hold the catalogue). Cyber Essentials v3.3 sets 14 "
+                      "days for high-risk and critical updates. Not legal or security advice.",
+                      "- " + str(pc.get("coverage") or "") + "."]
+            if not pc.get("it_read"):
+                lines.append("- **The technology area was not read in this run:** the check is incomplete; a person "
+                             "checks with the seller.")
+            lines.append(f"- **How updates are installed:** {proc.get('status')}"
+                         + (f" ({', '.join(_strings(proc.get('documents')))})" if proc.get("documents") else "") + ".")
+            for r in pc.get("slow") or []:
+                if isinstance(r, dict):
+                    lines.append(f"- **Patching window:** {r.get('days')} days in {r.get('document')}.")
+            for r in pc.get("end_of_support") or []:
+                if isinstance(r, dict):
+                    lines.append(f"- **{r.get('product')}** in {', '.join(_strings(r.get('documents')))}: {r.get('said')}.")
+            for r in pc.get("cves") or []:
+                if isinstance(r, dict):
+                    lines.append(f"- **{r.get('id')}** in {', '.join(_strings(r.get('documents')))}: a person checks it "
+                                 "against CISA's catalogue.")
+            questions = _strings(pc.get("questions"))
+            if questions:
+                lines += ["", "Questions for the seller from this check:"] + [f"- {x}" for x in questions]
+            lines.append("")
     q = status.get("quantum") if isinstance(status.get("quantum"), dict) else {}
     if "quantum" in status and not q.get("checked"):
         lines += ["## The encryption the buyer inherits (code, not AI)", "",

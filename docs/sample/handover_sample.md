@@ -307,6 +307,15 @@ Approvals: this run has none until a person signs it off. The only other approva
 - Read it/systems\_inventory.txt: 1 sentence(s) mention AI that no finding quotes.
 - Read tax/tax\_computations\_summary.docx: 1 sentence(s) mention AI that no finding quotes.
 
+## Known exploited flaws and patching (code, not AI)
+
+- What the data room says about keeping the target's systems patched, products whose maker's support has ended, and CVE numbers for a person to check against CISA's Known Exploited Vulnerabilities catalogue (the code does not hold the catalogue). Cyber Essentials v3.3 sets 14 days for high-risk and critical updates. Not legal or security advice.
+- Read 15 document\(s\) the agents received \(HR documents and the buyer's own plans are not read\). It finds patching by plain words, products by name from Microsoft's lifecycle pages, and CVE numbers; a gap described in other words, a product not on its list, or a file the shield withheld can be missed.
+- **How updates are installed:** the data room admits a gap (it/security\_review\_2026.txt, it/systems\_inventory.txt).
+
+Questions for the seller from this check:
+- The open security work in it/security\_review\_2026.txt and it/systems\_inventory.txt: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?
+
 ## The encryption the buyer inherits (code, not AI)
 
 - Where the target's encryption must change, and by when: every method the data room names, against NIST's dates (NIST IR 8547, final: public-key methods deprecated after 2030 and disallowed after 2035), and the NCSC milestones (discovery and an initial plan by 2028, the highest-priority moves by 2031, all systems by 2035). A person confirms each line. Not legal or security advice.
@@ -345,10 +354,12 @@ Approvals: this run has none until a person signs it off. The only other approva
 - Code builds the request list, reads the seller's answers from the Q&A export, and asks follow-ups for answers that are missing, declined or point to a document not in the data room, up to three rounds. It says only what kind of answer came back; each workstream lead reads the answers.
 
 - **encryption** (it): asked 5, answered 0, flagged 0, not answered or declined 1, withdrawn 0, open 5.
+- **known exploited flaws** (it): asked 4, answered 0, flagged 0, not answered or declined 0, withdrawn 0, open 4.
 - **shadow AI** (it): asked 5, answered 1, flagged 0, not answered or declined 2, withdrawn 0, open 4.
 - **culture** (change): asked 4, answered 1, flagged 0, not answered or declined 0, withdrawn 0, open 3.
 - **key people** (hr): asked 3, answered 0, flagged 0, not answered or declined 1, withdrawn 0, open 3.
 - **where an AI system came from** (it): asked 2, answered 0, flagged 0, not answered or declined 0, withdrawn 0, open 2.
+- **patching** (it): asked 1, answered 0, flagged 0, not answered or declined 0, withdrawn 0, open 1.
 - **personal data crossing borders** (compliance): asked 1, answered 0, flagged 0, not answered or declined 0, withdrawn 0, open 1.
 
 **Open questions for the seller, by clean team**
@@ -366,12 +377,17 @@ Approvals: this run has none until a person signs it off. The only other approva
 - *it*
   - QA-bf8c2e (round 1): Are customer-facing decisions being influenced by unverified AI-generated outputs?
   - QA-18c95f (round 1): Are customers, employees, competitors or regulators asserting any claims based on AI-enabled decisions or disclosures?
+  - QA-1b4eb9 (round 1): Do any of the company's systems run software with a flaw on CISA's Known Exploited Vulnerabilities catalogue that is not yet fixed? Please share the latest scan and the patch record for the last twelve months.
+  - QA-d3ea85 (round 1): How quickly are high-risk and critical security updates installed, against the 14 days Cyber Essentials sets, and how many were late in the last twelve months?
+  - QA-4c006e (round 1): Which systems run software its maker no longer supports, which of them can be reached from the internet, and when will each be replaced?
+  - QA-2003a1 (round 1): Has any system been breached through an unpatched flaw in the last three years? Please share the incident reports.
   - QA-80167a (round 1): Who supplies it, which model it is and under what licence or terms it is used: the data room does not say, for FINANCE-5 \(AI and cloud spend more than doubled\); COMMERCIAL-4 \(Contracts promise 90% forecast accuracy from the AI engine\); COMPLIANCE-2 \(No data protection impact assessment for the chatbot\); COMPLIANCE-3 \(Customers are told when they are talking to the chatbot\)
   - QA-a88158 (round 1): Who supplies it and under what licence or terms it is used: the data room does not say, for TECH-4 \(Chatbot replies reach customers with no human review\)
   - QA-df06af (round 1): Is there a documented plan to move to post-quantum cryptography, with dates against the NCSC milestones \(discovery and an initial plan by 2028, the highest-priority moves by 2031 and all systems, services and products by 2035\)?
   - QA-84ddfa (round 1): RSA \(it/encryption\_summary.txt\): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035.
   - QA-557e1f (round 1): Which suppliers provide or manage encryption for the company's systems, and which of their products will be ready for post-quantum cryptography before the end of 2030?
   - QA-ff1014 (round 1): Which data must stay confidential beyond 2030, and how is it encrypted in transit and at rest?
+  - QA-1c1424 (round 1): The open security work in it/security\_review\_2026.txt and it/systems\_inventory.txt: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?
   - QA-4e5218.2 (round 2): Follow-up \(round 2\) to QA-4e5218: no answer was given. Has proprietary code been used in, or generated by, third-party systems? Please answer in full, or name the document in the data room that answers it.
   - QA-cef77a.2 (round 2): Follow-up \(round 2\) to QA-cef77a: the seller declined to answer. Is there an inventory of where the company uses encryption \(a cryptographic bill of materials\)? If so, how complete is it, and who keeps it current? Please answer in full, or name the document in the data room that answers it.
   - QA-fcec4d.2 (round 2): Follow-up \(round 2\) to QA-fcec4d: it points to 1 document\(s\) not in the data room. Are existing insurance programmes designed to respond to AI-related failures? Please share the relevant policy wording. Please answer in full, or name the document in the data room that answers it.
