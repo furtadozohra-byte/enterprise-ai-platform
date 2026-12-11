@@ -135,7 +135,7 @@ BOOKS = {
 def book_for(country: str, eu_members) -> tuple:
     if country in BOOKS:
         return country, BOOKS[country]
-    if country in eu_members:
+    if country in eu_members and "European Union" in BOOKS:
         return "European Union", BOOKS["European Union"]
     return None, None
 

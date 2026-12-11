@@ -113,3 +113,13 @@ def test_the_layers_still_not_built_stay_grey():
     for _, c in every_cell():
         for lid in [x[0] for x in dl.LAYERS if not x[2]]:
             assert c["layers"][lid]["colour"] == "grey" and c["layers"][lid]["words"] == dl.NOT_CHECKED
+
+
+def test_an_eu_member_without_the_eu_book_goes_to_local_counsel_and_never_breaks(monkeypatch):
+    from src.diligence import ai_books as ab
+    from src.diligence import filings as fl
+    from src.diligence import tech_books as tb
+    monkeypatch.setattr(ab, "BOOKS", {k: v for k, v in ab.BOOKS.items() if k != "European Union"})
+    monkeypatch.setattr(tb, "BOOKS", {k: v for k, v in tb.BOOKS.items() if k != "European Union"})
+    assert "local counsel" in ab.cell("Germany", fl.EU_MEMBERS)["words"]
+    assert "local counsel" in tb.cell("Germany", fl.EU_MEMBERS)["words"]

@@ -152,7 +152,7 @@ def book_for(country: str, eu_members) -> tuple:
     """(the name of the book a country reads, the book), or (None, None) when the platform holds none."""
     if country in BOOKS:
         return country, BOOKS[country]
-    if country in eu_members:
+    if country in eu_members and "European Union" in BOOKS:
         return "European Union", BOOKS["European Union"]
     return None, None
 
