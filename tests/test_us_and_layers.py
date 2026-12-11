@@ -274,5 +274,6 @@ def test_us_rule_wording_matches_its_sources():
     assert any(urlparse(u).path.endswith("2019-20099.htm") for u in cfius["sources"])  # the 15-day extension
     assert "no one filed" not in cfius["trigger"]
     assert "Venezuela" in out["note"]
-    assert "may still be used" in hsr["note"] and "www.whitecase.com" in {urlparse(u).hostname for u in hsr["sources"]}
+    assert "may still be used" in hsr["note"]
+    assert any(urlparse(u).hostname == "www.whitecase.com" for u in hsr["sources"])
     assert "4,000 hours" in warn["trigger"] and "30 days" in warn["trigger"] and "operating unit" in warn["trigger"]
