@@ -311,25 +311,25 @@ Approvals: this run has none until a person signs it off. The only other approva
 
 - What the data room says about keeping the target's systems patched, products whose maker's support has ended, and CVE numbers for a person to check against CISA's Known Exploited Vulnerabilities catalogue (the code does not hold the catalogue). Cyber Essentials v3.3 sets 14 days for high-risk and critical updates. Not legal or security advice.
 - Read 15 document\(s\) the agents received \(HR documents and the buyer's own plans are not read\). It finds patching by plain words, products by name from Microsoft's lifecycle pages, and CVE numbers; a gap described in other words, a product not on its list, or a file the shield withheld can be missed.
-- **How updates are installed:** the data room admits a gap (it/security\_review\_2026.txt, it/systems\_inventory.txt).
+- **How updates are installed:** the data room admits a gap (it document 3b85f46f, it document a8d81e9f).
 
 Questions for the seller from this check:
-- The security work it/security\_review\_2026.txt and it/systems\_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?
+- The security work it document 3b85f46f and it document a8d81e9f describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?
 
 ## The encryption the buyer inherits (code, not AI)
 
 - Where the target's encryption must change, and by when: every method the data room names, against NIST's dates (NIST IR 8547, final: public-key methods deprecated after 2030 and disallowed after 2035), and the NCSC milestones (discovery and an initial plan by 2028, the highest-priority moves by 2031, all systems by 2035). A person confirms each line. Not legal or security advice.
 - Read 15 document\(s\) the agents received \(HR documents and the buyer's own plans are not read\). It finds RSA, elliptic-curve, Diffie-Hellman, DSA and SHA-1 by name, and post-quantum methods by their standard names; a method named in other words, or in a file the shield withheld, can be missed.
 
-- **RSA** (named as RSA-2048) in it/encryption\_summary.txt: NIST deprecated after 2030, disallowed after 2035.
-- **Encryption inventory:** the data room says there is none (it/encryption\_summary.txt).
-- **Post-quantum plan:** the data room says there is none (it/encryption\_summary.txt).
+- **RSA** (named as RSA-2048) in it document 2145e8fb: NIST deprecated after 2030, disallowed after 2035.
+- **Encryption inventory:** the data room says there is none (it document 2145e8fb).
+- **Post-quantum plan:** the data room says there is none (it document 2145e8fb).
 
 **Encryption questions for the seller**
 
 - Is there an inventory of where the company uses encryption \(a cryptographic bill of materials\)? If so, how complete is it, and who keeps it current?
 - Is there a documented plan to move to post-quantum cryptography, with dates against the NCSC milestones \(discovery and an initial plan by 2028, the highest-priority moves by 2031 and all systems, services and products by 2035\)?
-- RSA \(it/encryption\_summary.txt\): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035.
+- RSA \(it document 2145e8fb\): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035.
 - Which suppliers provide or manage encryption for the company's systems, and which of their products will be ready for post-quantum cryptography before the end of 2030?
 - Which data must stay confidential beyond 2030, and how is it encrypted in transit and at rest?
 

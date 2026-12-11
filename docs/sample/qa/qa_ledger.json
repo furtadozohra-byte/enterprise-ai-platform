@@ -341,7 +341,7 @@
       "topic": "encryption",
       "parent": null,
       "source": "gap",
-      "question": "RSA (it/encryption_summary.txt): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035.",
+      "question": "RSA (it document 2145e8fb): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035.",
       "why": "the encryption check: where the target's encryption must change, and by when"
     },
     {
@@ -371,8 +371,8 @@
       "why": "the encryption check: where the target's encryption must change, and by when"
     },
     {
-      "id": "QA-920aa5",
-      "root": "QA-920aa5",
+      "id": "QA-4b99f2",
+      "root": "QA-4b99f2",
       "round": 1,
       "status": "asked",
       "asked_on": "2026-11-29",
@@ -380,7 +380,7 @@
       "topic": "patching",
       "parent": null,
       "source": "gap",
-      "question": "The security work it/security_review_2026.txt and it/systems_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?",
+      "question": "The security work it document 3b85f46f and it document a8d81e9f describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?",
       "why": "the patching check: open or late security work, software out of support, and CVE numbers the data room names"
     },
     {

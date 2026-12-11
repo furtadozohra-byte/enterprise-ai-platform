@@ -37,7 +37,7 @@ BOOKS = {
         "company",
         ("https://digital-strategy.ec.europa.eu/en/policies/cra-reporting",
          "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679",
-         "https://eur-lex.europa.eu/eli/dir/2022/2555/oj")),
+         "https://chambers.com/practice-guides/guides/cybersecurity-2026/uk/trends-and-developments")),
     "United Kingdom": _b(
         NO_GENERAL, "no general rule keeps data in the UK",
         "personal data breaches go to the ICO within 72 hours (UK GDPR Article 33); operators under the NIS "
@@ -112,12 +112,14 @@ BOOKS = {
          "https://chambers.com/articles/data-localisation-in-nigeria-separating-myth-from-reality")),
     "Kenya": _b(
         LOCALISES, "personal data processed for strategic interests of the state (such as civil registration, elections, "
-                   "public finance, education and primary or secondary healthcare) is processed in Kenya or keeps a "
-                   "serving copy there",
+                   "public finances, protected computer systems, early childhood and basic education, and primary or "
+                   "secondary health care) is processed through a server and data centre in Kenya, or keeps at least "
+                   "one serving copy in a data centre there (Data Protection (General) Regulations 2021, "
+                   "regulation 26)",
         "the Data Protection Act 2019 and its 2021 General Regulations set breach and transfer duties",
         "The regulator's 2026 guidance on cross-border transfers keeps the same localisation categories: a person "
         "checks whether the company processes data for any of them",
-        ("https://digitalpolicyalert.org/event/28107-adopted-data-protection-general-regulations-including-data-localisation-requirement",
+        ("https://www.odpc.go.ke/wp-content/uploads/2024/03/THE-DATA-PROTECTION-GENERAL-REGULATIONS-2021-1.pdf",
          "https://www.insideprivacy.com/cross-border-transfers/kenya-issues-new-cross-border-data-transfer-guidance-familiar-concepts-but-important-local-differences/")),
     "South Africa": _b(
         NO_GENERAL, "no general rule keeps data in South Africa; the 2024 National Policy on Data and Cloud points to "

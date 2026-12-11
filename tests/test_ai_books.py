@@ -123,3 +123,16 @@ def test_an_eu_member_without_the_eu_book_goes_to_local_counsel_and_never_breaks
     monkeypatch.setattr(tb, "BOOKS", {k: v for k, v in tb.BOOKS.items() if k != "European Union"})
     assert "local counsel" in ab.cell("Germany", fl.EU_MEMBERS)["words"]
     assert "local counsel" in tb.cell("Germany", fl.EU_MEMBERS)["words"]
+
+
+def test_the_readme_carries_the_us_sample_counts_for_the_wider_layers_from_the_code():
+    from src.diligence import deal_layers as dl
+    out = dl.build(parties("data/deal_parties_us.yaml"), today=DAY)
+    n = len(out["countries"])
+    ai, tech, staff = (sum(c["layers"][lid]["colour"] == "red" for c in out["countries"])
+                       for lid in ("ai", "tech", "employment"))
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert (f"In the US sample, {ai} of the {n} countries have binding AI rules in force, {tech} keep some data in the "
+            f"country, and {staff} have staff rules that apply where triggered") in readme
+    page = (ROOT / "docs" / "source" / "deal_layers.html").read_text(encoding="utf-8")
+    assert f"{ai} countries have binding AI rules in force" in page and f"{tech} keep some data" in page
