@@ -271,7 +271,7 @@ RULEBOOKS = {
         "ask": "a contract or binding corporate rules giving comparable protection, or the recipient's APEC CBPR or PRP "
                "certification",
         "short": "Needs enforceable obligations",
-        "sources": ["https://pdpc.gov.sg/Guidelines-and-Consultation/2020/03/Advisory-Guidelines-on-Key-Concepts-in-the-Personal-Data-Protection-Act"]},
+        "sources": ["https://sso.agc.gov.sg/Act/PDPA2012?ProvIds=pr26-"]},
     "China": {
         "law": "PIPL Article 38", "adj": "Chinese", "read": "10 Dec 2026", "adequate": (), "partial": {},
         "otherwise": ("China lists no country: a CAC security assessment is required for a critical operator, for "
