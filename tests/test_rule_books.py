@@ -6,6 +6,7 @@ import copy
 import json
 import os
 import re
+from urllib.parse import urlparse
 import sys
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def test_every_rule_book_names_its_law_its_source_and_the_day_it_was_read():
     assert set(dm.RULEBOOKS) == {"Switzerland", "Brazil", "India", "China", "Singapore", "Japan", "South Africa",
                                  "Nigeria", "Kenya", dm.US}
     for origin, book in dm.RULEBOOKS.items():
-        read = "11 Dec 2026" if origin == dm.US else "10 Dec 2026"  # the US rule book joined on 11 Dec 2026
+        read = "11 Dec 2026" if origin in (dm.US, "Singapore") else "10 Dec 2026"  # US added, Singapore re-read
         assert origin in dm.COUNTRIES and book["law"] and book["read"] == read, origin
         assert all(dm.country(c) == c for c in book.get("restricted", ())), origin
         assert all(s.startswith("https://") for s in book["sources"]) and book["sources"], origin
@@ -250,3 +251,14 @@ def test_a_hand_edited_record_that_rewords_redirects_or_strips_is_damaged():
         bad = copy.deepcopy(record)
         bad["deal_map"] = damage
         assert build_status(bad, run_date="2026-12-10")["deal_map"]["checked"] is False
+
+
+def test_singapore_recognises_the_global_certifications_too():
+    """Re-read 11 Dec 2026: Singapore recognises the Global CBPR and PRP certifications as well as the APEC ones
+    (IMDA; the PDPC's sample clause of 2 Apr 2026), and the Regulations were amended on 2 Mar and 1 Sep 2026."""
+    book = dm.RULEBOOKS["Singapore"]
+    assert book["read"] == "11 Dec 2026"
+    for text in (book["otherwise"], book["ask"]):
+        assert "Global" in text and "APEC" in text, text
+    assert "S 580/2026" in book["otherwise"]  # the 1 Sep 2026 amendment, for a person to check
+    assert any(urlparse(u).hostname == "www.imda.gov.sg" for u in book["sources"])
