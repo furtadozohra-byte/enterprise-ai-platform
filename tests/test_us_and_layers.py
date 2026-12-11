@@ -5,6 +5,7 @@ regulator. The map follows whatever deal the deal team loads (UK, EU or US buyer
 between; a layer not yet built is never shown as clean. Code lists rules; General Counsel decides."""
 import datetime
 import os
+from urllib.parse import urlparse
 import sys
 from pathlib import Path
 
@@ -54,8 +55,9 @@ def test_the_us_has_screening_merger_control_and_staff_notice_from_its_own_statu
     for rid in ("US-CFIUS", "US-HSR", "US-WARN", "US-ITAR", "US-OUTBOUND"):
         r = by[rid]
         assert r["read"] == "11 Dec 2026" and r["sources"], rid
-        assert any(h in u for u in r["sources"] for h in ("treasury.gov", "cfius.gov", "ftc.gov", "dol.gov",
-                                                           "ecfr.gov", "law.cornell.edu", "federalregister.gov")), rid
+        hosts = {urlparse(u).hostname for u in r["sources"]}
+        assert hosts & {"home.treasury.gov", "cfius.gov", "www.ftc.gov", "webapps.dol.gov", "www.ecfr.gov",
+                        "www.law.cornell.edu", "www.federalregister.gov"}, rid
 
 
 def test_the_itar_notice_and_the_outbound_rule_are_listed_as_a_general_counsel_expects():
@@ -269,8 +271,8 @@ def test_a_layers_record_built_from_the_data_room_text_checks_out_on_its_own():
 def test_us_rule_wording_matches_its_sources():
     by = {r["id"]: r for r in fl.REGIMES}
     cfius, hsr, warn, out = by["US-CFIUS"], by["US-HSR"], by["US-WARN"], by["US-OUTBOUND"]
-    assert any("2019-20099" in u for u in cfius["sources"])  # the 15-day extension's source
+    assert any(urlparse(u).path.endswith("2019-20099.htm") for u in cfius["sources"])  # the 15-day extension
     assert "no one filed" not in cfius["trigger"]
     assert "Venezuela" in out["note"]
-    assert "may still be used" in hsr["note"] and any("whitecase.com" in u for u in hsr["sources"])
+    assert "may still be used" in hsr["note"] and "www.whitecase.com" in {urlparse(u).hostname for u in hsr["sources"]}
     assert "4,000 hours" in warn["trigger"] and "30 days" in warn["trigger"] and "operating unit" in warn["trigger"]

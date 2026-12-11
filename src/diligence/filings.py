@@ -514,7 +514,7 @@ REGIMES = (
        "greater (31 CFR 800.901). A declaration can end with a request for a full notice, which then has its own 45-day "
        "review. A Known Investor fast track was in a pilot in 2026; it does not change what CFIUS can review: a person "
        "checks. Real estate near sensitive US sites has its own rules (31 CFR Part 802)",
-       ["https://home.treasury.gov/policy-issues/international/the-committee-on-foreign-investment-in-the-united-states-cfius/cfius-overview",
+       ["https://cfius.gov/about/overview/",
         "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-VIII/part-800/subpart-D/section-800.401",
         "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-VIII/part-800/subpart-I/section-800.901",
         "https://cfius.gov/initiatives/known-investor-program/",
