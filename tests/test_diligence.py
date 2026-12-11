@@ -1441,7 +1441,7 @@ def test_pictures_and_readme_after_the_diagram_check():
     # how many attacks the mutation check re-runs, as the mutation check itself lists them (7 Dec 2026: no longer fixed)
     import re as _re
     words = {6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen",
-             15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three"}
+             15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six"}
     rerun = len(set(_re.findall(r"^\| (A\d+) \|", open("attack_lab/MUTATION_CHECK.md", encoding="utf-8").read(), _re.M)))
     assert f"{words[rerun]} attacks re-run with their control switched off" in detailed
     assert "never another area's documents" in detailed
