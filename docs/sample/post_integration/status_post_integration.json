@@ -335,6 +335,11 @@
     "Deal team to send the seller 5 encryption question(s) (listed in the handover notes)",
     "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it/security_review_2026.txt and it/systems_inventory.txt",
     "Deal team to send the seller 1 patching question(s) (listed in the handover notes)",
+    "General Counsel to decide, country by country, which of the 4 rules listed apply to this deal: the code lists triggers and waiting periods, and never decides that a filing applies or not",
+    "General Counsel and the deal team to make each approval that applies, among the 1 rule listed that holds completion until clearance, a condition of completion, with a long-stop date that leaves room for its waiting period",
+    "HR lead and General Counsel to plan staff information and consultation in the United Kingdom, timed by each country's rule (in the notes), before the decision that triggers it is final",
+    "Deal team to confirm where the buyer's group sells and whether a state owns or controls it: merger control can apply wherever both sides sell, and some screening rules turn on who the buyer is",
+    "Deal team to send the seller the deal-stopping questions in the seller request list: the standard set, plus 3 naming what the data room shows",
     "General Counsel to put a transfer safeguard in place before the buyer's reviewers in Singapore see personal data in the data room (no UK adequacy: the IDTA, the Addendum or binding corporate rules with a transfer risk assessment, or an exception); the data room terms may not cover it (Taylor Wessing)",
     "General Counsel to confirm the safeguard for data held in the United States: compliance/data_protection_register.txt says a transfer assessment or safeguard is missing",
     "Buyer's IT lead to say where the target's systems will be hosted after the move in the buyer's plan (value/deal_value_case.txt, value/integration_status_report.txt), so the route can be checked",
@@ -1603,6 +1608,303 @@
     "hr_present": true,
     "parties_given": true,
     "coverage": "Every data room sentence (HR documents left out) that names a country, a cloud region or a place together with storing, sending or accessing data, plus the routes the deal creates. A place written in a way the lists do not know can be missed: a person checks"
+  },
+  "filings": {
+    "checked": true,
+    "run_date": "2026-12-11",
+    "read": "11 Dec 2026",
+    "parties": {
+      "seller": "United Kingdom",
+      "buyer": "Singapore"
+    },
+    "entities": [],
+    "target_countries": [
+      "United Kingdom"
+    ],
+    "parties_given": true,
+    "settings_problems": [],
+    "regimes": [
+      {
+        "id": "GB-NSI",
+        "country": "United Kingdom",
+        "kind": "investment screening",
+        "name": "National Security and Investment Act 2021",
+        "body": "the UK government",
+        "standing": "mandatory where triggered",
+        "suspensory": true,
+        "trigger": "Gaining control (shares or votes rising past 25%, past 50%, or to 75% or more) of an entity active in one of the 17 sensitive areas, such as defence, artificial intelligence, data infrastructure, energy, communications and cryptographic authentication; mandatory notification covers entities, not assets",
+        "phases": [
+          {
+            "name": "review",
+            "length": 30,
+            "unit": "working days",
+            "from": "the notification is accepted (acceptance took a median of 11 working days in 2025-26)"
+          },
+          {
+            "name": "assessment, if called in",
+            "length": 30,
+            "unit": "working days",
+            "from": "the call-in notice",
+            "optional": true
+          },
+          {
+            "name": "additional period",
+            "length": 45,
+            "unit": "working days",
+            "from": "the end of the assessment period",
+            "optional": true
+          }
+        ],
+        "note": "Completing a notifiable acquisition without approval makes it void, and civil penalties reach 5% of global turnover or £10 million, whichever is greater. On 12 Mar 2026 the government confirmed the 17 areas become 19 (Water added; Critical Minerals and Semiconductors on schedules of their own): a person checks which areas are in force on the signing date. Outside the mandatory areas notification is voluntary, but the government can call in an acquisition up to 5 years after it took place (6 months from becoming aware of it)",
+        "sources": [
+          "https://www.gov.uk/guidance/national-security-and-investment-act-guidance-on-acquisitions",
+          "https://www.legislation.gov.uk/ukpga/2021/25/section/14",
+          "https://www.gov.uk/government/publications/national-security-and-investment-act-2021-annual-report-2025-26/national-security-and-investment-act-2021-annual-report-2025-26-html",
+          "https://kpmg.com/uk/en/insights/legal/what-is-in-what-is-out.html"
+        ],
+        "read": "11 Dec 2026",
+        "why": "The seller is in the United Kingdom",
+        "group_companies": []
+      },
+      {
+        "id": "GB-CMA",
+        "country": "United Kingdom",
+        "kind": "merger control",
+        "name": "Enterprise Act 2002, as amended by the DMCC Act 2024",
+        "body": "Competition and Markets Authority (CMA)",
+        "standing": "voluntary",
+        "suspensory": false,
+        "trigger": "The target's UK turnover is at least £100 million; or the businesses together supply at least 25% of a good or service in the UK (or a region), the merger increases it, and one has UK turnover of at least £10 million; or one supplies at least 33% and has UK turnover over £350 million",
+        "phases": [
+          {
+            "name": "phase 1",
+            "length": 40,
+            "unit": "working days",
+            "from": "the CMA launches its formal investigation"
+          },
+          {
+            "name": "phase 2, if referred",
+            "length": 24,
+            "unit": "weeks",
+            "from": "the phase 2 reference",
+            "optional": true
+          },
+          {
+            "name": "phase 2 extension, special circumstances",
+            "length": 8,
+            "unit": "weeks",
+            "from": "the end of phase 2",
+            "optional": true
+          }
+        ],
+        "note": "Voluntary: the parties need not tell the CMA, but the CMA says there are significant benefits to telling it before completion where the businesses overlap. A safe harbour removes the share of supply test where each party's UK turnover is under £10 million",
+        "sources": [
+          "https://www.gov.uk/government/publications/mergers-how-they-are-investigated/mergers-how-they-are-investigated",
+          "https://assets.publishing.service.gov.uk/media/64464da7529eda00123b02c1/annex_3-reforms_to_merger_control.pdf"
+        ],
+        "read": "11 Dec 2026",
+        "why": "The seller is in the United Kingdom",
+        "group_companies": []
+      },
+      {
+        "id": "GB-TUPE",
+        "country": "United Kingdom",
+        "kind": "staff consultation",
+        "name": "TUPE 2006 regulation 13; Information and Consultation of Employees Regulations 2004",
+        "body": "employee representatives",
+        "standing": "mandatory where triggered",
+        "suspensory": null,
+        "trigger": "On a transfer of a business or part of it: inform the affected staff's representatives long enough before the transfer to allow consultation, and consult them with a view to seeking their agreement to any measures planned. A company with an agreement under the 2004 Regulations informs and consults under its terms",
+        "phases": [],
+        "note": "Whether TUPE reaches this deal turns on its structure, which General Counsel decides",
+        "sources": [
+          "https://www.legislation.gov.uk/uksi/2006/246/regulation/13"
+        ],
+        "read": "11 Dec 2026",
+        "why": "The seller is in the United Kingdom",
+        "group_companies": []
+      },
+      {
+        "id": "SG-CCS",
+        "country": "Singapore",
+        "kind": "merger control",
+        "name": "Competition Act 2004 section 54",
+        "body": "Competition and Consumer Commission of Singapore (CCS)",
+        "standing": "voluntary",
+        "suspensory": false,
+        "trigger": "Indicators only: the merged firm would have a market share of 40% or more, or 20% to 40% where the three largest firms together hold 70% or more",
+        "phases": [
+          {
+            "name": "phase 1",
+            "length": 30,
+            "unit": "working days",
+            "from": "a complete Form M1 is received (25 on the streamlined track)"
+          },
+          {
+            "name": "phase 1 extension",
+            "length": 20,
+            "unit": "working days",
+            "from": "the end of phase 1",
+            "optional": true
+          },
+          {
+            "name": "phase 2, if opened",
+            "length": 100,
+            "unit": "working days",
+            "from": "a complete Form M2 is received",
+            "optional": true
+          }
+        ],
+        "note": "Singapore has no statutory filing thresholds; parties are generally encouraged to notify before completion",
+        "sources": [
+          "https://www.ccs.gov.sg/get-in-touch/for-businesses/notify-a-merger/merger-notification-procedures/",
+          "https://gpg-pdf.chambers.com/Doing-Business-In-2026/946/"
+        ],
+        "read": "11 Dec 2026",
+        "why": "The buyer is in Singapore: listed in case the target also sells there, which a person checks",
+        "group_companies": []
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "cryptography",
+        "documents": [
+          "it document 2145e8fb"
+        ]
+      },
+      {
+        "sector": "artificial intelligence",
+        "documents": [
+          "finance document 5733827c",
+          "commercial document 6508799f"
+        ]
+      },
+      {
+        "sector": "data infrastructure",
+        "documents": [
+          "value document d8356867",
+          "value document 29e05e59"
+        ]
+      }
+    ],
+    "staff_bodies": [],
+    "not_covered": [],
+    "areas_read": [
+      "change",
+      "commercial",
+      "compliance",
+      "finance",
+      "it",
+      "legal",
+      "tax",
+      "value"
+    ],
+    "questions": [
+      "What was each group company's turnover, and the value of its assets, in its own country in the last financial year, and the group's turnover by country? Merger control thresholds turn on these figures.",
+      "The data room names cryptography work (it document 2145e8fb). Which group companies carry it on, in which countries, and for which customers (government, defence or critical infrastructure)?",
+      "The data room names artificial intelligence work (finance document 5733827c and commercial document 6508799f). Which group companies carry it on, in which countries, and for which customers (government, defence or critical infrastructure)?",
+      "The data room names data infrastructure work (value document d8356867 and value document 29e05e59). Which group companies carry it on, in which countries, and for which customers (government, defence or critical infrastructure)?",
+      "Which group companies have a works council, a recognised trade union, a collective agreement or a European Works Council? Please list them by country. This check's word list found none in the data room, and other wording can be missed."
+    ],
+    "steps": [
+      "General Counsel to decide, country by country, which of the 4 rules listed apply to this deal: the code lists triggers and waiting periods, and never decides that a filing applies or not",
+      "General Counsel and the deal team to make each approval that applies, among the 1 rule listed that holds completion until clearance, a condition of completion, with a long-stop date that leaves room for its waiting period",
+      "HR lead and General Counsel to plan staff information and consultation in the United Kingdom, timed by each country's rule (in the notes), before the decision that triggers it is final",
+      "Deal team to confirm where the buyer's group sells and whether a state owns or controls it: merger control can apply wherever both sides sell, and some screening rules turn on who the buyer is"
+    ],
+    "timeline": [
+      {
+        "id": "GB-NSI",
+        "country": "United Kingdom",
+        "kind": "investment screening",
+        "name": "National Security and Investment Act 2021",
+        "suspensory": true,
+        "standing": "mandatory where triggered",
+        "phases": [
+          {
+            "name": "review",
+            "length": 30,
+            "unit": "working days",
+            "from": "the notification is accepted (acceptance took a median of 11 working days in 2025-26)"
+          },
+          {
+            "name": "assessment, if called in",
+            "length": 30,
+            "unit": "working days",
+            "from": "the call-in notice",
+            "optional": true
+          },
+          {
+            "name": "additional period",
+            "length": 45,
+            "unit": "working days",
+            "from": "the end of the assessment period",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "id": "GB-CMA",
+        "country": "United Kingdom",
+        "kind": "merger control",
+        "name": "Enterprise Act 2002, as amended by the DMCC Act 2024",
+        "suspensory": false,
+        "standing": "voluntary",
+        "phases": [
+          {
+            "name": "phase 1",
+            "length": 40,
+            "unit": "working days",
+            "from": "the CMA launches its formal investigation"
+          },
+          {
+            "name": "phase 2, if referred",
+            "length": 24,
+            "unit": "weeks",
+            "from": "the phase 2 reference",
+            "optional": true
+          },
+          {
+            "name": "phase 2 extension, special circumstances",
+            "length": 8,
+            "unit": "weeks",
+            "from": "the end of phase 2",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "id": "SG-CCS",
+        "country": "Singapore",
+        "kind": "merger control",
+        "name": "Competition Act 2004 section 54",
+        "suspensory": false,
+        "standing": "voluntary",
+        "phases": [
+          {
+            "name": "phase 1",
+            "length": 30,
+            "unit": "working days",
+            "from": "a complete Form M1 is received (25 on the streamlined track)"
+          },
+          {
+            "name": "phase 1 extension",
+            "length": 20,
+            "unit": "working days",
+            "from": "the end of phase 1",
+            "optional": true
+          },
+          {
+            "name": "phase 2, if opened",
+            "length": 100,
+            "unit": "working days",
+            "from": "a complete Form M2 is received",
+            "optional": true
+          }
+        ]
+      }
+    ],
+    "coverage": "4 rules listed for 1 country or countries where the seller's group companies are, the buyer's country, and the EU and regional regimes they belong to; rule books held for 13 countries, the EU, COMESA, the East African Community and ECOWAS, read on 11 Dec 2026. Merger control can also apply wherever the buyer or the target sells: a person checks the other countries"
   },
   "shield": {
     "documents": 21,

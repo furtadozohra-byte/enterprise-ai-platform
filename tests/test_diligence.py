@@ -416,7 +416,7 @@ def test_status_deck_file_has_a_cover_and_twelve_slides_with_sources_in_the_note
 
     path = write_deck(build_status(_sample_record(), source_label="Sample"), str(tmp_path / "deck.pptx"))
     deck = Presentation(path)
-    assert len(deck.slides) == 15  # a cover and fourteen content slides (Q&A with the seller and the deal map added 10 Dec 2026; known exploited flaws and patching 11 Dec 2026)
+    assert len(deck.slides) == 16  # a cover and fifteen content slides (Q&A with the seller and the deal map added 10 Dec 2026; known exploited flaws and patching, and the deal-stopping checks, 11 Dec 2026)
     notes = "\n".join(s.notes_slide.notes_text_frame.text for s in deck.slides)
     assert "legal/customer_agreement_brightwell.txt" in notes and "Okafor" not in notes
     slide_text = "\n".join(_slide_text(s) for s in deck.slides)
@@ -447,7 +447,7 @@ def test_status_deck_colours_by_severity_keeps_the_sign_off_line_and_survives_ba
     assert status["decisions"][0]["severity"] == "HIGH" and status["decisions"][0]["disputed"]
     deck = Presentation(write_deck(status, str(tmp_path / "d.pptx")))
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]  # content slides, after the cover
-    assert "more decision(s)" in texts[1] and "Person signing off" in texts[13] and "more step(s)" in texts[13]
+    assert "more decision(s)" in texts[1] and "Person signing off" in texts[14] and "more step(s)" in texts[14]
     assert "more item(s)" in texts[2] and "Urgency score" in texts[2]
     assert "Tax" in texts[0] and deck.core_properties.author == "enterprise-ai-platform status deck"
 
@@ -701,13 +701,19 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
                            "integration": [long[:150]] if i % 2 else [], "value_case": [], "documents": []} for i in range(12)],
               "unreviewed": [{"document": f"it/doc_{i}.txt", "sentence": "AI"} for i in range(3)]}
     from src.diligence import deal_map as dmap
+    from src.diligence import filings as fl  # every country in the rule books at once (11 Dec 2026)
+    group = ([{"name": f"Group company {c} {long[:40]}", "country": c} for c in fl.COVERED]
+             + [{"name": "Group company Peru", "country": "Peru"}])
     crossing = dmap.build({"it": {f"it/doc_{i}.txt": f"Customer data for {long[:60]} is held in {c}."
                                   for i, c in enumerate(("India", "Singapore", "Brazil", "Philippines", "China",
                                                          "Mexico", "Ukraine", "Egypt", "Kenya", "Chile", "Taiwan",
                                                          "Qatar"))}},
-                          {"seller": "United Kingdom", "buyer": "India", "data_room": "Ireland", "buyer_hosting": None})
+                          {"seller": "United Kingdom", "buyer": "India", "data_room": "Ireland", "buyer_hosting": None,
+                           "entities": group})  # the deal map and the filings come from the same settings, as in a run
+    stops = fl.build({}, {"seller": "United Kingdom", "buyer": "India", "entities": group})
     deck = Presentation(write_deck(build_status({"findings": findings, "traffic_light": "RED", "change": change,
-                                                 "value": value, "ai_estate": estate, "deal_map": crossing},
+                                                 "value": value, "ai_estate": estate, "deal_map": crossing,
+                                                 "filings": stops},
                                                 previous=previous, phase="Post-integration"),
                                    str(tmp_path / "stress.pptx")))
     footer_top = Emu(int(6.98 * 914400))
@@ -719,7 +725,7 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]
     for i, label in [(0, "more workstream(s)"), (1, "more decision(s)"), (2, "more item(s)"), (3, "more action(s)"),
                      (5, "more benefit(s)"), (6, "more AI finding(s)"), (7, "more AI system(s)"), (10, "more route(s)"),
-                     (12, "more dispute(s)"), (13, "more step(s)"), (13, "more change(s)")]:
+                     (11, "more place(s)"), (13, "more dispute(s)"), (14, "more step(s)"), (14, "more change(s)")]:
         assert label in texts[i], label
 
 
@@ -1435,7 +1441,7 @@ def test_pictures_and_readme_after_the_diagram_check():
     # how many attacks the mutation check re-runs, as the mutation check itself lists them (7 Dec 2026: no longer fixed)
     import re as _re
     words = {6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen",
-             15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one"}
+             15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two"}
     rerun = len(set(_re.findall(r"^\| (A\d+) \|", open("attack_lab/MUTATION_CHECK.md", encoding="utf-8").read(), _re.M)))
     assert f"{words[rerun]} attacks re-run with their control switched off" in detailed
     assert "never another area's documents" in detailed
@@ -1458,7 +1464,7 @@ def test_every_count_on_the_site_matches_the_scorecard_and_the_tests():
     held, total = map(int, _re.search(r"In all: (\d+) of (\d+) held", card).groups())
     kinds = int(_re.search(r"of (\d+) attacks held in every wording", card).group(1))
     tests = sum(len(_re.findall(r"^def test_", open(f, encoding="utf-8").read(), _re.M)) for f in glob.glob("tests/test_*.py"))
-    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight", 29: "twenty-nine", 30: "thirty", 31: "thirty-one", 32: "thirty-two", 33: "thirty-three", 34: "thirty-four", 35: "thirty-five", 36: "thirty-six"}
+    numbers = {21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight", 29: "twenty-nine", 30: "thirty", 31: "thirty-one", 32: "thirty-two", 33: "thirty-three", 34: "thirty-four", 35: "thirty-five", 36: "thirty-six", 37: "thirty-seven"}
     readme = open("README.md", encoding="utf-8").read()
     assert f"with {held} of {total} attack tries and checks held" in readme
     assert f"Across all {numbers[kinds]} attacks the scorecard counts {total} tries and checks, and {held} held" in readme

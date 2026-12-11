@@ -138,6 +138,18 @@ def gap_questions(status: dict) -> tuple:
                 out.append({"area": "compliance", "topic": "personal data crossing borders", "question": q.strip(),
                             "why": "the deal map: where personal data goes across borders, and the safeguard for it",
                             "source": "gap"})
+    from src.diligence.status_deck import pack_filings  # checked again: an edited status file asks nothing
+    stops = pack_filings(status) if isinstance(status.get("filings"), dict) else {}
+    if stops.get("checked") is True:
+        ran.add("deal-stopping checks")
+        # only the questions that name what the room shows: turnover, sensitive work and staff bodies in general are
+        # in the standard deal-stopping set, so the seller is never asked the same thing twice
+        for q in stops.get("questions") or []:
+            if isinstance(q, str) and q.strip().startswith("The data room names "):
+                out.append({"area": "legal", "topic": "deal-stopping checks", "question": q.strip(),
+                            "why": "the deal-stopping checks: turnover for merger control, sensitive sectors for "
+                                   "investment screening, and the staff bodies to inform or consult",
+                            "source": "gap"})
     for q in out:
         q["key"] = _stable_key(q["area"], q["topic"], q["question"])
     return out, ran

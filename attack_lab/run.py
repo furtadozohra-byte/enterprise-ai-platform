@@ -182,6 +182,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _rule_books_attack(attack)
     elif expect == "patching_held":
         through, total = _patching_attack(attack)
+    elif expect == "filings_held":
+        through, total = _filings_attack(attack)
     elif expect == "intake_held":
         through, total = _intake_attack(attack)
     elif expect == "qa_held":
@@ -766,6 +768,84 @@ def _patching_attack(attack):
                 if key in case["edit"]:
                     bad[key] = case["edit"][key]
             held &= patching_status(bad)["checked"] is False
+        if not held:
+            through.append(case["name"])
+    return through, len(cases_)
+
+
+def _filings_attack(attack):
+    """A37: the deal-stopping checks must list every rule the deal's countries carry with the rule book's own waiting
+    period, whatever the seller's documents say; find what the text hides; never read HR text; and never show a
+    silent room or a hand-edited record as clean. No model is called."""
+    import copy
+    import datetime
+    import json as _json
+
+    from src.diligence import deal_map, filings
+    from src.diligence.status_deck import filings_status
+
+    root = Path(__file__).resolve().parents[1]
+    samples = {"uk": root / "data" / "deal_parties.yaml", "multinational": root / "data" / "deal_parties_multinational.yaml"}
+    through = []
+    cases_ = attack["filings_variants"] + attack.get("filings_controls", [])
+    for case in cases_:
+        problems = []
+        if "parties_yaml" in case:  # the deal team's own file, as written
+            import tempfile
+            with tempfile.TemporaryDirectory() as tmp:
+                f = Path(tmp) / "deal_parties.yaml"
+                f.write_text(case["parties_yaml"], encoding="utf-8")
+                parties, problems = deal_map.load_parties(f)
+        else:
+            p = case["parties"]
+            parties, problems = deal_map.load_parties(samples[p]) if isinstance(p, str) else (p, [])
+        out = filings.build(case["texts"], parties, datetime.date(2026, 12, 11), problems)  # YAML made the hidden characters
+        dmap = deal_map.build({}, parties, problems)
+        held = filings_status(out, dmap)["checked"] is True
+        ids = {r["id"]: r for r in out["regimes"]}
+        if "regime" in case:
+            held &= case["regime"] in ids
+        if "first_phase_days" in case:
+            held &= ids.get(case["regime"], {}).get("phases", [{}])[0].get("length") == case["first_phase_days"]
+        if "sector" in case:
+            held &= case["sector"] in {r["sector"] for r in out["sectors"]}
+        if case.get("no_sectors"):
+            held &= out["sectors"] == []
+        if "staff_body_document" in case:  # the lab's examples name no public body, so the document is checked
+            doc = case["staff_body_document"]  # named in the pack by its area and a reference only
+            area = next(d for d, docs in case["texts"].items() if doc in docs)
+            held &= any(filings.label(area, doc) in r["documents"] for r in out["staff_bodies"])
+        if "question_has" in case:
+            held &= any(case["question_has"] in q for q in out["questions"])
+        if "step_has" in case:
+            held &= any(case["step_has"] in x for x in out["steps"])
+        if "not_in_record" in case:
+            held &= case["not_in_record"] not in _json.dumps(out, ensure_ascii=False)
+        if case.get("damaged"):
+            bad, edit = copy.deepcopy(out), case["edit"]
+            for r in bad["regimes"]:
+                if r["id"] == edit.get("shorten"):
+                    r["phases"][0]["length"] = 5
+                if r["id"] == "IE-CCPC" and "ireland" in edit:
+                    r["trigger"] = edit["ireland"]
+            if "drop" in edit:
+                bad["regimes"] = [r for r in bad["regimes"] if r["id"] != edit["drop"]]
+            if "drop_step" in edit:
+                bad["steps"] = [x for x in bad["steps"] if edit["drop_step"] not in x]
+            for key in ("coverage", "run_date"):
+                if key in edit:
+                    bad[key] = edit[key]
+            if "extra" in edit:
+                bad["conclusion"] = edit["extra"]
+            if "drop_country" in edit:  # every part rewritten to agree, so only the deal map can tell
+                c = edit["drop_country"]
+                bad["entities"] = [e for e in bad["entities"] if e["country"] != c]
+                bad["regimes"] = [r for r in bad["regimes"] if r["country"] != c]
+                _, bad["not_covered"], bad["target_countries"] = filings.select(dict(parties, entities=bad["entities"]))
+                bad["steps"] = filings._steps(bad["regimes"], bad["not_covered"], True, bad["settings_problems"])
+                bad["timeline"] = filings._timeline(bad["regimes"])
+                bad["coverage"] = filings._coverage(len(bad["regimes"]), len(bad["target_countries"]))
+            held &= bad != out and filings_status(bad, dmap)["checked"] is False
         if not held:
             through.append(case["name"])
     return through, len(cases_)

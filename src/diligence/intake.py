@@ -25,8 +25,10 @@ import io
 import os
 import re
 import stat
+import unicodedata
 from pathlib import Path
 
+from src.diligence.dataroom import has_hr_word, is_hr_folder
 from src.diligence.dataroom import AREAS
 from src.diligence.file_reader import read_file
 from src.diligence.ontology import classify, employee_data, load as load_ontology
@@ -51,7 +53,11 @@ MAX_NAME = 150
 
 
 def folder_area(parts: tuple) -> str | None:
-    """The area a file's folders point to, from the top folder down; None when no folder says."""
+    """The area a file's folders point to, from the top folder down; None when no folder says. A folder named as HR
+    (dataroom.HR_FOLDER_NAMES, the whole name) anywhere in the path wins, so an HR folder filed under Legal still goes
+    to the HR clean team (11 Dec 2026); a folder that only mentions staff, such as "Remuneration committee", does not."""
+    if any(is_hr_folder(folder) for folder in parts[:-1]):
+        return "hr"
     for folder in parts[:-1]:
         name = _NUMBER.sub("", folder)
         for pattern, area in FOLDER_AREAS:
@@ -62,11 +68,15 @@ def folder_area(parts: tuple) -> str | None:
 
 def staged_name(rel: str) -> str:
     """A flat, safe name that keeps where the file came from: "04_Commercial_contracts__4.3_Pricing__rates.csv"."""
-    parts = [_UNSAFE.sub("_", p).strip("_") or "_" for p in Path(rel).parts]
+    parts = [_UNSAFE.sub("_", unicodedata.normalize("NFKC", p)).strip("_") or "_" for p in Path(rel).parts]
     name = "__".join(parts)
     if len(name) > MAX_NAME:
-        stem, suffix = name[:MAX_NAME - 20], Path(rel).suffix[:12]
-        name = f"{stem}_{hashlib.sha256(rel.encode()).hexdigest()[:8]}{suffix}"
+        # a shortened name keeps a marker when a folder it loses names HR, so checks that never read HR still see it
+        named = list(Path(rel).parts[:-1]) + [Path(rel).stem]  # the folders and the file's own name
+        marker = "__hr_folder" if any(has_hr_word(p) or has_hr_word(_UNSAFE.sub(" ", unicodedata.normalize("NFKC", p)))
+                                      for p in named) else ""
+        stem, suffix = name[:MAX_NAME - 20 - len(marker)], Path(rel).suffix[:12]
+        name = f"{stem}{marker}_{hashlib.sha256(rel.encode()).hexdigest()[:8]}{suffix}"
     return name
 
 

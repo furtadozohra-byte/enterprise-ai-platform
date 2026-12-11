@@ -19,7 +19,7 @@ from src.guardrails.guardrails import (APPROVAL_NOTICE, apply_jurisdiction_guard
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence import improve
 from src.diligence import ai_estate
-from src.diligence import deal_map, patching, quantum
+from src.diligence import deal_map, filings, patching, quantum
 from src.diligence.route import route_mode, run_routed
 from src.diligence.dataroom import unread_items
 from src.diligence.agents import (CHECKLISTS, _scan_one, agent_text_flags, apply_responses, behaviour_check, finding_ids,
@@ -59,6 +59,7 @@ class WorkflowState(TypedDict):
     quantum: NotRequired[dict]  # where the target's encryption must change, and by when (code, not AI)
     patching: NotRequired[dict]  # open or late security work, software out of support, CVE numbers (code, not AI)
     deal_map: NotRequired[dict]  # where the target's personal data goes across borders, and the rule for each route
+    filings: NotRequired[dict]  # deal-stopping checks: screening, merger control, staff consultation per country
     routing: NotRequired[dict]  # need-to-know routing: the audit log and the routes held for the gatekeeper
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
@@ -373,6 +374,10 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     langfuse.create_event(name="value_agent", metadata={"agent": "value_agent", "documents_read": sorted(value_docs),
                                                         "benefits": len(value["targets"]), **meter["value"]})
     compared = data_room_shield.compare(baseline, prints, areas_read)
+    # where the parties are: the deal team's own settings (data/deal_parties.yaml, or DEAL_PARTIES), read once for
+    # the deal map and the deal-stopping checks
+    parties_and_problems = deal_map.load_parties(
+        os.environ.get("DEAL_PARTIES") or Path(__file__).resolve().parents[2] / "data" / "deal_parties.yaml")
     flags += data_room_shield.removed_flags(compared["removed"])
     flags += data_room_shield.duplicate_flags(prints)
     if unavailable:
@@ -393,8 +398,10 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         # what the data room says about keeping systems patched, products out of support and CVE numbers (same text)
         "patching": patching.build(docs_by_dept),
         # where personal data goes across borders: the same text (never HR's words) and the deal team's own settings
-        "deal_map": deal_map.build(docs_by_dept, *deal_map.load_parties(
-            os.environ.get("DEAL_PARTIES") or Path(__file__).resolve().parents[2] / "data" / "deal_parties.yaml")),
+        "deal_map": deal_map.build(docs_by_dept, *parties_and_problems),
+        # deal-stopping checks: each country's screening, merger control and staff consultation rules, from the same
+        # settings and text (never HR's words); code lists triggers and waiting periods, General Counsel decides
+        "filings": filings.build(docs_by_dept, parties_and_problems[0], problems=parties_and_problems[1]),
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
         "routes": routes,
         "checklist_additions": additions,  # what each agent was asked to check beyond its built-in checklist

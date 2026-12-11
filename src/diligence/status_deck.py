@@ -12,6 +12,7 @@ takes on (the value agent), the AI-law register for the AI found in the company 
 the AI the buyer inherits (code, src/diligence/ai_estate.py), the encryption the buyer inherits (code,
 src/diligence/quantum.py), questions and answers with the seller (code, src/diligence/seller_qa.py), risks and disputes, what changed and next steps.
 """
+import copy
 import json
 from datetime import date, timedelta
 
@@ -19,6 +20,7 @@ from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_ro
 from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence import deal_map as dmap
+from src.diligence import filings as stop_check
 from src.diligence import patching as patch_check
 from src.diligence.quantum import DISAGREE, NAMED, NCSC_MILESTONES, NOT_MENTIONED, SAYS_NONE
 from src.diligence.value import CONFLICT, STATUSES, owner_handover, pounds, value_rows, value_summary
@@ -311,6 +313,18 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
     if patched["questions"]:
         next_steps.append(f"Deal team to send the seller {len(patched['questions'])} patching question(s) "
                           "(listed in the handover notes)")
+    stops = filings_status(record.get("filings"), record.get("deal_map"), need_map=True)
+    if isinstance(record.get("filings"), dict) and not (isinstance(record.get("deal_map"), dict)
+                                                          and record["deal_map"].get("checked") is True):
+        next_steps.append("Deal team to rerun the deal map: without a checked deal map from the same settings the "
+                          "deal-stopping checks' group companies cannot be confirmed")
+    next_steps += stops["steps"]
+    if not stops["checked"]:
+        next_steps.append(FILINGS_DAMAGED_STEP)
+    if stops["checked"]:
+        named = [q for q in stops["questions"] if q.startswith("The data room names ")]
+        next_steps.append("Deal team to send the seller the deal-stopping questions in the seller request list: the "
+                          "standard set" + (f", plus {len(named)} naming what the data room shows" if named else ""))
     crossing = deal_map_status(record.get("deal_map"))
     next_steps += crossing["steps"]
     if not crossing["checked"]:
@@ -374,6 +388,7 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "quantum": quantum,
             "patching": patched,
             "deal_map": crossing,
+            "filings": stops,
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
@@ -515,6 +530,78 @@ def patching_status(p) -> dict:
             "run_date": p["run_date"], "as_at": shown_day.isoformat()}
 
 
+def filings_status(f, deal_map=None, need_map=False) -> dict:
+    """The deal-stopping checks as the pack may show them: rules from the rule book, documents, sectors and staff
+    bodies, never a sentence's words. A record that is missing, damaged in any part, or hand-edited (a waiting period
+    changed, a rule added or dropped, questions or steps that its own parts no longer give) is never shown as
+    "nothing to file". With the run's deal map, the seller, the buyer, the group companies and the settings that
+    could not be read must also match it, so a country cannot be dropped from both its rules and its group
+    companies; the pack (need_map) shows the check only when the run's deal map is there and checked."""
+    f = f if isinstance(f, dict) else {}
+
+    def strings(v):
+        return isinstance(v, list) and all(isinstance(x, str) and x.strip() for x in v)
+
+    def day():
+        try:
+            return date.fromisoformat(f.get("run_date"))
+        except (TypeError, ValueError):
+            return None
+    rows_ok = (isinstance(f.get("sectors"), list)
+               and all(isinstance(r, dict) and r.get("sector") in stop_check.SECTORS and strings(r.get("documents"))
+                       and r["documents"] for r in f["sectors"])
+               and isinstance(f.get("staff_bodies"), list)
+               and all(isinstance(r, dict) and r.get("body") in stop_check.STAFF_BODIES and strings(r.get("documents"))
+                       and r["documents"] and strings(r.get("maybe_not")) and set(r["maybe_not"]) <= set(r["documents"])
+                       for r in f["staff_bodies"]))
+    checked = (f.get("checked") is True and day() is not None and stop_check.READ_DATE <= day() <= date.today() + timedelta(days=2)
+               and isinstance(f.get("regimes"), list)
+               and all(isinstance(r, dict) and isinstance(r.get("why"), str) and strings(r.get("group_companies"))
+                       for r in f["regimes"])
+               and rows_ok and strings(f.get("not_covered")) and strings(f.get("target_countries"))
+               and strings(f.get("questions")) and strings(f.get("steps")) and isinstance(f.get("timeline"), list)
+               and isinstance(f.get("parties_given"), bool) and isinstance(f.get("coverage"), str))
+    if checked:
+        checked = not stop_check.tampered(f)
+    map_ok = isinstance(deal_map, dict) and deal_map.get("checked") is True
+    if checked and need_map and not map_ok:
+        checked = False
+    if checked and map_ok:
+        dm_parties = deal_map.get("parties") if isinstance(deal_map.get("parties"), dict) else {}
+        checked = (f.get("entities") == deal_map.get("entities")
+                   and f.get("settings_problems") == deal_map.get("problems")
+                   and all((f.get("parties") or {}).get(k) == dm_parties.get(k) for k in ("seller", "buyer")))
+    if not checked:
+        return {"checked": False, "regimes": [], "sectors": [], "staff_bodies": [], "not_covered": [],
+                "target_countries": [], "questions": [], "steps": [], "timeline": [], "coverage": "", "run_date": "",
+                "parties": {}, "parties_given": False, "settings_problems": []}
+    return copy.deepcopy({k: f[k] for k in stop_check.RECORD_KEYS})  # the record and nothing more, as its own copy
+
+
+def pack_filings(status: dict) -> dict:
+    """The deal-stopping record as any part of the pack may show it, from a status in memory or saved: checked again
+    against the status's own deal map, so a record rewritten to agree with itself still shows as damaged."""
+    status = status if isinstance(status, dict) else {}
+    dm = deal_map_status(status.get("deal_map")) if isinstance(status.get("deal_map"), dict) else None
+    return filings_status(status.get("filings"), dm, need_map=True)
+
+
+def filings_slide_questions(fs) -> list:
+    """The seller questions in a form short enough for the slide (in full in the notes and the request list)."""
+    out = ["Each group company's turnover and assets in its own country, and the group's turnover by country"]
+    for r in fs.get("sectors") or []:
+        n = len(r["documents"])
+        out.append(f"{r['sector'][0].upper() + r['sector'][1:]} work named in {n} document{'s' if n != 1 else ''}: "
+                   "which group companies, where, and for which customers?")
+    if not fs.get("sectors"):
+        out.append("Any work that screening laws treat as sensitive? The word list found none in the data room")
+    bodies = [r["body"] for r in fs.get("staff_bodies") or []]
+    out.append(f"Staff bodies named ({', '.join(bodies)}): which must be informed or consulted before signing?"
+               if bodies else "Which works councils, unions or collective agreements, by country? The word list "
+               "found none in the data room")
+    return out
+
+
 def deal_map_status(m) -> dict:
     """The deal map as the pack may show it: places, documents, rules and questions, never a sentence's words. A
     record that is missing or damaged in any part is never shown as "no personal data crosses a border"."""
@@ -630,7 +717,24 @@ def ws_name(department: str) -> str:
     return WORKSTREAM.get(department, str(department).title())
 
 
+FILINGS_DAMAGED_STEP = ("General Counsel to list the deal-stopping checks country by country: the check is missing "
+                        "or its record is damaged")
+
+
+def _filings_steps_rechecked(status: dict) -> dict:
+    """A saved status whose deal-stopping record no longer checks out loses the steps that record wrote, and gets
+    the damaged step instead, so the next steps never contradict slide 13."""
+    if not isinstance(status, dict) or pack_filings(status)["checked"]:
+        return status
+    kept = [x for x in status.get("next_steps") or [] if not (isinstance(x, str)
+                                                              and x.startswith(stop_check.STEP_PREFIXES))]
+    if FILINGS_DAMAGED_STEP not in kept:  # first, where it is seen; never in the sign-off box, which closes the list
+        kept = [FILINGS_DAMAGED_STEP] + kept
+    return dict(status, next_steps=kept)
+
+
 def write_deck(status: dict, path: str) -> str:
+    status = _filings_steps_rechecked(status)
     from datetime import datetime
 
     from pptx import Presentation
@@ -1293,6 +1397,111 @@ def write_deck(status: dict, path: str) -> str:
           + [f"Problem: {x}" for x in dm.get("problems") or []]
           + [f"Question for the seller: {x}" for x in dm.get("questions") or []]
           + [f"Step: {x}" for x in dm.get("steps") or []])
+
+    # 7d2. Deal-stopping checks: filings and staff consultation (code: the deal team's settings and a rule book)
+    fs = pack_filings(status) if isinstance(status.get("filings"), dict) else {}
+    s = page("Deal-stopping checks: filings and staff consultation",
+             "Who may need to file where, whether completion must wait, and whom to inform or consult: listed for "
+             "General Counsel, never decided by code")
+    ask_y = 2.45
+    if not fs.get("checked"):
+        text(s, 0.6, 1.85, 12, 0.5, "Not checked in this run, or its record is damaged: General Counsel lists the "
+             "filings and the staff consultation country by country", size=12, colour=RAG_COLOUR["RED"])
+    else:
+        buyer_only = {r["country"] for r in fs["regimes"] if r["why"].startswith("The buyer is in")}
+
+        def cell(rules, place):
+            if not rules:
+                return ("Not listed: the buyer's country" if place in buyer_only else "No rule at this level", GREY,
+                        False)
+            parts, worst = [], "GREEN"
+            for r in rules:
+                first = r["phases"][0] if r["phases"] else None
+                clock = (f" ({first['length']} {first['unit'][:-1] if first['length'] == 1 else first['unit']})"
+                         if first else "")
+                if r["standing"] == stop_check.MANDATORY and r["kind"] == stop_check.STAFF:
+                    label = "Duty: " + r["name"].split(";")[0]
+                elif r["standing"] == stop_check.MANDATORY and r["suspensory"] is None and r["kind"] == stop_check.FDI:
+                    label, worst = "Needs approval", worst if worst == "RED" else "AMBER"
+                elif r["standing"] == stop_check.MANDATORY:
+                    label = ("Files, waits" if r["suspensory"] is True else "Files") + clock
+                    worst = "RED" if r["suspensory"] is True else ("AMBER" if worst != "RED" else worst)
+                elif r["standing"] == stop_check.VOLUNTARY:
+                    label, worst = "Voluntary" + clock, worst if worst == "RED" else "AMBER"
+                elif r["standing"] == stop_check.NOT_IN_FORCE:
+                    label, worst = "Not yet in force", worst if worst == "RED" else "AMBER"
+                else:
+                    label = "No general rule"
+                parts.append(label)
+            return (clip("; ".join(parts), 52), RAG_COLOUR[worst] if worst != "GREEN" else GREY, True)
+        wider = {"European Union": "EU", "COMESA": "COMESA", "East African Community": "EAC", "ECOWAS": "ECOWAS"}
+        order = list(dict.fromkeys(r["country"] for r in fs["regimes"] if r["country"] not in wider))
+        rows = [[(clip(c, 24), NAVY, True)] + [cell([r for r in fs["regimes"] if r["country"] == c and r["kind"] == k], c)
+                                               for k in stop_check.KINDS] for c in order]
+        above = [r for r in fs["regimes"] if r["country"] in wider]  # one row: the EU and the regional regimes
+
+        def wide(kind):
+            got = [r for r in above if r["kind"] == kind]
+            if not got:
+                return ("No rule at this level", GREY, False)
+            label, colour, bold = cell(got, "")
+            names = ", ".join(dict.fromkeys(wider[r["country"]] + (" FSR" if r["id"] == "EU-FSR" else "") for r in got))
+            return (clip(f"{names}: " + ("each in the notes" if len(got) > 1 else label.split(" (")[0].lower()), 48),
+                    colour, bold)
+        if above:
+            rows.append([("EU and regional", NAVY, True)] + [wide(k) for k in stop_check.KINDS])
+        nc = fs.get("not_covered") or []
+        rows += [[(clip(c, 24), NAVY, True), ("No rule book: local counsel", RAG_COLOUR["AMBER"], True),
+                  ("No rule book: local counsel", RAG_COLOUR["AMBER"], True),
+                  ("No rule book: local counsel", RAG_COLOUR["AMBER"], True)] for c in nc]
+        warn = ([] if fs.get("parties_given") and not fs.get("settings_problems") else
+                [("The deal parties file is missing or incomplete" if not fs.get("parties_given") else
+                  f"The deal parties file has {len(fs['settings_problems'])} setting(s) that could not be read")
+                 + ", so where the group companies and the buyer are is not fully known: rules may be missing. "
+                   "Deal team to set it"])
+        shown, bottom = table(s, 0.6, 1.62, [2.3, 3.28, 3.28, 3.27],
+                              ["Where", "Investment screening, if triggered", "Merger control, if triggered",
+                               "Staff information and consultation, if triggered"],
+                              rows, size=8.5, min_h=0.235, bottom=5.7 if warn else 6.15)
+        ask_y = bottom + 0.12
+        if shown < len(rows):
+            more(s, bottom, f"+{len(rows) - shown} more place(s): listed in the notes")
+            ask_y += 0.3
+        found = ([f"Sensitive sectors named: {', '.join(r['sector'] for r in fs['sectors'])}"] if fs["sectors"]
+                 else ["No sensitive sector found by the word list: the seller is asked"])
+        found += ([f"Staff bodies named: {', '.join(r['body'] for r in fs['staff_bodies'])}"] if fs["staff_bodies"]
+                  else ["No works council or union found by the word list: the seller is asked"])
+        if warn:  # always drawn: room for it is kept under the table
+            text(s, 0.6, ask_y, 12.13, 0.4, warn[0], size=10, bold=True, colour=RAG_COLOUR["RED"])
+            ask_y += 0.45
+        if ask_y <= 5.55:  # otherwise the lines are in the notes
+            listing(s, 0.6, ask_y, 12.13, [clip(x, 150) for x in found], "line(s)", size=10, bottom=6.2)
+            ask_y += 0.31 * len(found)  # short lines
+        asks = filings_slide_questions(fs)
+        if asks and ask_y + 0.2 <= 5.3:
+            text(s, 0.6, ask_y + 0.1, 12.13, 0.3, "Questions for the seller (in full in the notes)", size=12,
+                 bold=True, colour=NAVY)
+            listing(s, 0.6, ask_y + 0.45, 12.13, asks, "question(s)", size=10.5, bottom=6.15)
+    text(s, 0.6, 6.22, 12.13, 0.46, "Files, waits: where the rule applies, completion is held until clearance. Each rule read on "
+         f"{stop_check.READ} from its regulator or statute (in the notes). A checklist for the deal's advisers, not "
+         "legal advice.", size=10, colour=GREY)
+    notes(s, ["How this slide is built: code, not AI, from the deal team's settings (where the seller's group companies "
+              "and the buyer are) and a fixed rule book read on " + stop_check.READ + " from each regulator or statute; "
+              "documents from the data room text the shield passed to the agents (never an HR document, never a "
+              "sentence's words). The code lists triggers and waiting periods; General Counsel decides which apply."
+              + (" " + str(fs["coverage"]) + "." if fs.get("coverage") else "") + " Not legal advice."]
+          + [f"{r['country']}, {r['kind']}: {r['name']} ({r['body']}; {r['standing']}). {r['why']}. Trigger: "
+             f"{r['trigger']}." + (" Clock: " + "; ".join(f"{ph['name']} {ph['length']} {ph['unit']} from {ph['from']}"
+                                                         for ph in r["phases"]) + "." if r["phases"] else "")
+             + (f" {r['note']}." if r["note"] else "") + f" Source: {', '.join(r['sources'])}."
+             for r in fs.get("regimes") or []]
+          + [f"Sensitive sector: {r['sector']} in {', '.join(r['documents'])}." for r in fs.get("sectors") or []]
+          + [f"Staff body: {r['body']} in {', '.join(r['documents'])}." for r in fs.get("staff_bodies") or []]
+          + [f"No rule book here yet: {c}." for c in fs.get("not_covered") or []]
+          + [f"Deal parties file: {x}." for x in fs.get("settings_problems") or []]
+          + ([] if fs.get("parties_given") else ["The deal parties file is missing or incomplete: rules may be missing."])
+          + [f"Question for the seller: {x}" for x in fs.get("questions") or []]
+          + [f"Step: {x}" for x in fs.get("steps") or []])
 
     # 7e. Questions and answers with the seller (code: the request list, the seller's answers, follow-ups)
     qd = status.get("qa") if isinstance(status.get("qa"), dict) else {}
