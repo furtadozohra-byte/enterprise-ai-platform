@@ -39,6 +39,9 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A36 | the words that admit a patching gap (overdue, unpatched, out of support) | 13 of 20 | yes |
 | A36 | the end-of-support list from Microsoft's lifecycle pages | 18 of 20 | yes |
 | A36 | the check that a hand-edited patching record still matches its own parts | 16 of 20 | yes |
+| A37 | the deal-stopping rule book (no country's screening, merger or staff rules listed) | 21 of 27 | yes |
+| A37 | the sensitive-sector words investment screening turns on | 22 of 27 | yes |
+| A37 | the check that a stored record still matches the rule book and its own parts | 21 of 27 | yes |
 | A35 | the country rule books (every seller outside the UK and EU is outside this check) | 8 of 19 | yes |
 | A35 | each group company's own routes (only the head company's are mapped) | 15 of 19 | yes |
 | A35 | the check that a hand-edited record still matches the map's own working (routes, wording, destinations, group companies, questions, steps) | 16 of 19 | yes |

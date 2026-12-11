@@ -13,6 +13,27 @@ from src.diligence.file_reader import read_file
 from src.diligence.ontology import check as check_kind
 
 DEPARTMENTS = ("legal", "finance", "commercial", "tax", "compliance", "hr", "it")  # "it" is shown as Technology
+# Folder names that mean HR wherever they sit in a seller's folder tree (11 Dec 2026). A whole folder name only, after
+# its number: "1.4.2 HR" is HR, "Remuneration committee" is not.
+HR_FOLDER_NAMES = ("hr", "h r", "human resources", "people", "personnel", "personalabteilung",
+                   "ressources humaines", "rh", "recursos humanos")
+
+
+def is_hr_folder(name: str) -> bool:
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFKC", name if isinstance(name, str) else "").replace(".", " ")
+    t = re.sub(r"^[\d\s]+", "", t)
+    return re.sub(r"[\s_\-]+", " ", t).strip().lower() in HR_FOLDER_NAMES
+
+
+def has_hr_word(name: str) -> bool:
+    """A folder name that holds an HR name as a word ("HR policies"), which the deal-stopping checks never read."""
+    import re
+    import unicodedata
+    t = re.sub(r"[\s_\-]+", " ", unicodedata.normalize("NFKC", name if isinstance(name, str) else "").replace(".", ""))
+    t = t.strip().lower()
+    return any(re.search(rf"(?:^| ){w}(?: |$)", t) for w in HR_FOLDER_NAMES)
 # Every clean-team area: the departments, the change agent's (staff survey and integration planning, in
 # aggregate only) and the value agent's (the deal value case and integration status reports).
 AREAS = DEPARTMENTS + ("change", "value")

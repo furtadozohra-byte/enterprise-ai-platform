@@ -25,6 +25,15 @@ sets:
       - "How quickly are high-risk and critical security updates installed, against the 14 days Cyber Essentials sets, and how many were late in the last twelve months?"
       - "Which systems run software its maker no longer supports, which of them can be reached from the internet, and when will each be replaced?"
       - "Has any system been breached through an unpatched flaw in the last three years? Please share the incident reports."
+  deal_stopping:
+    topic: deal-stopping checks
+    area: legal
+    why: "Merger control turns on each party's turnover by country (for example the CMA's £100 million UK turnover test, and the EU Merger Regulation's €5,000 million and €250 million); investment screening turns on the target's activities (the UK's 17 sensitive areas under the National Security and Investment Act 2021); and in the Netherlands the works council's advice must be asked while it can still change the decision (Works Councils Act article 25). Read 11 Dec 2026."
+    questions:
+      - "Please give each group company's turnover and asset value in its own country, and the group's turnover by country, for the last financial year."
+      - "Which group companies work in defence, dual-use goods, artificial intelligence, cryptography, semiconductors or computing hardware, quantum technologies, satellites and space, robotics, synthetic biology, advanced materials, energy, civil nuclear, communications, data infrastructure, transport, health, water, food, media, critical minerals or financial infrastructure, or supply a government or the emergency services?"
+      - "Which group companies have a works council, a recognised trade union, a collective agreement or a European Works Council, and what must each be told or asked before a sale?"
+      - "Has any group company been notified to, reviewed by or contacted by a merger control or investment screening authority in the last five years? Please share the decisions."
   culture:
     topic: culture
     area: change

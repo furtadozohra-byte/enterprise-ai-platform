@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><link rel="stylesheet" href="story.css">
+<!-- Written by docs/source/make_dealstoppers.py from the code's own output: do not edit by hand. -->
+<style>
+  table.stops{width:100%;border-collapse:separate;border-spacing:0 5px;margin-top:22px;table-layout:fixed}
+  .stops thead th{font:600 12px "DM Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);
+    text-align:left;padding:0 10px 4px}
+  .stops tbody th{font:600 14px "DM Sans",sans-serif;color:var(--paper);text-align:left;padding:7px 10px;width:170px;
+    background:var(--navy2);border-left:3px solid var(--teal);vertical-align:top}
+  .stops td{background:var(--navy3);padding:6px 10px;vertical-align:top;border-left:1px solid var(--line)}
+  .stops tr.wide th{border-left-color:var(--muted)}
+  .rl{display:flex;gap:8px;align-items:baseline;margin:1px 0 3px}
+  .rl i{flex:none;width:9px;height:9px;border-radius:50%;transform:translateY(-1px)}
+  .rl.red i{background:var(--red)} .rl.amber i{background:var(--amber)} .rl.teal i{background:var(--teal)}
+  .rl.grey i{background:var(--muted)}
+  .rl b{display:block;font-size:13px;font-weight:600;color:var(--paper)}
+  .rl em{display:block;font-style:normal;font-size:11px;color:var(--muted);line-height:1.3}
+  .none{font-size:12px;color:var(--muted)}
+  .key{display:flex;gap:24px;font-size:13px;color:var(--muted);margin-top:12px;align-items:center;flex-wrap:wrap}
+  .key span{display:inline-flex;align-items:center;gap:8px}
+  .key b{display:inline-block;width:10px;height:10px;border-radius:50%}
+  .key b.red{background:var(--red)} .key b.amber{background:var(--amber)} .key b.teal{background:var(--teal)}
+  .key b.grey{background:var(--muted)} .key b.gold{background:var(--gold);border-radius:0;transform:rotate(45deg)}
+  .how{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+  .how div{border-top:1px solid var(--line);padding-top:10px}
+  .how b{display:block;font-size:13.5px;margin-bottom:4px;color:var(--paper)}
+  .how b.gold{color:var(--gold)}
+  .how p{font-size:12.3px;line-height:1.45;color:var(--muted)}
+  .src{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.55}
+</style></head>
+<body>
+  <div class="rule"></div>
+  <div class="eyebrow">Deal-stopping checks · a multinational seller, country by country</div>
+  <h1>A group in 11 countries sold to a UK buyer: 42 rules, 20 of which, where they apply, hold completion until a regulator clears the deal</h1>
+  <p class="lede"><b>Before a deal can close, each country it touches may want a say.</b> Code lists every investment
+    screening, merger control and staff consultation rule the fictional seller's group companies carry, with what
+    triggers it and its waiting period, each from the regulator or the statute. Whether a rule applies turns on
+    turnover, sector and deal structure: General Counsel decides.</p>
+  <table class="stops"><thead><tr><th></th><th>Investment screening</th><th>Merger control</th>
+    <th>Staff information and consultation</th></tr></thead><tbody>
+        <tr><th>Netherlands</th><td><div class="rl red" data-rule="NL-VIFO|mandatory where triggered|True"><i></i><span><b>Files and waits · 8 weeks</b><em>Investment, Mergers and Acquisitions Security Screening Act (Wet Vifo), in force 1 June 2023</em></span></div></td><td><div class="rl red" data-rule="NL-ACM|mandatory where triggered|True"><i></i><span><b>Files and waits · 4 weeks</b><em>Competition Act (Mededingingswet) article 29</em></span></div></td><td><div class="rl teal" data-rule="NL-WOR|mandatory where triggered|None"><i></i><span><b>Duty</b><em>Works Councils Act (WOR) article 25; SER Merger Code 2015</em></span></div></td></tr>
+    <tr><th>Germany</th><td><div class="rl red" data-rule="DE-AWV|mandatory where triggered|True"><i></i><span><b>Files and waits · 2 months</b><em>Foreign Trade and Payments Act and Ordinance (AWG and AWV)</em></span></div></td><td><div class="rl red" data-rule="DE-BKARTA|mandatory where triggered|True"><i></i><span><b>Files and waits · 1 month</b><em>Act against Restraints of Competition (GWB) sections 35, 40 and 41</em></span></div></td><td><div class="rl teal" data-rule="DE-BETRVG|mandatory where triggered|None"><i></i><span><b>Duty</b><em>Works Constitution Act (BetrVG) section 106; Civil Code (BGB) section 613a(5) and (6)</em></span></div></td></tr>
+    <tr><th>Switzerland</th><td><div class="rl amber" data-rule="CH-IPG|adopted, not yet in force|None"><i></i><span><b>Adopted, not yet in force</b><em>Investment Screening Act (IPG), adopted 19 Dec 2025</em></span></div><div class="rl amber" data-rule="CH-LEXKOLLER|mandatory where triggered|None"><i></i><span><b>Needs approval: a person checks</b><em>Federal Act on the Acquisition of Real Estate by Persons Abroad (Lex Koller)</em></span></div></td><td><div class="rl red" data-rule="CH-COMCO|mandatory where triggered|True"><i></i><span><b>Files and waits · 1 month</b><em>Cartel Act article 9</em></span></div></td><td><div class="rl teal" data-rule="CH-OR333A|mandatory where triggered|None"><i></i><span><b>Duty</b><em>Code of Obligations article 333a</em></span></div></td></tr>
+    <tr><th>Brazil</th><td><div class="rl grey" data-rule="BR-NONE|no general rule|None"><i></i><span><b>No general rule</b><em>No single screening law</em></span></div></td><td><div class="rl red" data-rule="BR-CADE|mandatory where triggered|True"><i></i><span><b>Files and waits · 240 calendar days</b><em>Law 12,529/2011 article 88</em></span></div></td><td><div class="rl grey" data-rule="BR-STAFF|no general rule|None"><i></i><span><b>No general rule</b><em>No general consultation duty</em></span></div></td></tr>
+    <tr><th>Nigeria</th><td><div class="rl grey" data-rule="NG-NONE|no general rule|None"><i></i><span><b>No general rule</b><em>No general screening law</em></span></div></td><td><div class="rl red" data-rule="NG-FCCPC|mandatory where triggered|True"><i></i><span><b>Files and waits · 60 business days</b><em>Federal Competition and Consumer Protection Act 2018 section 93</em></span></div></td><td><div class="rl teal" data-rule="NG-STAFF|mandatory where triggered|None"><i></i><span><b>Duty</b><em>FCCPC merger notice to unions; Labour Act</em></span></div></td></tr>
+    <tr><th>Kenya</th><td><div class="rl grey" data-rule="KE-NONE|no general rule|None"><i></i><span><b>No general rule</b><em>No general screening law</em></span></div></td><td><div class="rl red" data-rule="KE-CAK|mandatory where triggered|True"><i></i><span><b>Files and waits · 60 calendar days</b><em>Competition Act 2010 sections 42 to 44</em></span></div></td><td><div class="rl grey" data-rule="KE-STAFF|no general rule|None"><i></i><span><b>No general rule</b><em>No law on transferring staff in M&amp;A</em></span></div></td></tr>
+    <tr><th>South Africa</th><td><div class="rl amber" data-rule="ZA-18A|adopted, not yet in force|None"><i></i><span><b>Adopted, not yet in force</b><em>Competition Act section 18A (national security)</em></span></div></td><td><div class="rl red" data-rule="ZA-COMP|mandatory where triggered|True"><i></i><span><b>Files and waits · 20 business days</b><em>Competition Act 1998 sections 11, 13A, 14 and 14A</em></span></div></td><td><div class="rl teal" data-rule="ZA-13A|mandatory where triggered|None"><i></i><span><b>Duty</b><em>Competition Act section 13A(2); Labour Relations Act section 197</em></span></div></td></tr>
+    <tr><th>India</th><td><div class="rl red" data-rule="IN-PN3|mandatory where triggered|True"><i></i><span><b>Files and waits</b><em>Press Note 3 (2020), as amended by Press Note 2 (2026)</em></span></div></td><td><div class="rl red" data-rule="IN-CCI|mandatory where triggered|True"><i></i><span><b>Files and waits · 30 calendar days</b><em>Competition Act 2002 sections 5 and 6, as amended in 2023</em></span></div></td><td><div class="rl teal" data-rule="IN-IRC|mandatory where triggered|None"><i></i><span><b>Duty</b><em>Industrial Relations Code 2020 section 73, in force 21 Nov 2025</em></span></div></td></tr>
+    <tr><th>Singapore</th><td><div class="rl red" data-rule="SG-SIRA|mandatory where triggered|True"><i></i><span><b>Files and waits</b><em>Significant Investments Review Act 2024</em></span></div></td><td><div class="rl amber" data-rule="SG-CCS|voluntary|False"><i></i><span><b>Voluntary · 30 working days</b><em>Competition Act 2004 section 54</em></span></div></td><td><div class="rl teal" data-rule="SG-EA18A|mandatory where triggered|None"><i></i><span><b>Duty</b><em>Employment Act section 18A</em></span></div></td></tr>
+    <tr><th>China</th><td><div class="rl red" data-rule="CN-FISR|mandatory where triggered|True"><i></i><span><b>Files and waits · 15 working days</b><em>Measures for the Security Review of Foreign Investment (2021)</em></span></div></td><td><div class="rl red" data-rule="CN-SAMR|mandatory where triggered|True"><i></i><span><b>Files and waits · 30 calendar days</b><em>Anti-Monopoly Law (2022) and State Council thresholds (2024)</em></span></div></td><td><div class="rl teal" data-rule="CN-CL17|mandatory where triggered|None"><i></i><span><b>Duty</b><em>Company Law (2023 revision) article 17</em></span></div></td></tr>
+    <tr><th>Japan</th><td><div class="rl red" data-rule="JP-FEFTA|mandatory where triggered|True"><i></i><span><b>Files and waits · 30 calendar days</b><em>Foreign Exchange and Foreign Trade Act (FEFTA) article 27</em></span></div></td><td><div class="rl red" data-rule="JP-JFTC|mandatory where triggered|True"><i></i><span><b>Files and waits · 30 calendar days</b><em>Antimonopoly Act</em></span></div></td><td><div class="rl teal" data-rule="JP-STAFF|mandatory where triggered|None"><i></i><span><b>Duty</b><em>Labor Contract Succession Act (company splits)</em></span></div></td></tr>
+    <tr><th>United Kingdom (the buyer)</th><td><span class="none">Not listed: the buyer&#x27;s country</span></td><td><div class="rl amber" data-rule="GB-CMA|voluntary|False"><i></i><span><b>Voluntary · 40 working days</b><em>Enterprise Act 2002, as amended by the DMCC Act 2024</em></span></div></td><td><span class="none">Not listed: the buyer&#x27;s country</span></td></tr>
+    <tr class="wide"><th>EU and African regional</th><td><div class="rl amber" data-rule="EU-FDI|adopted, not yet in force|None"><i></i><span><b>EU: Adopted, not yet in force</b><em>Foreign Investment Screening Regulation (Regulation 2026/1386)</em></span></div></td><td><div class="rl red" data-rule="EU-EUMR|mandatory where triggered|True"><i></i><span><b>EU: Files and waits · 25 working days</b><em>EU Merger Regulation (Regulation 139/2004)</em></span></div><div class="rl red" data-rule="EU-FSR|mandatory where triggered|True"><i></i><span><b>EU FSR: Files and waits · 25 working days</b><em>Foreign Subsidies Regulation (Regulation 2022/2560)</em></span></div><div class="rl red" data-rule="COMESA|mandatory where triggered|True"><i></i><span><b>COMESA: Files and waits · 120 calendar days</b><em>COMESA Competition and Consumer Protection Regulations 2025, in force 5 Dec 2025</em></span></div><div class="rl red" data-rule="EAC|mandatory where triggered|True"><i></i><span><b>EAC: Files and waits · 120 working days</b><em>East African Community Competition Act and Mergers and Acquisitions Regulations 2025</em></span></div><div class="rl amber" data-rule="ECOWAS|mandatory where triggered|None"><i></i><span><b>ECOWAS: Files: waiting not settled</b><em>ECOWAS Regulation C/REG.23/12/21 and Implementing Regulation 1/01/24</em></span></div></td><td><div class="rl teal" data-rule="EU-EWC|mandatory where triggered|None"><i></i><span><b>EU: Duty</b><em>European Works Councils Directive (Directive 2009/38/EC)</em></span></div></td></tr>
+  </tbody></table>
+  <div class="key"><span><b class="red"></b>Where triggered: files and waits for clearance</span><span><b class="amber"></b>Voluntary, approval only,
+    not yet in force, or waiting not settled: a person checks</span><span><b class="teal"></b>Where triggered: a duty
+    to inform or consult</span><span><b class="grey"></b>No general rule</span></div>
+  <div class="how">
+    <div><b>Every rule from its own source</b><p>Rule books for 13 countries, the EU, COMESA, the East African
+      Community and ECOWAS, read on 11 Dec 2026 from the regulator, the statute or a recognised report of it. A country
+      with no rule book is listed for local counsel, never dropped.</p></div>
+    <div><b>What moved in 2026</b><p>Ireland's higher merger thresholds lapsed on 30 Sep 2026, so the lower ones
+      apply again. The UK's 17 mandatory screening areas are becoming 19. New screening rules are coming in
+      Switzerland (expected in 2027), Japan (from 4 January 2027) and the EU (from 17 January 2028).</p></div>
+    <div><b class="gold">A person decides</b><p>The code lists triggers and waiting periods and asks the seller for
+      turnover by country, sensitive work and staff bodies. It never decides that a filing applies, and a seller's
+      word that none is needed changes nothing.</p></div>
+  </div>
+  <p class="src">Fictional sample: data/deal_parties_multinational.yaml, eleven group companies selling to a UK buyer.
+    Written by code from src/diligence/filings.py. A checklist for the deal's advisers, not legal advice.</p>
+</body></html>

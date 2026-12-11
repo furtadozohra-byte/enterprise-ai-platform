@@ -105,6 +105,7 @@ def main(argv=None) -> int:
     import src.diligence.ai_estate as ai_estate
     import src.diligence.quantum as quantum
     import src.diligence.patching as patching
+    import src.diligence.filings as filings
     import src.diligence.intake as intake
     import src.diligence.seller_qa as seller_qa
     import src.diligence.deal_map as deal_map
@@ -202,6 +203,12 @@ def main(argv=None) -> int:
                      [(patching, "END_OF_SUPPORT", ())]),
         switched_off("A36", "the check that a hand-edited patching record still matches its own parts",
                      [(patching, "tampered", lambda p: [])]),
+        switched_off("A37", "the deal-stopping rule book (no country's screening, merger or staff rules listed)",
+                     [(filings, "REGIMES", ())]),
+        switched_off("A37", "the sensitive-sector words investment screening turns on",
+                     [(filings, "_SECTORS", {})]),
+        switched_off("A37", "the check that a stored record still matches the rule book and its own parts",
+                     [(filings, "tampered", lambda f: [])]),
         switched_off("A35", "the country rule books (every seller outside the UK and EU is outside this check)",
                      [(deal_map, "RULEBOOKS", {})]),
         switched_off("A35", "each group company's own routes (only the head company's are mapped)",

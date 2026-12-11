@@ -8,7 +8,7 @@ data are held back, as in the status deck.
 import re
 
 from src.diligence.agents import CHECKLISTS
-from src.diligence.status_deck import PROPOSED_OWNER, flags_for, ws_name
+from src.diligence.status_deck import PROPOSED_OWNER, flags_for, pack_filings, ws_name
 from src.diligence.shield import origin_line
 from src.guardrails.guardrails import APPROVAL_NOTICE
 
@@ -40,6 +40,9 @@ def _strings(value) -> list:
 
 def build_handover(status: dict, record: dict) -> str:
     """Markdown: one section per workstream, in the order of the status deck. Everything from the run is escaped."""
+    # the deal-stopping record is checked as it came, before escaping changes its text for display
+    stops_ok = isinstance(status, dict) and isinstance(status.get("filings"), dict) \
+        and pack_filings(status)["checked"] is True
     status, record = _safe(status), _safe(record)
     read = record.get("documents_read") if isinstance(record.get("documents_read"), dict) else {}
     rejected = [r for r in _list(record.get("rejected_findings")) if isinstance(r, dict)]
@@ -268,6 +271,51 @@ def build_handover(status: dict, record: dict) -> str:
         if questions:
             lines += ["", "**Data transfer questions for the seller**", ""] + [f"- {x}" for x in questions]
         lines += [""]
+    fs = status.get("filings") if stops_ok else {}  # checked again above, on the record as it came
+    if True:  # always shown: a missing record reads as not checked, never as nothing to file
+        lines += ["## Deal-stopping checks: filings and staff consultation (code, not AI)", ""]
+        if not fs.get("checked"):
+            lines += ["- Not checked in this run, or its record is damaged: General Counsel lists the filings and the "
+                      "staff consultation country by country.", ""]
+        else:
+            lines += ["- Foreign investment screening, merger control and staff information and consultation for each "
+                      "country a group company is in, the buyer's own merger control, and the EU and regional rules, each "
+                      "from its regulator or statute. The code lists triggers and waiting periods; it never decides "
+                      "that a filing applies. Not legal advice.",
+                      *([] if fs.get("parties_given") and not fs.get("settings_problems") else
+                        ["- The deal parties file is missing or incomplete, or has settings that could not be read, so "
+                         "where the seller's group companies and the buyer are is not fully known: rules may be missing. "
+                         "Deal team to set it; General Counsel lists the filings."]),
+                      *[f"- Deal parties file: {x}." for x in fs.get("settings_problems") or []],
+                      "- " + str(fs.get("coverage") or "") + ".", ""]
+            for r in fs.get("regimes") or []:
+                if not isinstance(r, dict):
+                    continue
+                clock = "; ".join(f"{ph.get('name')}: {ph.get('length')} {ph.get('unit')} from {ph.get('from')}"
+                                  for ph in r.get("phases") or [] if isinstance(ph, dict))
+                wait = {True: "completion waits for clearance", False: "completion need not wait"}.get(
+                    r.get("suspensory"), "whether completion must wait: a person checks")
+                lines.append(f"- **{r.get('country')}, {r.get('kind')}: {r.get('name')}** ({r.get('body')}; "
+                             f"{r.get('standing')}; {wait}). {r.get('why')}. Trigger: {r.get('trigger')}."
+                             + (f" Clock: {clock}." if clock else "")
+                             + (f" {r.get('note')}." if r.get("note") else "")
+                             + f" Source: {', '.join(_strings(r.get('sources')))} (read {r.get('read')}).")
+            for r in fs.get("sectors") or []:
+                if isinstance(r, dict):
+                    lines.append(f"- **Sensitive sector named:** {r.get('sector')} in "
+                                 f"{', '.join(_strings(r.get('documents')))}.")
+            for r in fs.get("staff_bodies") or []:
+                if isinstance(r, dict):
+                    lines.append(f"- **Staff body named:** {r.get('body')} in {', '.join(_strings(r.get('documents')))}"
+                                 + (f" (a sentence may say there is none: {', '.join(_strings(r.get('maybe_not')))})"
+                                    if r.get("maybe_not") else "") + ".")
+            if fs.get("not_covered"):
+                lines.append(f"- **No rule book here yet:** {', '.join(_strings(fs.get('not_covered')))}: local counsel "
+                             "checks.")
+            questions = _strings(fs.get("questions"))
+            if questions:
+                lines += ["", "**Deal-stopping questions for the seller**", ""] + [f"- {x}" for x in questions]
+            lines += [""]
     qd = status.get("qa") if isinstance(status.get("qa"), dict) else {}
     if qd.get("checked"):
         lines += ["## Questions and answers with the seller (code, not AI)", "",

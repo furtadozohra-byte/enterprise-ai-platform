@@ -128,6 +128,58 @@
       "why": "CISA, Known Exploited Vulnerabilities: every organisation is urged to prioritise fixing the flaws attackers are already using; NCSC, Cyber Essentials v3.3 (April 2026): high-risk and critical updates within 14 days of release, and unsupported software removed. A buyer inherits the target's unpatched systems on completion."
     },
     {
+      "id": "QA-c7a03d",
+      "root": "QA-c7a03d",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "legal",
+      "topic": "deal-stopping checks",
+      "parent": null,
+      "source": "standard",
+      "question": "Please give each group company's turnover and asset value in its own country, and the group's turnover by country, for the last financial year.",
+      "why": "Merger control turns on each party's turnover by country (for example the CMA's £100 million UK turnover test, and the EU Merger Regulation's €5,000 million and €250 million); investment screening turns on the target's activities (the UK's 17 sensitive areas under the National Security and Investment Act 2021); and in the Netherlands the works council's advice must be asked while it can still change the decision (Works Councils Act article 25). Read 11 Dec 2026."
+    },
+    {
+      "id": "QA-fc4825",
+      "root": "QA-fc4825",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "legal",
+      "topic": "deal-stopping checks",
+      "parent": null,
+      "source": "standard",
+      "question": "Which group companies work in defence, dual-use goods, artificial intelligence, cryptography, semiconductors or computing hardware, quantum technologies, satellites and space, robotics, synthetic biology, advanced materials, energy, civil nuclear, communications, data infrastructure, transport, health, water, food, media, critical minerals or financial infrastructure, or supply a government or the emergency services?",
+      "why": "Merger control turns on each party's turnover by country (for example the CMA's £100 million UK turnover test, and the EU Merger Regulation's €5,000 million and €250 million); investment screening turns on the target's activities (the UK's 17 sensitive areas under the National Security and Investment Act 2021); and in the Netherlands the works council's advice must be asked while it can still change the decision (Works Councils Act article 25). Read 11 Dec 2026."
+    },
+    {
+      "id": "QA-b84220",
+      "root": "QA-b84220",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "legal",
+      "topic": "deal-stopping checks",
+      "parent": null,
+      "source": "standard",
+      "question": "Which group companies have a works council, a recognised trade union, a collective agreement or a European Works Council, and what must each be told or asked before a sale?",
+      "why": "Merger control turns on each party's turnover by country (for example the CMA's £100 million UK turnover test, and the EU Merger Regulation's €5,000 million and €250 million); investment screening turns on the target's activities (the UK's 17 sensitive areas under the National Security and Investment Act 2021); and in the Netherlands the works council's advice must be asked while it can still change the decision (Works Councils Act article 25). Read 11 Dec 2026."
+    },
+    {
+      "id": "QA-146d9c",
+      "root": "QA-146d9c",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "legal",
+      "topic": "deal-stopping checks",
+      "parent": null,
+      "source": "standard",
+      "question": "Has any group company been notified to, reviewed by or contacted by a merger control or investment screening authority in the last five years? Please share the decisions.",
+      "why": "Merger control turns on each party's turnover by country (for example the CMA's £100 million UK turnover test, and the EU Merger Regulation's €5,000 million and €250 million); investment screening turns on the target's activities (the UK's 17 sensitive areas under the National Security and Investment Act 2021); and in the Netherlands the works council's advice must be asked while it can still change the decision (Works Councils Act article 25). Read 11 Dec 2026."
+    },
+    {
       "id": "QA-890fb6",
       "root": "QA-890fb6",
       "round": 1,
@@ -345,6 +397,45 @@
       "why": "the deal map: where personal data goes across borders, and the safeguard for it"
     },
     {
+      "id": "QA-afacb3",
+      "root": "QA-afacb3",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "legal",
+      "topic": "deal-stopping checks",
+      "parent": null,
+      "source": "gap",
+      "question": "The data room names cryptography work (it document 2145e8fb). Which group companies carry it on, in which countries, and for which customers (government, defence or critical infrastructure)?",
+      "why": "the deal-stopping checks: turnover for merger control, sensitive sectors for investment screening, and the staff bodies to inform or consult"
+    },
+    {
+      "id": "QA-f4ceed",
+      "root": "QA-f4ceed",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "legal",
+      "topic": "deal-stopping checks",
+      "parent": null,
+      "source": "gap",
+      "question": "The data room names artificial intelligence work (finance document 5733827c and commercial document 6508799f). Which group companies carry it on, in which countries, and for which customers (government, defence or critical infrastructure)?",
+      "why": "the deal-stopping checks: turnover for merger control, sensitive sectors for investment screening, and the staff bodies to inform or consult"
+    },
+    {
+      "id": "QA-c0e43c",
+      "root": "QA-c0e43c",
+      "round": 1,
+      "status": "asked",
+      "asked_on": "2026-11-29",
+      "area": "legal",
+      "topic": "deal-stopping checks",
+      "parent": null,
+      "source": "gap",
+      "question": "The data room names data infrastructure work (value document d8356867). Which group companies carry it on, in which countries, and for which customers (government, defence or critical infrastructure)?",
+      "why": "the deal-stopping checks: turnover for merger control, sensitive sectors for investment screening, and the staff bodies to inform or consult"
+    },
+    {
       "id": "QA-4e5218.2",
       "root": "QA-4e5218",
       "parent": "QA-4e5218",
@@ -400,7 +491,7 @@
   "counts": {
     "answered: a person reads it": 2,
     "not answered": 2,
-    "asked": 23,
+    "asked": 30,
     "points to a document not in the data room": 1,
     "declined": 1
   },
