@@ -10,13 +10,17 @@ provider's) gets one cell per layer:
     country can hold completion until clearance; amber where rules are listed but none holds completion by itself,
     or where the platform holds no rule book and local counsel checks. Never green: the code lists rules, General
     Counsel decides which apply;
-  - the wider compliance layers (AI law, tech and cyber law, employment law, sanctions and anti-bribery) are not built
+  - "ai": what AI law binds there now, from the AI-law rule books (ai_books.py). Red where binding AI rules are in
+    force; amber where there are none yet (guidance, a promotion law or a bill, each with what a person checks) or
+    where the platform holds no book and local counsel checks. Never green;
+  - the other wider compliance layers (tech and cyber law, employment law, sanctions and anti-bribery) are not built
     yet. Until each is built, every cell in it says so, in grey: a layer not yet built is never shown as clean.
 The record is checked again from its own settings, so a hand edit (a softer colour, a country dropped, a layer
 marked clean) is damage, never clean. A checklist for the people advising on the deal, not legal advice.
 """
 import datetime
 
+from src.diligence import ai_books as ab
 from src.diligence import deal_map as dm
 from src.diligence import filings as fl
 
@@ -27,7 +31,7 @@ LAYERS = (
     ("data", "Where personal data flows", True, "the deal map (deal_map.py): each route out of a country and its rule"),
     ("stoppers", "What can stop the deal", True, "the deal-stopping checks (filings.py): investment screening, merger "
                                                  "control and staff rules"),
-    ("ai", "AI law", False, ""),
+    ("ai", "AI law", True, "the AI-law rule books (ai_books.py): binding AI rules in force, read 11 Dec 2026"),
     ("tech", "Tech and cyber law", False, ""),
     ("employment", "Employment law", False, ""),
     ("sanctions", "Sanctions and anti-bribery", False, ""),
@@ -109,7 +113,8 @@ def from_records(dmap: dict, stops: dict) -> dict:
     countries = []
     for c in _places(p, entities):
         roles = _roles(c, p, entities)
-        cells = {"data": _data(c, dmap["routes"], roles), "stoppers": _stoppers(c, stop_rec, roles)}
+        cells = {"data": _data(c, dmap["routes"], roles), "stoppers": _stoppers(c, stop_rec, roles),
+                 "ai": ab.cell(c, fl.EU_MEMBERS)}
         for lid, _, built, _ in LAYERS:
             if not built:
                 cells[lid] = {"colour": "grey", "status": NOT_BUILT, "words": NOT_CHECKED}
