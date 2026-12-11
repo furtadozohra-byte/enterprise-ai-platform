@@ -233,3 +233,44 @@ def test_the_readme_carries_the_us_sample_counts_from_the_code():
             f"{data} send data on a route that needs a safeguard first") in readme
     page = (ROOT / "docs" / "source" / "deal_layers.html").read_text(encoding="utf-8")
     assert f"{stop} of {n} countries list a rule" in page and f"{data} send data" in page
+
+
+# ---- from the independent check, 11 Dec 2026 ---------------------------------------------------------------------
+
+def test_a_foreign_buyer_only_rule_that_holds_completion_still_counts_on_the_map():
+    from src.diligence import deal_layers as dl
+    out = dl.build({"seller": "Japan", "buyer": "Japan", "data_room": "Japan", "entities": []}, today=DAY)
+    japan = out["countries"][0]["layers"]["stoppers"]
+    assert japan["words"].startswith("2 of 3")  # JP-FEFTA (foreign buyers only, a person checks) and JP-JFTC
+
+
+def test_a_non_us_buyer_of_a_group_company_in_china_is_asked_about_us_control():
+    out = fl.build({}, parties("data/deal_parties_multinational.yaml"), DAY)
+    assert any("31 CFR Part 850" in s and "controls the buyer" in s for s in out["steps"])
+    assert fl.tampered(out) == []
+    us = fl.build({}, parties(), DAY)  # a US buyer has the rule itself listed, so no such step
+    assert not any("controls the buyer" in s for s in us["steps"])
+
+
+def test_us_data_allowed_for_now_never_reads_as_a_conclusion():
+    short = dm.short("United States", "Germany", *dm.rule("United States", "Germany")[1:])
+    assert not short.startswith("Allowed") and "person checks" in short
+
+
+def test_a_layers_record_built_from_the_data_room_text_checks_out_on_its_own():
+    from src.diligence import deal_layers as dl
+    rec = dl.build(parties(), texts={"it": {"it/a.txt": "Customer data is backed up in Russia."}}, today=DAY)
+    assert dl.tampered(rec) == []
+    bad = dict(rec, countries=[dict(c, layers=dict(c["layers"], data=dict(c["layers"]["data"], colour="green")))
+                               for c in rec["countries"]])
+    assert dl.tampered(bad)
+
+
+def test_us_rule_wording_matches_its_sources():
+    by = {r["id"]: r for r in fl.REGIMES}
+    cfius, hsr, warn, out = by["US-CFIUS"], by["US-HSR"], by["US-WARN"], by["US-OUTBOUND"]
+    assert any("2019-20099" in u for u in cfius["sources"])  # the 15-day extension's source
+    assert "no one filed" not in cfius["trigger"]
+    assert "Venezuela" in out["note"]
+    assert "may still be used" in hsr["note"] and any("whitecase.com" in u for u in hsr["sources"])
+    assert "4,000 hours" in warn["trigger"] and "30 days" in warn["trigger"] and "operating unit" in warn["trigger"]

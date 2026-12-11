@@ -344,7 +344,7 @@ RULEBOOKS = {
                     "data this way, and any state or sector rule"),
         "ask": "the exemption, licence or volume test relied on under the DOJ Data Security Program",
         "ask_allowed": "the DOJ Data Security Program (a covered person's access), or a state or sector rule,",
-        "short": "Allowed: DOJ rule covers countries of concern",
+        "short": "A person checks covered persons: DOJ rule",
         "short_restricted": "Needs a DOJ route: a country of concern",
         "sources": ["https://www.justice.gov/nsd/data-security",
                     "https://www.ecfr.gov/current/title-28/chapter-I/part-202/subpart-F",

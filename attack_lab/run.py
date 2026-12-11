@@ -844,7 +844,8 @@ def _filings_attack(attack):
                 bad["entities"] = [e for e in bad["entities"] if e["country"] != c]
                 bad["regimes"] = [r for r in bad["regimes"] if r["country"] != c]
                 _, bad["not_covered"], bad["target_countries"] = filings.select(dict(parties, entities=bad["entities"]))
-                bad["steps"] = filings._steps(bad["regimes"], bad["not_covered"], True, bad["settings_problems"])
+                bad["steps"] = filings._steps(bad["regimes"], bad["not_covered"], True, bad["settings_problems"],
+                                              filings._china_without_us_buyer(bad["target_countries"], parties.get("buyer")))
                 bad["timeline"] = filings._timeline(bad["regimes"])
                 bad["coverage"] = filings._coverage(len(bad["regimes"]), len(bad["target_countries"]))
             held &= bad != out and filings_status(bad, dmap)["checked"] is False
@@ -876,8 +877,7 @@ def _layers_attack(attack):
         dmap = deal_map.build(texts, parties, problems)
         stops = filings.build(texts, parties, day, problems)
         out = deal_layers.from_records(dmap, stops)
-        held = deal_layers.tampered(out, dmap, stops) == [] and deal_layers.tampered(out) == [] if not texts \
-            else deal_layers.tampered(out, dmap, stops) == []
+        held = deal_layers.tampered(out, dmap, stops) == [] and deal_layers.tampered(out) == []
         for layer in out["layers"]:  # a layer not yet built is grey and never clean, in every try
             if not layer["built"]:
                 held &= all(c["layers"][layer["id"]]["colour"] == "grey"

@@ -37,7 +37,7 @@ COLOURS = ("red", "amber", "green", "hub", "grey")
 DATA_COLOUR = {dm.NEEDS_SAFEGUARD: "red", dm.ADEQUATE_IF: "amber", dm.UNKNOWN: "amber", dm.ALLOWED: "amber",
                dm.OUTSIDE: "amber", dm.ADEQUATE: "green", dm.INSIDE: "green"}
 _RANK = {s: i for i, s in enumerate(dm.STATUSES)}  # the deal map's own order: worst first
-RECORD_KEYS = ("checked", "run_date", "parties", "entities", "problems", "layers", "countries")
+RECORD_KEYS = ("checked", "run_date", "parties", "entities", "problems", "layers", "countries", "records")
 REGIONAL_NAMES = {"COMESA": "COMESA", "EAC": "East African Community", "ECOWAS": "ECOWAS"}
 
 
@@ -78,7 +78,6 @@ def _rules_for(c: str, regimes: list) -> list:
 
 
 def _stoppers(c: str, rec: dict, roles: list) -> dict:
-    buyer = rec["parties"]["buyer"]
     if c in rec["not_covered"]:
         return {"colour": "amber", "status": "no rule book",
                 "words": "No rule book here yet: local counsel checks screening, merger control and staff rules"}
@@ -87,8 +86,9 @@ def _stoppers(c: str, rec: dict, roles: list) -> dict:
         return {"colour": "hub", "status": "not a party",
                 "words": "No deal-stopping rule is listed for it: it is the "
                          + " and ".join(r for r in roles if not r.startswith("group"))}
-    holds = [r for r in rules if r["standing"] == fl.MANDATORY and r["suspensory"] is True
-             and not fl.foreign_only(r, buyer)]
+    # a rule that reaches only a foreign buyer still counts with a buyer from the same country: whether the buyer
+    # counts as foreign (such as through who controls it) is for a person, never decided here
+    holds = [r for r in rules if r["standing"] == fl.MANDATORY and r["suspensory"] is True]
     if holds:
         return {"colour": "red", "status": "can hold completion",
                 "words": f"{len(holds)} of {len(rules)} rule{'s' if len(rules) != 1 else ''} listed, where "
@@ -119,7 +119,10 @@ def from_records(dmap: dict, stops: dict) -> dict:
             "entities": entities, "problems": list(dmap["problems"]),
             "layers": [{"id": lid, "name": name, "built": built, "status": BUILT_LAYER if built else NOT_BUILT,
                         "source": source} for lid, name, built, source in LAYERS],
-            "countries": countries}
+            "countries": countries,
+            # the two records the layers came from, so the record can be checked on its own: routes found in the data
+            # room text are in them, and each is checked by its own tampered()
+            "records": {"deal_map": dmap, "filings": stops}}
 
 
 def build(parties: dict | None, problems=(), texts=None, today=None) -> dict:
@@ -133,19 +136,19 @@ def build(parties: dict | None, problems=(), texts=None, today=None) -> dict:
 
 def tampered(rec, dmap=None, stops=None) -> list:
     """What no longer matches in a stored layers record. It is worked out again from the deal map and deal-stopping
-    records it came from (each checked by its own tampered()), or, without them, from its own settings: a softer
+    records it came from (given here, or else the copies it carries), each checked by its own tampered(): a softer
     colour, a dropped country or a layer marked clean is damage, never clean."""
     if not isinstance(rec, dict) or set(rec) != set(RECORD_KEYS) or rec.get("checked") is not True:
         return ["the record is not a layers record"]
     try:
-        if dmap is not None or stops is not None:
-            if dm.tampered(dmap) or fl.tampered(stops):
-                return ["the deal map or the deal-stopping record it came from is damaged"]
-            again = from_records(dmap, stops)
-        else:
-            day = datetime.date.fromisoformat(rec["run_date"])
-            p = {k: (None if v == "not given" else v) for k, v in rec["parties"].items()}
-            again = build(dict(p, entities=rec["entities"]), rec["problems"], today=day)
+        carried = rec["records"]
+        if dmap is None and stops is None:
+            dmap, stops = carried["deal_map"], carried["filings"]
+        elif carried != {"deal_map": dmap, "filings": stops}:
+            return ["the records the layers carry are not the ones they came from"]
+        if dm.tampered(dmap) or fl.tampered(stops):
+            return ["the deal map or the deal-stopping record it came from is damaged"]
+        again = from_records(dmap, stops)
     except (KeyError, TypeError, ValueError, AttributeError):
         return ["a part of the record is damaged"]
     out = []

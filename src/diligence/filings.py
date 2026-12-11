@@ -504,8 +504,7 @@ REGIMES = (
        "A foreign person's investment in a US business. A declaration is mandatory (31 CFR 800.401) where a foreign "
        "government would gain a substantial interest in a business dealing in critical technologies, critical "
        "infrastructure or sensitive personal data, or where the business makes critical technologies that would need "
-       "a US export licence for the buyer; it is due 30 days before completion. Elsewhere a filing is voluntary, and "
-       "CFIUS can review a deal no one filed",
+       "a US export licence for the buyer; it is due 30 days before completion. Elsewhere a filing is voluntary",
        [_ph("declaration assessment", 30, "calendar days", "CFIUS accepts the declaration"),
         _ph("notice review", 45, "calendar days", "CFIUS accepts the notice", True),
         _ph("investigation, if opened", 45, "calendar days", "the end of the review", True),
@@ -518,7 +517,8 @@ REGIMES = (
        ["https://home.treasury.gov/policy-issues/international/the-committee-on-foreign-investment-in-the-united-states-cfius/cfius-overview",
         "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-VIII/part-800/subpart-D/section-800.401",
         "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-VIII/part-800/subpart-I/section-800.901",
-        "https://cfius.gov/initiatives/known-investor-program/"]),
+        "https://cfius.gov/initiatives/known-investor-program/",
+        "https://www.govinfo.gov/content/pkg/FR-2019-09-24/html/2019-20099.htm"]),
     _r("US-ITAR", "United States", FDI, "International Traffic in Arms Regulations (ITAR) section 122.4(b)",
        "Directorate of Defense Trade Controls (DDTC), State Department", MANDATORY, False,
        "A company registered with the DDTC (it makes or exports defence articles or services) that is to be sold to, "
@@ -535,7 +535,8 @@ REGIMES = (
        "intelligence systems: some deals are prohibited, and a notifiable one must be notified to the Treasury within "
        "30 calendar days after it completes",
        note="Congress wrote the program into law in the COINS Act (Dec 2025). The Treasury's proposed rule of Oct 2026 "
-            "would add Cuba, Iran, North Korea and Russia and more technologies; it is proposed, not in force, and "
+            "would add Cuba, Iran, North Korea, Russia and Venezuela under the Maduro regime (which the Treasury says no "
+            "longer meets the definition), and more technologies; it is proposed, not in force, and "
             "until a final rule Part 850 applies: a person checks on the signing date",
        sources=["https://home.treasury.gov/policy-issues/international/outbound-investment-program",
                 "https://home.treasury.gov/news/press-releases/jy2690",
@@ -552,16 +553,18 @@ REGIMES = (
             "a cash tender offer)", True)],
        "The parties may not close until the waiting period ends, unless the agencies end it early. A court vacated the "
        "2025 filing form (Chamber of Commerce v. FTC, 12 Feb 2026) and the appeal court refused a stay on 19 Mar 2026, "
-       "so filings use the form in place before 10 Feb 2025. Filing fees run from $35,000 to $2,460,000 by deal size",
+       "so the agencies accept filings on the form in place before 10 Feb 2025 (the 2025 form may still be used). Filing fees run from $35,000 to $2,460,000 by deal size",
        ["https://www.law.cornell.edu/uscode/text/15/18a",
         "https://www.ftc.gov/enforcement/competition-matters/2026/01/new-hsr-thresholds-filing-fees-2026",
-        "https://www.ftc.gov/enforcement/premerger-notification-program"]),
+        "https://www.ftc.gov/enforcement/premerger-notification-program",
+        "https://www.whitecase.com/insight-alert/hsr-rewind-new-hsr-rules-are-vacated-and-parties-return-old-hsr-form"]),
     _r("US-WARN", "United States", STAFF, "Worker Adjustment and Retraining Notification (WARN) Act",
        "the affected employees or their union, the state dislocated worker unit and the local government",
        MANDATORY, None,
-       "An employer with 100 or more employees (part-time staff aside) must give 60 calendar days' written notice "
-       "before a plant closing (50 or more losing their jobs at one site) or a mass layoff (at least 50 and a third of "
-       "a site, or 500). On a sale, the seller gives notice for job losses up to and including the date the sale takes "
+       "An employer with 100 or more employees (part-time staff aside), or 100 or more who together work at least "
+       "4,000 hours a week (overtime aside), must give 60 calendar days' written notice before a plant closing (a site, "
+       "or a facility or operating unit in it, shut down so that 50 or more lose their jobs within 30 days) or a mass "
+       "layoff (at least 50 and a third of a site, or 500, within 30 days). On a sale, the seller gives notice for job losses up to and including the date the sale takes "
        "effect, and the buyer for those after; the seller's staff count as the buyer's from that moment",
        [_ph("notice before a plant closing or mass layoff", 60, "calendar days", "the closing or layoff")],
        "WARN asks for notice of job losses, not consultation on the sale: where the sale brings no closing or layoff, "
@@ -710,7 +713,8 @@ STEP_PREFIXES = ("Deal team to fix the deal parties file", "Deal team to set whe
                  "General Counsel to decide, country by country", "General Counsel and the deal team to make each "
                  "approval", "General Counsel to check which Irish merger thresholds", "General Counsel to check, on "
                  "the signing date", "HR lead and General Counsel to plan staff information", "Local counsel in ",
-                 "Deal team to confirm where the buyer's group sells", "Deal team to send the seller the "
+                 "Deal team to confirm where the buyer's group sells", "Deal team to confirm whether a US person",
+                 "Deal team to send the seller the "
                  "deal-stopping questions")
 THE = ("United Kingdom", "Netherlands", "United States", "Philippines", "United Arab Emirates", "Czech Republic",
        "Democratic Republic of the Congo", "Gambia", "Bahamas")
@@ -853,7 +857,12 @@ def _questions(sectors, bodies) -> list:
     return out
 
 
-def _steps(regimes, uncovered, parties_given, problems=()) -> list:
+def _china_without_us_buyer(targets, buyer) -> list:
+    """The deal's countries the US outbound rule covers, where the buyer is not (or not known to be) in the US."""
+    return [c for c in targets or [] if c in OUTBOUND] if buyer != "United States" else []
+
+
+def _steps(regimes, uncovered, parties_given, problems=(), outbound_ask=()) -> list:
     out = []
     if problems:
         out.append(f"Deal team to fix the deal parties file: {len(problems)} setting(s) could not be read (in the "
@@ -888,6 +897,9 @@ def _steps(regimes, uncovered, parties_given, problems=()) -> list:
     if uncovered:
         out.append(f"Local counsel in {_list([named(c) for c in uncovered])} to check investment screening, merger control and staff "
                    "consultation: this check holds no rule book for them yet")
+    if outbound_ask:
+        out.append(f"Deal team to confirm whether a US person controls the buyer or takes part in the deal: the US "
+                   f"outbound rule (31 CFR Part 850) can then reach a group company in {_list(outbound_ask)}")
     if regimes:
         out.append("Deal team to confirm where the buyer's group sells and whether a state owns or controls it: merger "
                    "control can apply wherever both sides sell, and some screening rules turn on who the buyer is")
@@ -929,7 +941,8 @@ def build(texts: dict, parties: dict | None = None, today=None, problems=()) -> 
             "target_countries": targets, "parties_given": given, "settings_problems": problems,
             "regimes": regimes, "sectors": sector_rows,
             "staff_bodies": body_rows, "not_covered": uncovered, "areas_read": sorted(read),
-            "questions": _questions(sector_rows, body_rows), "steps": _steps(regimes, uncovered, given, problems),
+            "questions": _questions(sector_rows, body_rows), "steps": _steps(regimes, uncovered, given, problems,
+                                                                                 _china_without_us_buyer(targets, country(parties.get("buyer")))),
             "timeline": _timeline(regimes),
             "coverage": _coverage(len(regimes), len(targets))}
 
@@ -999,7 +1012,8 @@ def tampered(rec) -> list:
         given = bool(targets) and p.get("seller") not in (None, "not given") and p.get("buyer") not in (None, "not given")
         if rec.get("parties_given") is not given:
             out.append("whether the deal parties were given no longer matches the record")
-        if rec.get("steps") != _steps(good, uncovered, rec.get("parties_given") is True, probs):
+        if rec.get("steps") != _steps(good, uncovered, rec.get("parties_given") is True, probs,
+                                      _china_without_us_buyer(targets, p.get("buyer"))):
             out.append("the steps no longer match the record")
         if rec.get("timeline") != _timeline(good):
             out.append("the timeline no longer matches the rules listed")
