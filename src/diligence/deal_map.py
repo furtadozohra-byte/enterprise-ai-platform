@@ -264,14 +264,25 @@ RULEBOOKS = {
         "short": "Needs consent or PPC-standard measures",
         "sources": ["https://www.bakermckenzie.co.jp/wp/wp-content/uploads/20260115_Client-Alert_IPTech_ENG.pdf"]},
     "Singapore": {
-        "law": "PDPA section 26", "adj": "Singapore", "read": "10 Dec 2026", "adequate": (), "partial": {},
+        # re-read on 11 Dec 2026: the PDPC guidelines page cited on 10 Dec was gone. Sources: the statute; the
+        # Regulations' amendment history on Singapore Statutes Online; IMDA (it recognises the Global CBPR and PRP
+        # certifications under the PDPA); and Drew & Napier's June 2026 note (the APEC split by recipient role)
+        "law": "PDPA section 26", "adj": "Singapore", "read": "11 Dec 2026", "adequate": (), "partial": {},
         "otherwise": ("Singapore lists no country: the recipient must be bound by legally enforceable obligations giving "
-                      "comparable protection (a law, a contract, binding corporate rules) or hold APEC CBPR or PRP "
-                      "certification, unless an exception such as consent applies (PDP Regulations 2021)"),
-        "ask": "a contract or binding corporate rules giving comparable protection, or the recipient's APEC CBPR or PRP "
-               "certification",
+                      "comparable protection (a law, a contract, binding corporate rules) or hold a specified "
+                      "certification (for the APEC systems, CBPR for a recipient receiving the data as an "
+                      "organisation, CBPR or PRP for a data intermediary; IMDA says Singapore also recognises the Global "
+                      "CBPR and PRP certifications), unless an exception such as consent applies (PDP Regulations 2021, "
+                      "amended on 2 March 2026 by S 86/2026 and on 1 September 2026 by S 580/2026: a person checks "
+                      "which certifications the current text names)"),
+        "ask": "a contract or binding corporate rules giving comparable protection, or the recipient's APEC or Global "
+               "CBPR or PRP certification",
         "short": "Needs enforceable obligations",
-        "sources": ["https://sso.agc.gov.sg/Act/PDPA2012?ProvIds=pr26-"]},
+        "sources": ["https://sso.agc.gov.sg/Act/PDPA2012?ProvIds=pr26-",
+                    "https://sso.agc.gov.sg/SL/PDPA2012-S63-2021",
+                    "https://www.imda.gov.sg/how-we-can-help/globalcbpr",
+                    "https://www.drewnapier.com/DrewNapier/media/DrewNapier/"
+                    "OneTrust-DataGuidance-Singapore-Data-Protection-2026-Overview-Guidance-Note.pdf"]},
     "China": {
         "law": "PIPL Article 38", "adj": "Chinese", "read": "10 Dec 2026", "adequate": (), "partial": {},
         "otherwise": ("China lists no country: a CAC security assessment is required for a critical operator, for "
