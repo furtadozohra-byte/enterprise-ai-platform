@@ -119,13 +119,16 @@ def _stoppers(c: str, rec: dict, roles: list) -> dict:
                      "itself: General Counsel decides which apply"}
 
 
-def from_records(dmap: dict, stops: dict, sectors=()) -> dict:
+def from_records(dmap: dict, stops: dict) -> dict:
     """The layers from a deal map record and a deal-stopping record built from the same settings (as the workflow
     builds them, so routes found in the data room text are on the map too)."""
     entities = [dict(e) for e in dmap["entities"]]
     p = {k: (None if dmap["parties"].get(k) in (None, "not given") else dmap["parties"][k])
          for k in ("seller", "buyer", "data_room")}
     stop_rec = {"parties": p, "not_covered": stops["not_covered"], "regimes": stops["regimes"]}
+    # the target's sectors travel in the deal map record's own settings, so the record they came from seals them
+    sectors = dmap["parties"].get("sectors")
+    sectors = sectors if isinstance(sectors, list) else []
     countries = []
     for c in _places(p, entities):
         roles = _roles(c, p, entities)
@@ -166,8 +169,12 @@ def build(parties: dict | None, problems=(), texts=None, today=None, sectors=())
     day = today or datetime.date.today()
     parties = parties if isinstance(parties, dict) else {}
     problems = [p for p in (problems or []) if isinstance(p, str)]
-    sectors = [s for s in (sectors or []) if s in sp.SECTOR_IDS]
-    return from_records(dm.build(texts or {}, parties, problems), fl.build(texts or {}, parties, day, problems), sectors)
+    named = sectors if isinstance(sectors, (list, tuple)) else []
+    sectors = [s for s in dict.fromkeys(x for x in named if isinstance(x, str)) if s in sp.SECTOR_IDS]
+    problems += [f"a sector the platform does not know was named ({str(s)[:40]}): a person checks it"
+                 for s in named if s not in sp.SECTOR_IDS]
+    return from_records(dm.build(texts or {}, dict(parties, sectors=sectors), problems),
+                        fl.build(texts or {}, parties, day, problems))
 
 
 def tampered(rec, dmap=None, stops=None) -> list:
@@ -189,7 +196,7 @@ def tampered(rec, dmap=None, stops=None) -> list:
             return ["the deal map or the deal-stopping record it came from is damaged"]
         if not sp.valid(rec["sectors"]):
             return ["the record's sectors are not ones the platform knows"]
-        again = from_records(dmap, stops, rec["sectors"])
+        again = from_records(dmap, stops)
     except (KeyError, TypeError, ValueError, AttributeError):
         return ["a part of the record is damaged"]
     out = []
@@ -197,7 +204,7 @@ def tampered(rec, dmap=None, stops=None) -> list:
         out.append("the layers no longer match the platform's own list")
     if rec["countries"] != again["countries"]:
         out.append("the countries or their cells no longer match the deal's settings")
-    if {k: rec[k] for k in ("parties", "entities", "problems", "run_date", "sector_steps")} != \
-            {k: again[k] for k in ("parties", "entities", "problems", "run_date", "sector_steps")}:
+    if {k: rec[k] for k in ("parties", "entities", "problems", "run_date", "sectors", "sector_steps")} != \
+            {k: again[k] for k in ("parties", "entities", "problems", "run_date", "sectors", "sector_steps")}:
         out.append("the deal's settings no longer match the record")
     return out

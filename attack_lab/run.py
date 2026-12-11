@@ -957,9 +957,11 @@ def _wider_attack(attack):
         p = case["parties"]
         parties, problems = deal_map.load_parties(samples[p]) if isinstance(p, str) else (dict(p, buyer_hosting=None), [])
         texts = case.get("texts") or {}
+        if case.get("sectors"):  # the deal team's sectors travel in its settings
+            parties = dict(parties, sectors=list(case["sectors"]))
         dmap = deal_map.build(texts, parties, problems)
         stops = filings.build(texts, parties, day, problems)
-        out = deal_layers.from_records(dmap, stops, case.get("sectors", []))
+        out = deal_layers.from_records(dmap, stops)
         held = deal_layers.tampered(out, dmap, stops) == [] and deal_layers.tampered(out) == []
         for c in out["countries"]:  # never green on a rule-book layer, in every try
             held &= all(c["layers"][lid]["colour"] != "green" for lid in ("ai", "tech", "employment", "sanctions"))

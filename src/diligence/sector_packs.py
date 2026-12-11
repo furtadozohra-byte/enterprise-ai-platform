@@ -45,10 +45,10 @@ def _rule(regulator, when, short, what, law, sources):
 UK = {
     "financial": [_rule(
         "the FCA (or the PRA for a bank or insurer it regulates)", BEFORE,
-        "FCA or PRA approval before completion, up to 60 working days",
+        "FCA or PRA approval before completion, up to 60 working days from a complete notice plus any interruption",
         "anyone acquiring or increasing control of an authorised firm gives notice and gets approval first; the "
-        "regulator has up to 60 working days from a complete notice, and acquiring control without approval is a "
-        "criminal offence",
+        "regulator has up to 60 working days from a complete notice, plus any interruption period while it asks for "
+        "more information, and acquiring control without approval is a criminal offence",
         "Financial Services and Markets Act 2000, sections 178 and 191F",
         ("https://www.fca.org.uk/firms/change-control",
          "https://www.bankofengland.co.uk/prudential-regulation/authorisations/change-in-control"))],
@@ -56,7 +56,8 @@ UK = {
         "the SRA", BEFORE,
         "SRA approval of every owner of 10% or more before the interest is acquired",
         "every owner of an SRA-regulated firm (a holder of 10% or more, directly or through a parent) is approved before "
-        "the interest is acquired; for a licensed body, a non-lawyer who does not notify may commit an offence",
+        "the interest is acquired; for a licensed body, a non-authorised owner who does not notify the SRA may commit "
+        "an offence",
         "Legal Services Act 2007, Schedule 13; SRA Authorisation of Firms Rules",
         ("https://www.sra.org.uk/solicitors/guidance/authorisation-approval-role-holders/",
          "https://www.sra.org.uk/solicitors/guidance/interest-licensed-body-require-approval"))],
@@ -65,16 +66,16 @@ UK = {
         "Department for Education approval of a new school proprietor first, up to six months",
         "an independent school needs the Secretary of State's prior approval for a change of proprietor, applied for "
         "by the proposed proprietor; allow up to six months, and an unapproved change can lead to deregistration",
-        "Education Act 2002, section 162; Education and Skills Act 2008, section 102",
+        "Education Act 2002, section 162",
         ("https://www.gov.uk/guidance/independent-schools-making-a-material-change",
          "https://assets.publishing.service.gov.uk/media/684aa630a3c112ee2996ff1d/Independent_schools_applying_for_approval_to_make_a_material_change.pdf"))],
     "healthcare": [_rule(
         "CQC", BEFORE,
-        "CQC registration of a new provider before it takes over a care service",
+        "where a care service moves to a new provider, CQC registers the new provider before it takes over",
         "where a service moves to a new provider, the incoming provider applies to register for the regulated "
         "activities through CQC's sale and transfer process; where the registered company stays the same (a share "
         "sale), a person checks what CQC must be told",
-        "Health and Social Care Act 2008 registration; CQC sale and transfer process",
+        "CQC sale and transfer process",
         ("https://www.cqc.org.uk/guidance-regulation/registration/sale-and-transfer/buy-sell-and-transfer-registered-service",))],
     "gambling": [_rule(
         "the Gambling Commission", AFTER,
@@ -97,24 +98,24 @@ UK = {
         "Ofcom", NOTICE,
         "Ofcom advance notice and review of a Channel 3 change of control",
         "a Channel 3 licence holder gives Ofcom advance notice of proposals that may change its control, and Ofcom "
-        "reviews the change and may vary the licence; other broadcast licences carry their own conditions",
+        "reviews the change and may vary the licence",
         "Communications Act 2003, sections 351 and 352",
         ("https://www.legislation.gov.uk/ukpga/2003/21/section/351",
          "https://www.legislation.gov.uk/ukpga/2003/21/section/352/data.pdf"))],
     "pharma": [_rule(
-        "the MHRA", NOTICE,
-        "MHRA change of ownership application where a product licence moves",
+        "the MHRA", BEFORE,
+        "where a product licence moves to a new owner, the MHRA grants a change of ownership first",
         "where a marketing authorisation (product licence) moves to a new owner, a change of ownership application is "
-        "made, with the transfer date up to 2 months after submission; manufacturing and wholesale licences need "
-        "their own changes",
-        "Human Medicines Regulations 2012; MHRA change of ownership process",
-        ("https://www.gov.uk/guidance/medicines-marketing-authorisation-transfer-ownership",
-         "https://assets.publishing.service.gov.uk/media/689daf3131afb0b64efc43ee/Change_of_ownership_form_with_Orphan_.doc"))],
+        "made and granted, which can take up to 42 days to process",
+        "MHRA change of ownership process",
+        ("https://www.gov.uk/guidance/medicines-marketing-authorisation-transfer-ownership",))],
     "energy": [_rule(
-        "Ofgem", NOTICE,
-        "Ofgem notice of a supplier's sale or merger",
-        "a gas or electricity supplier notifies Ofgem of trade sales, purchases and relevant merger situations, and of "
-        "changes in the persons with significant control over it",
+        "Ofgem", BEFORE,
+        "an energy supplier tells Ofgem at least 40 working days ahead and signs no binding agreement until Ofgem's "
+        "assessment is complete",
+        "a gas or electricity supplier notifies Ofgem at least 40 working days before a trade sale or purchase, a "
+        "relevant merger or a change in the persons with significant control over it, and does not enter a binding "
+        "agreement for it until Ofgem says its assessment is complete",
         "Standard licence condition 19AA of the supply licences; Ofgem guidance on significant commercial developments",
         ("https://www.ofgem.gov.uk/sites/default/files/2022-02/Significant%20commercial%20developments%20and%20senior%20personnel%20changes%20guidance.pdf",
          "https://www.ofgem.gov.uk/sites/default/files/2022-02/For%20Decision%20-%20Elec%20SLC%20modifications.pdf"))],
@@ -168,16 +169,19 @@ def overlay(cell: dict, country: str, sectors, has_staff: bool) -> dict:
     if book is None:
         return dict(cell, words=f"{cell['words']}. Sector regulators ({names}): no sector book here yet, local counsel "
                                 "checks who must approve or be told about the change of owner")
-    parts, before = [], False
+    parts, before = [], 0
     for s in sectors:
         rules = book.get(s, [])
         if not rules:
             parts.append(f"{dict(SECTORS)[s]}: {NSI if s in NSI_SECTORS else NONE_HELD}")
         for r in rules:
-            before |= r["when"] == BEFORE
+            before += r["when"] == BEFORE
             parts.append(f"{dict(SECTORS)[s]}: {r['short']} ({r['law']})")
-    out = dict(cell, words=f"{cell['words']}. Sector regulators: " + "; ".join(parts))
-    if before and cell["colour"] != "red":
-        out.update(colour="red", status="can hold completion",
-                   words=out["words"] + ". A sector regulator's approval is needed before completion")
+    out = dict(cell, words=f"{cell['words']}. Sector regulators, where the target holds the licence: " + "; ".join(parts))
+    if before:
+        out["words"] += (f". Where the target holds the licence and the deal changes its owner, {before} sector "
+                         f"regulator approval{'s are' if before != 1 else ' is'} needed before completion: a person "
+                         "confirms")
+        if cell["colour"] != "red":
+            out.update(colour="red", status="can hold completion")
     return out

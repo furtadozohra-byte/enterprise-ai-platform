@@ -600,7 +600,10 @@ def build(texts: dict, parties: dict | None = None, problems=()) -> dict:
     parties: from load_parties (where the seller, the buyer, the data room provider and the buyer's hosting are)."""
     entities = [e for e in ((parties or {}).get("entities") or []) if isinstance(e, dict)
                 and isinstance(e.get("name"), str) and country(e.get("country")) == e.get("country")]
+    named = (parties or {}).get("sectors")
     parties = {k: (parties or {}).get(k) for k in ("seller", "buyer", "data_room", "buyer_hosting")}
+    if isinstance(named, list) and named:  # the deal team's sectors (sector_packs.py), carried so the record seals them
+        parties["sectors"] = [s for s in named if isinstance(s, str)]
     seller = parties["seller"]
     routes, read, hr_present = {}, set(), False
     for dept, documents in (texts.items() if isinstance(texts, dict) else []):

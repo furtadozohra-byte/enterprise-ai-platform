@@ -89,3 +89,26 @@ def test_a_seller_sentence_cannot_add_or_remove_a_sector():
                    today=DAY, sectors=["financial"])
     uk = next(c for c in out["countries"] if c["country"] == "United Kingdom")["layers"]["stoppers"]
     assert "FCA" in uk["words"] and uk["colour"] == "red" and "not FCA authorised" not in str(out)
+
+
+def test_a_record_rebuilt_without_the_sectors_fails_against_the_deal_map_from_the_settings():
+    from src.diligence import deal_layers as dl
+    from src.diligence import filings as fl
+    _, with_fca = stop(["financial"])
+    without = dl.build(P, today=DAY)
+    sealed = dm.build({}, dict(P, sectors=["financial"]), [])
+    stops = fl.build({}, P, DAY, [])
+    assert dl.tampered(with_fca, sealed, stops) == []
+    assert dl.tampered(without, sealed, stops)
+
+
+def test_an_unknown_sector_named_in_code_is_a_problem_never_dropped_silently():
+    from src.diligence import deal_layers as dl
+    out = dl.build(P, today=DAY, sectors=["financial", "crypto"])
+    assert out["sectors"] == ["financial"] and any("crypto" in p for p in out["problems"])
+
+
+def test_the_cell_says_the_approval_depends_on_the_target_holding_the_licence_even_when_already_red():
+    cell, _ = stop(["financial"])
+    assert "where the target holds the licence" in cell["words"].lower() and "a person confirms" in cell["words"]
+    assert "1 sector regulator approval is needed before completion" in cell["words"]
