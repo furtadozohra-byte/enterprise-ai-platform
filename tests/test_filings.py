@@ -803,3 +803,12 @@ def test_the_parties_step_is_accurate_when_only_one_party_is_missing():
     steps = fl.build({}, p, DAY)["steps"]
     assert not any("no country's rules can be listed" in s for s in steps)
     assert any("some rules may be missing" in s for s in steps)
+
+
+def test_hr_data_and_people_data_folders_go_to_hr_wherever_they_sit():
+    from src.diligence import intake
+    for name in ("HR data", "People data", "1.4.2 HR Data", "People-data"):
+        assert intake.folder_area(("01 Legal", name, "a.txt")) == "hr", name
+        out = build({"legal": {f"legal/01 Legal/{name}/a.txt": "We supply the Ministry of Defence."}})
+        assert out["sectors"] == [], name
+    assert intake.folder_area(("07 Compliance", "Personal data", "a.txt")) == "compliance"

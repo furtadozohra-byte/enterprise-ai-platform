@@ -16,7 +16,7 @@ DEPARTMENTS = ("legal", "finance", "commercial", "tax", "compliance", "hr", "it"
 # Folder names that mean HR wherever they sit in a seller's folder tree (11 Dec 2026). A whole folder name only, after
 # its number: "1.4.2 HR" is HR, "Remuneration committee" is not.
 HR_FOLDER_NAMES = ("hr", "h r", "human resources", "people", "personnel", "personalabteilung",
-                   "ressources humaines", "rh", "recursos humanos")
+                   "ressources humaines", "rh", "recursos humanos", "hr data", "people data")
 
 
 def is_hr_folder(name: str) -> bool:
