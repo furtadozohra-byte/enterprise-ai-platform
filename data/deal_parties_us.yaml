@@ -6,7 +6,7 @@
 seller: United Kingdom        # the group's head company
 buyer: United States          # the fictional buyer
 data_room: United States      # where the data room provider hosts the room
-sectors: [financial, tech_data]  # the target's sectors, named by the deal team (fictional: a payments and data platform)
+sectors: [financial, tech_software]  # the target's sectors, named by the deal team (fictional: a payments and data platform)
 # buyer_hosting: where the buyer will host the target's systems after completion (not yet known)
 seller_entities:              # each group company and the country it is in: each sends its own people's data
   - {name: Torvane Lumen Ltd, country: United Kingdom}

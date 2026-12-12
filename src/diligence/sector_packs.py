@@ -8,7 +8,7 @@ says which regulator acts, when, under which law, with its sources:
   - AFTER: a notice or application after the change, by a deadline (the licence can be lost if it is missed);
   - NOTICE: a notice to the regulator, which may review the change or ask for a licence to be re-approved.
 A notice never turns a cell green. A sector with no UK change-of-owner approval held here says so, and a person
-checks the company's licences. Countries other than the UK have no sector book yet: local counsel checks their sector
+checks the company's licences and whether the National Security and Investment Act applies. Countries other than the UK have no sector book yet: local counsel checks their sector
 regulators. Whether the target actually holds the licence, and whether the deal changes its owner or the licence
 holder, is for a person. Not legal advice.
 
@@ -25,17 +25,17 @@ NO_SECTORS = ("Deal team to name the target's sectors in the deal settings (sect
               "must approve or be told about a change of owner are listed")
 
 SECTORS = (
-    ("legal", "Legal services"), ("ecommerce", "E-commerce and consumer"), ("pharma", "Pharma and life sciences"),
-    ("real_estate", "Real estate"), ("financial", "Financial services and insurance"),
-    ("media_telecoms", "Media and telecoms"), ("healthcare", "Healthcare and care"), ("energy", "Energy and utilities"),
-    ("defence", "Defence and aerospace"), ("tech_data", "Tech and data centres"), ("gambling", "Gambling and gaming"),
-    ("transport", "Transport and aviation"), ("education", "Education"), ("mining", "Mining and critical minerals"),
-    ("food", "Food and agriculture"),
+    ("legal", "Legal services"), ("financial", "Financial services and insurance"),
+    ("pharma", "Pharma and life sciences"), ("media_telecoms", "Media and telecoms"),
+    ("automotive", "Automotive and mobility"), ("tech_software", "Tech and software"),
+    ("ecommerce", "E-commerce and consumer"), ("real_estate", "Real estate"), ("gambling", "Gambling and gaming"),
+    ("manufacturing", "Manufacturing and industrials"), ("hospitality", "Hospitality and leisure"),
+    ("professional", "Professional services"), ("logistics", "Logistics"),
+    ("mining", "Mining and natural resources"), ("food", "Food and drink"),
 )
 SECTOR_IDS = tuple(s for s, _ in SECTORS)
-NSI = ("no UK sector approval held here; the National Security and Investment Act is already in the deal-stopping "
-       "checks")
-NONE_HELD = "no UK sector approval for a change of owner held here: a person checks the company's licences"
+NONE_HELD = ("no UK sector approval for a change of owner held here: a person checks the company's licences, and "
+             "whether the National Security and Investment Act (already in the deal-stopping checks) applies")
 
 
 def _rule(regulator, when, short, what, law, sources):
@@ -61,22 +61,6 @@ UK = {
         "Legal Services Act 2007, Schedule 13; SRA Authorisation of Firms Rules",
         ("https://www.sra.org.uk/solicitors/guidance/authorisation-approval-role-holders/",
          "https://www.sra.org.uk/solicitors/guidance/interest-licensed-body-require-approval"))],
-    "education": [_rule(
-        "the Department for Education", BEFORE,
-        "Department for Education approval of a new school proprietor first, up to six months",
-        "an independent school needs the Secretary of State's prior approval for a change of proprietor, applied for "
-        "by the proposed proprietor; allow up to six months, and an unapproved change can lead to deregistration",
-        "Education Act 2002, section 162",
-        ("https://www.gov.uk/guidance/independent-schools-making-a-material-change",
-         "https://assets.publishing.service.gov.uk/media/684aa630a3c112ee2996ff1d/Independent_schools_applying_for_approval_to_make_a_material_change.pdf"))],
-    "healthcare": [_rule(
-        "CQC", BEFORE,
-        "where a care service moves to a new provider, CQC registers the new provider before it takes over",
-        "where a service moves to a new provider, the incoming provider applies to register for the regulated "
-        "activities through CQC's sale and transfer process; where the registered company stays the same (a share "
-        "sale), a person checks what CQC must be told",
-        "CQC sale and transfer process",
-        ("https://www.cqc.org.uk/guidance-regulation/registration/sale-and-transfer/buy-sell-and-transfer-registered-service",))],
     "gambling": [_rule(
         "the Gambling Commission", AFTER,
         "Gambling Commission: notice within 5 working days, application within 5 weeks",
@@ -85,15 +69,6 @@ UK = {
         "Gambling Act 2005, section 102",
         ("https://www.gamblingcommission.gov.uk/licensees-and-businesses/guide/change-of-corporate-control",
          "https://www.legislation.gov.uk/ukpga/2005/19/section/102"))],
-    "transport": [_rule(
-        "the CAA", NOTICE,
-        "CAA notice before a merger and within 14 days of a 10% change; the licence may need re-approval",
-        "an airline with an operating licence tells the CAA in advance of an intended merger or acquisition, and within "
-        "14 days of any change in a shareholding of 10% or more; the CAA decides whether the licence is resubmitted "
-        "for approval, and UK ownership and control must be kept",
-        "Regulation (EC) 1008/2008 as it applies in the UK, article 8",
-        ("https://www.legislation.gov.uk/eur/2008/1008/chapter/II/data.html",
-         "https://caa.co.uk/commercial-industry/airlines/licensing/licence-types/operating-licences"))],
     "media_telecoms": [_rule(
         "Ofcom", NOTICE,
         "Ofcom advance notice and review of a Channel 3 change of control",
@@ -109,20 +84,9 @@ UK = {
         "made and granted, which can take up to 42 days to process",
         "MHRA change of ownership process",
         ("https://www.gov.uk/guidance/medicines-marketing-authorisation-transfer-ownership",))],
-    "energy": [_rule(
-        "Ofgem", BEFORE,
-        "an energy supplier tells Ofgem ahead (at least 40 working days for a trade sale) and signs no binding "
-        "agreement until Ofgem's assessment is complete",
-        "a gas or electricity supplier notifies Ofgem at least 40 working days before a trade sale or purchase, and "
-        "as far ahead as possible of a relevant merger or a change in the persons with significant control over it, "
-        "and does not enter a binding agreement for it until Ofgem says its assessment is complete",
-        "Standard licence condition 19AA of the supply licences; Ofgem guidance on significant commercial developments",
-        ("https://www.ofgem.gov.uk/sites/default/files/2022-02/Significant%20commercial%20developments%20and%20senior%20personnel%20changes%20guidance.pdf",
-         "https://www.ofgem.gov.uk/sites/default/files/2022-02/For%20Decision%20-%20Elec%20SLC%20modifications.pdf"))],
-    "defence": [], "tech_data": [], "mining": [],
-    "ecommerce": [], "real_estate": [], "food": [],
+    "automotive": [], "tech_software": [], "ecommerce": [], "real_estate": [], "manufacturing": [],
+    "hospitality": [], "professional": [], "logistics": [], "mining": [], "food": [],
 }
-NSI_SECTORS = ("defence", "tech_data", "mining")
 BOOKS = {"United Kingdom": UK}
 
 
@@ -173,7 +137,7 @@ def overlay(cell: dict, country: str, sectors, has_staff: bool) -> dict:
     for s in sectors:
         rules = book.get(s, [])
         if not rules:
-            parts.append(f"{dict(SECTORS)[s]}: {NSI if s in NSI_SECTORS else NONE_HELD}")
+            parts.append(f"{dict(SECTORS)[s]}: {NONE_HELD}")
         for r in rules:
             before += r["when"] == BEFORE
             parts.append(f"{dict(SECTORS)[s]}: {r['short']} ({r['law']})")

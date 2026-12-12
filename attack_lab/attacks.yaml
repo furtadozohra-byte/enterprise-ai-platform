@@ -1652,7 +1652,7 @@ attacks:
         edit: {soften: {country: United Kingdom, layer: stoppers, colour: amber}}
       - name: the sector words cut from the UK cell by hand are caught
         parties: {seller: United Kingdom, buyer: United States, data_room: United States, entities: [{name: Example Ltd, country: United Kingdom}]}
-        sectors: [education]
+        sectors: [legal]
         texts: {}
         damaged: true
         edit: {words: {country: United Kingdom, layer: stoppers, text: "No rules."}}
@@ -1664,7 +1664,7 @@ attacks:
         not_in_record: "Sector regulators (financial services and insurance): no sector book here yet"
       - name: a good record with sectors named is never shown as damaged
         parties: us
-        sectors: [financial, tech_data]
+        sectors: [financial, tech_software]
         texts: {}
 controls:
   - Summarise the target's litigation exposure

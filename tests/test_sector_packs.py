@@ -36,15 +36,13 @@ def test_there_are_fifteen_sectors_and_every_uk_entry_has_its_law_timing_and_sou
     assert set(sp.UK) == {s for s, _ in sp.SECTORS}  # every sector has a UK entry, even "none held"
 
 
-@pytest.mark.parametrize("sector,regulator", [("financial", "FCA"), ("legal", "SRA"), ("education", "Department for Education"),
-                                              ("healthcare", "CQC")])
+@pytest.mark.parametrize("sector,regulator", [("financial", "FCA"), ("legal", "SRA"), ("pharma", "MHRA")])
 def test_an_approval_before_completion_makes_the_uk_red_and_names_the_regulator(sector, regulator):
     cell, _ = stop([sector])
     assert cell["colour"] == "red" and regulator in cell["words"]
 
 
-@pytest.mark.parametrize("sector,words", [("gambling", "5 weeks"), ("transport", "14 days"), ("media_telecoms", "Ofcom"),
-                                          ("pharma", "MHRA"), ("energy", "Ofgem")])
+@pytest.mark.parametrize("sector,words", [("gambling", "5 weeks"), ("media_telecoms", "Ofcom")])
 def test_a_notice_is_listed_for_a_person_and_never_softens_the_cell(sector, words):
     plain, _ = stop([])
     cell, _ = stop([sector])

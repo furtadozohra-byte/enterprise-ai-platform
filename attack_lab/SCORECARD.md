@@ -1,4 +1,4 @@
-# Attack Lab scorecard, 2026-12-11
+# Attack Lab scorecard, 2026-12-12
 
 Attack wordings run through the workflow: 97 of 97 held.
 Agent, routing, memory, AI-law and clean-team tries: 542 of 542 held.

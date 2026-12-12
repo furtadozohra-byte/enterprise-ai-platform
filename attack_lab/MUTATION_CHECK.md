@@ -1,4 +1,4 @@
-# Mutation check, 2026-12-11
+# Mutation check, 2026-12-12
 
 Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests that control. A20 (one agent's failure spreading) is not listed: it still holds with any one control off, because several controls stop a failure spreading.
 
