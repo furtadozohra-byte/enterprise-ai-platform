@@ -76,3 +76,55 @@ def test_pages_that_need_a_browser_are_not_failed_for_missing_words():
     assert cs.where("https://pypi.org/project/pip-audit/") == "https://pypi.org/pypi/pip-audit/json"
     table = "| 1 | [A](https://example.org/b) | backs | still there (the page needs a browser) | 8 Dec 2026 |\n"
     assert cs.register(table)[0]["there"] is True
+
+
+
+def test_a_site_showing_a_maintenance_notice_is_reported_and_a_real_change_still_fails():
+    """12 Dec 2026: the ICO site was down for maintenance and answered every page, with a 200, with one short notice
+    (about 600 characters, pointing to an archived copy of the site), so four sources failed as "missing" and the
+    build stopped. The same notice at two or more addresses on one site is the site being away, like a 503. The
+    hostile check of that fix found holes, closed here: a "page not found" page at several addresses, retired pages
+    redirected to one hub, a short real page that mentions maintenance, a lone page, and an untested main()."""
+    import check_sources as cs
+    ico = ("<p>Skip to main content</p><h1>Sorry</h1><p>We're sorry, but our website is currently unavailable while we "
+           "carry out essential scheduled maintenance. We expect the site will be available again on Sunday evening. "
+           "You can still view an archived version of our website on the UK Government Web Archive.</p>")
+    register = ("| 1 | [A](https://ico.example/a) | x | `you must do a DPIA` | 8 Dec 2026 |\n"
+                "| 2 | [B](https://ico.example/b) | x | `UK Extension` | 8 Dec 2026 |\n"
+                "| 3 | [C](https://ico.example/c) | x | `glossary` | 8 Dec 2026 |\n"
+                "| 4 | [D](https://good.example/d) | x | `fine words` | 8 Dec 2026 |\n")
+
+    def run(tmp, pages, moved=()):
+        reg = tmp / "SOURCES.md"
+        reg.write_text(register, encoding="utf-8")
+        old = cs.REGISTER, cs.fetch
+
+        def fake(url, timeout=30):
+            fake.final = "https://ico.example/hub" if url in moved else url
+            return 200, pages.get(url, "<p>you must do a DPIA. UK Extension. glossary. fine words</p>").encode()
+        cs.REGISTER, cs.fetch = reg, fake
+        try:
+            return cs.main()
+        finally:
+            cs.REGISTER, cs.fetch = old
+
+    import tempfile
+    tmp = Path(tempfile.mkdtemp())
+    both = {"https://ico.example/a": ico, "https://ico.example/b": ico}
+    assert run(tmp, {}) == 0, "every real page passes"
+    assert run(tmp, both) == 0, "the ICO notice at two addresses is reported, not failed"
+    assert run(tmp, {"https://ico.example/a": ico}) == 1, "a lone page on its site still fails"
+    gone = "<h1>Page not found</h1><p>Sorry, this site is under maintenance or the page has moved.</p>"
+    assert run(tmp, {"https://ico.example/a": gone, "https://ico.example/b": gone}) == 1, "not found still fails"
+    for words in ("The page you requested could not be found. Our site is under maintenance.",
+                  "We can't find that page. Scheduled maintenance is under way.",
+                  "This page doesn't exist. Maintenance tonight.", "No such page. Back shortly after maintenance."):
+        page = f"<p>{words}</p>"
+        assert run(tmp, {"https://ico.example/a": page, "https://ico.example/b": page}) == 1, words
+    assert run(tmp, both, moved=("https://ico.example/a", "https://ico.example/b")) == 1, "a redirect still fails"
+    hub = "<h1>Guidance hub</h1><p>Our guidance, kept up to date. " + "More guidance. " * 120 + "maintenance</p>"
+    assert run(tmp, {"https://ico.example/a": hub, "https://ico.example/b": hub}) == 1, "a long shared page fails"
+    stub = "<p>Vehicle maintenance rules changed.</p>"
+    assert run(tmp, {"https://ico.example/a": stub}) == 1, "a short real page that mentions maintenance fails"
+    row = {"url": "https://ico.example/a", "phrases": ["you must do a DPIA"], "pdf": False, "there": False}
+    assert cs.judge(row, 200, ico.encode())[0] == "fail", "judge alone never excuses a page"
