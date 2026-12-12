@@ -1922,7 +1922,7 @@
     "buyer_kind": "strategic",
     "approach": {
       "approach": "symbiosis",
-      "why": "Strong interdependence, but the target's capabilities need freedom to be kept: the two learn from each other step by step.",
+      "why": "Strong interdependence, but the target's capabilities need freedom to be kept: neither side dominates the combined business.",
       "source": "bodner"
     },
     "questions": [
@@ -1947,7 +1947,7 @@
     "close": {
       "start": null,
       "rules": [],
-      "earliest": null,
+      "review_ends": null,
       "latest": null,
       "longest": null,
       "alongside": [],
@@ -1987,7 +1987,140 @@
         "rank": 1
       }
     ],
-    "settings_problems": []
+    "settings_problems": [],
+    "inputs": {
+      "terms": {
+        "deal_team": "buyer",
+        "deal_type": "acquisition",
+        "structure": "share purchase",
+        "buyer_kind": "strategic",
+        "interdependence": "high",
+        "autonomy_need": "high",
+        "filing_date": "2027-01-11",
+        "tsa_services": [],
+        "_uk_staff_rule": true
+      },
+      "problems": [],
+      "timeline": [
+        {
+          "id": "GB-NSI",
+          "country": "United Kingdom",
+          "kind": "investment screening",
+          "name": "National Security and Investment Act 2021",
+          "suspensory": true,
+          "standing": "mandatory where triggered",
+          "phases": [
+            {
+              "name": "review",
+              "length": 30,
+              "unit": "working days",
+              "from": "the notification is accepted (acceptance took a median of 11 working days in 2025-26)"
+            },
+            {
+              "name": "assessment, if called in",
+              "length": 30,
+              "unit": "working days",
+              "from": "the call-in notice",
+              "optional": true
+            },
+            {
+              "name": "additional period",
+              "length": 45,
+              "unit": "working days",
+              "from": "the end of the assessment period",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "id": "GB-CMA",
+          "country": "United Kingdom",
+          "kind": "merger control",
+          "name": "Enterprise Act 2002, as amended by the DMCC Act 2024",
+          "suspensory": false,
+          "standing": "voluntary",
+          "phases": [
+            {
+              "name": "phase 1",
+              "length": 40,
+              "unit": "working days",
+              "from": "the CMA launches its formal investigation"
+            },
+            {
+              "name": "phase 2, if referred",
+              "length": 24,
+              "unit": "weeks",
+              "from": "the phase 2 reference",
+              "optional": true
+            },
+            {
+              "name": "phase 2 extension, special circumstances",
+              "length": 8,
+              "unit": "weeks",
+              "from": "the end of phase 2",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "id": "SG-CCS",
+          "country": "Singapore",
+          "kind": "merger control",
+          "name": "Competition Act 2004 section 54",
+          "suspensory": false,
+          "standing": "voluntary",
+          "phases": [
+            {
+              "name": "phase 1",
+              "length": 30,
+              "unit": "working days",
+              "from": "a complete Form M1 is received (25 on the streamlined track)"
+            },
+            {
+              "name": "phase 1 extension",
+              "length": 20,
+              "unit": "working days",
+              "from": "the end of phase 1",
+              "optional": true
+            },
+            {
+              "name": "phase 2, if opened",
+              "length": 100,
+              "unit": "working days",
+              "from": "a complete Form M2 is received",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "value_rows": [
+        {
+          "benefit": "Cross-selling to grocery clients",
+          "target": "Sell the forecasting engine to 10 of the buyer's grocery clients, worth £1,200,000 a year in new revenue.",
+          "yearly_value": 1200000,
+          "status": "behind",
+          "due": "31 December 2027",
+          "delivered": 360000
+        },
+        {
+          "benefit": "Cloud hosting saving",
+          "target": "Save £400,000 a year by moving cloud hosting onto the buyer's contract.",
+          "yearly_value": 400000,
+          "status": "achieved",
+          "due": "30 September 2027",
+          "delivered": 410000
+        },
+        {
+          "benefit": "Customer retention",
+          "target": "Keep at least 21 of the 23 customer contracts in place.",
+          "yearly_value": null,
+          "status": "on track",
+          "due": "31 March 2028",
+          "delivered": null
+        }
+      ],
+      "phase": "Post-integration"
+    }
   },
   "shield": {
     "documents": 21,

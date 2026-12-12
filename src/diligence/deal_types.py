@@ -31,9 +31,8 @@ FORECAST = "Forecast, not fact: a person decides."
 NOT_SET = "not set"
 
 SOURCES = {
-    "hls": ("Harvard Law School Forum on Corporate Governance, \"When a Piece of Your Company No Longer Fits: What "
-            "Boards Need to Know About Divestitures\" (27 July 2017)",
-            "https://corpgov.law.harvard.edu/2017/07/27/when-a-piece-of-your-company-no-longer-fits-what-boards-need-to-know-about-divestitures"),
+    "pwc": ("PwC Governance Insights Center, \"When a piece of your company no longer fits: What boards should know\" "
+            "(July 2017, PDF)", "https://www.pwc.dk/da/nyt/2017/pwc-when-a-piece-of-your-company-no-longer-fits-what-boards-should-know.pdf"),
     "bcg": ("BCG, \"Maximizing Value: Choose the Right Exit Route\" (2014)",
             "https://www.bcg.com/publications/2014/mergers-acquisitions-divestitures-maximizing-value"),
     "deloitte": ("Deloitte, \"Planning for the financial elements of a divestiture transaction\" (2024), section "
@@ -58,8 +57,9 @@ DEAL_TYPES = {
                     "what": "The buyer takes control of the target. On the UK test, a company is a subsidiary of a "
                             "holder of a majority of its voting rights."},
     "merger": {"name": "Merger", "side": BUY, "structure": False, "source": "ca904",
-               "what": "Two companies combine: one takes over the other's business, property and liabilities "
-                       "(merger by absorption), or both move into a new company (merger by formation of a new company)."},
+               "what": "Two companies combine. UK company law (section 904, for public companies) names two forms: one "
+                       "takes over the other's undertaking, property and liabilities (merger by absorption), or both "
+                       "move into a new company (merger by formation of a new company)."},
     "tuck-in": {"name": "Tuck-in (bolt-on)", "side": BUY, "structure": True, "source": "bain",
                 "what": "A smaller company folded into an existing business, as in private equity buy-and-build, "
                         "where a platform company tucks in smaller add-ons."},
@@ -67,20 +67,20 @@ DEAL_TYPES = {
                        "what": "The buyer takes less than a majority of the voting rights, so on that test the company "
                                "does not become its subsidiary (board control can still change that, which General "
                                "Counsel checks)."},
-    "joint venture": {"name": "Joint venture", "side": BUY, "structure": False, "source": "hls",
+    "joint venture": {"name": "Joint venture", "side": BUY, "structure": False, "source": "pwc",
                       "what": "A parent puts part of its business into a new venture with a partner, with or without "
                               "control."},
     "trade sale": {"name": "Trade sale", "side": SELL, "structure": True, "source": "bcg",
                    "what": "A straight cash sale of the business to another company or a private equity buyer."},
     "carve-out sale": {"name": "Carve-out sale", "side": SELL, "structure": True, "source": "deloitte",
                        "what": "A business unit is separated from its parent and sold."},
-    "spin-off": {"name": "Spin-off", "side": SELL, "structure": False, "source": "hls",
+    "spin-off": {"name": "Spin-off", "side": SELL, "structure": False, "source": "pwc",
                  "what": "A new independent company is created and its shares usually go to the parent's "
                          "shareholders; the parent keeps no controlling stake."},
-    "split-off": {"name": "Split-off", "side": SELL, "structure": False, "source": "hls",
+    "split-off": {"name": "Split-off", "side": SELL, "structure": False, "source": "pwc",
                   "what": "Like a spin-off, but each shareholder chooses whether to swap parent shares for shares in "
                           "the new company."},
-    "equity carve-out": {"name": "Equity carve-out", "side": SELL, "structure": False, "source": "hls",
+    "equity carve-out": {"name": "Equity carve-out", "side": SELL, "structure": False, "source": "pwc",
                          "what": "A partial IPO: the business unit is listed, outside investors get a minority "
                                  "interest, and the parent usually keeps control."},
 }
@@ -91,13 +91,14 @@ LEVELS = ("high", "low")
 TEAMS = ("buyer", "seller")  # whose deal team runs the platform: the buyer's unless the settings say otherwise
 NO_NEW_OWNER = ("spin-off", "split-off", "equity carve-out")  # no buyer takes control of the unit
 
-# Haspeslagh and Jemison's integration approaches, in Bodner and Capron's words (2018). Key: (interdependence,
-# autonomy need).
+# Haspeslagh and Jemison's integration approaches (1991), as Bodner and Capron (2018) describe them. Key:
+# (interdependence, autonomy need). Bodner and Capron place absorption, symbiosis and preservation in words; holding
+# they describe by its purpose, so it takes the matrix's remaining cell (low, low).
 APPROACHES = {
     ("high", "low"): ("absorption", "Strong interdependence and the target does not need much freedom: the target is "
                       "brought fully into the buyer's business."),
     ("high", "high"): ("symbiosis", "Strong interdependence, but the target's capabilities need freedom to be kept: "
-                       "the two learn from each other step by step."),
+                       "neither side dominates the combined business."),
     ("low", "high"): ("preservation", "Little interdependence, and freedom matters to keep the target's capabilities: "
                       "the buyer nurtures the target and leaves it to run itself."),
     ("low", "low"): ("holding", "The benefit comes mainly from sharing financial and management resources, with no "
@@ -122,6 +123,34 @@ def _day(value):
     return None
 
 
+CHECKS = {"deal_team": TEAMS, "deal_type": tuple(DEAL_TYPES), "structure": STRUCTURES, "buyer_kind": tuple(BUYER_KINDS),
+          "interdependence": LEVELS, "autonomy_need": LEVELS}
+
+
+def _service(s):
+    """One TSA service as the platform uses it, or None if any part is missing or not usable."""
+    if not isinstance(s, dict):
+        return None
+    name, start, months, plan = s.get("service"), _day(s.get("start")), s.get("months"), s.get("exit_plan")
+    if (not isinstance(name, str) or not name.strip() or len(name) > 80 or start is None
+            or not isinstance(months, int) or isinstance(months, bool) or not 1 <= months <= 60
+            or not isinstance(plan, bool)):
+        return None
+    return {"service": name.strip(), "start": start, "months": months, "exit_plan": plan}
+
+
+def clean_terms(raw) -> dict:
+    """Only values the platform knows; anything else is left as not set. Used by every route in, so a direct call
+    with raw values cannot crash the build or slip in a value the settings file would refuse."""
+    raw = raw if isinstance(raw, dict) else {}
+    out = {k: (raw.get(k).strip().lower() if isinstance(raw.get(k), str) else raw.get(k)) for k in CHECKS}
+    out = {k: (v if v in CHECKS[k] else None) for k, v in out.items()}
+    out["filing_date"] = _day(raw.get("filing_date"))
+    services = raw.get("tsa_services") if isinstance(raw.get("tsa_services"), list) else []
+    out["tsa_services"] = [x for x in (_service(s) for s in services[:MAX_TSA]) if x]
+    return out
+
+
 def load_terms(path) -> tuple:
     """({term: value}, problems) from the deal team's settings file. A value the platform does not know is left as
     not set and named, never guessed."""
@@ -139,9 +168,7 @@ def load_terms(path) -> tuple:
         return terms, ["the deal terms file is not a list of settings: nothing in it is used"]
     problems = [f"the deal terms file has a setting the platform does not know ({str(k)[:40]}): a person checks it is "
                 "not a misspelt one" for k in raw if k not in TERMS]
-    checks = {"deal_team": TEAMS, "deal_type": tuple(DEAL_TYPES), "structure": STRUCTURES, "buyer_kind": tuple(BUYER_KINDS),
-              "interdependence": LEVELS, "autonomy_need": LEVELS}
-    for key, allowed in checks.items():
+    for key, allowed in CHECKS.items():
         v = raw.get(key)
         if v is None:
             continue
@@ -160,16 +187,12 @@ def load_terms(path) -> tuple:
         problems.append("the deal terms file lists the TSA services in a form the platform cannot read: none is used")
         services = []
     for i, s in enumerate(services[:MAX_TSA], 1):
-        name = s.get("service") if isinstance(s, dict) else None
-        start, months = (_day(s.get("start")), s.get("months")) if isinstance(s, dict) else (None, None)
-        plan = s.get("exit_plan") if isinstance(s, dict) else None
-        if (not isinstance(name, str) or not name.strip() or len(name) > 80 or start is None
-                or not isinstance(months, int) or isinstance(months, bool) or not 1 <= months <= 60
-                or not isinstance(plan, bool)):
+        one = _service(s)
+        if one is None:
             problems.append(f"TSA service {i} in the deal terms file has no name, start date, length in months (1 to "
                             "60) or yes/no exit plan: left out, and a person adds it")
             continue
-        terms["tsa_services"].append({"service": name.strip(), "start": start, "months": months, "exit_plan": plan})
+        terms["tsa_services"].append(one)
     if len(services) > MAX_TSA:
         problems.append(f"the deal terms file lists more than {MAX_TSA} TSA services: only the first {MAX_TSA} are used")
     return terms, problems
@@ -191,7 +214,7 @@ def integration_approach(terms: dict) -> dict:
     if t in NO_NEW_OWNER:
         return {"approach": "none: no new owner takes control", "why": "The unit is separated rather than bought by "
                 "a new controlling owner, so the separation and the services the parent keeps running are what need "
-                "planning.", "source": "hls"}
+                "planning.", "source": "pwc"}
     if terms.get("deal_team") == "seller":
         return {"approach": "not for the seller", "why": "The seller separates the business; the buyer chooses its own "
                 "integration approach.", "source": ""}
@@ -217,23 +240,27 @@ def staff_and_contracts(terms: dict, filings_rec: dict | None) -> list:
     if t in DEAL_TYPES and DEAL_TYPES[t]["structure"] and s in (None, NOT_SET):
         rows.append({"topic": "structure", "question": "Is this a share purchase or an asset purchase? The answer "
                      "changes the staff and contract rules below.", "source": ""})
+    moves_business = s == "asset purchase" or (t in SEPARATIONS and s != "share purchase")
+    if s == "share purchase" and uk:
+        rows.append({"topic": "staff (UK)", "question": "Acas says TUPE is not likely to apply to a transfer of "
+                     "shares only: the employer stays the same. General Counsel confirms for this deal.",
+                     "source": "acas"})
+        if t in SEPARATIONS:
+            rows.append({"topic": "staff (UK)", "question": "Were staff moved into the unit's own company before the "
+                         "sale? If so, General Counsel checks whether TUPE applied to that move.", "source": ""})
+    if moves_business and uk:
+        rows.append({"topic": "staff (UK)", "question": "Staff may move with the business under TUPE when it "
+                     "transfers to a new employer: General Counsel confirms who moves, and HR plans the "
+                     "information and consultation the deal-stoppers layer lists.", "source": "acas"})
     if s == "share purchase":
-        if uk:
-            rows.append({"topic": "staff (UK)", "question": "Acas says TUPE is not likely to apply to a transfer of "
-                         "shares only: the employer stays the same. General Counsel confirms for this deal.",
-                         "source": "acas"})
         rows.append({"topic": "contracts", "question": "Which contracts let the other party end or change them on a "
                      "change of control? (The legal agent's findings list those it found.)", "source": ""})
-    if s == "asset purchase" or t in SEPARATIONS:
-        if uk:
-            rows.append({"topic": "staff (UK)", "question": "Staff may move with the business under TUPE when it "
-                         "transfers to a new employer: General Counsel confirms who moves, and HR plans the "
-                         "information and consultation the deal-stoppers layer lists.", "source": "acas"})
+    elif moves_business:
         rows.append({"topic": "contracts", "question": "Which customer and supplier contracts must move to the new "
                      "owner, and which need the other party's consent to move?", "source": ""})
     if t in SEPARATIONS or terms.get("tsa_services"):
         rows.append({"topic": "TSA", "question": "Which services (finance, HR, legal, IT and the like) does the seller "
-                     "keep running after completion, for how long, and what is each one's exit plan?", "source": "hls"})
+                     "keep running after completion, for how long, and what is each one's exit plan?", "source": "pwc"})
     return rows
 
 
@@ -244,14 +271,19 @@ def _add_months(day: datetime.date, months: int) -> datetime.date:
     return datetime.date(year, month, min(day.day, last))
 
 
+def _last_day(start: datetime.date, months: int) -> datetime.date:
+    """A 12-month service from 1 April runs to 31 March."""
+    return _add_months(start, months) - datetime.timedelta(days=1)
+
+
 def tsa_register(terms: dict, today: datetime.date) -> dict:
-    """Each TSA service's exit date, and what a person looks at: no exit plan, an exit within 90 days or already
+    """Each TSA service's last day (start plus its months, less a day), and what a person looks at: no exit plan, an exit within 90 days or already
     past, or a length outside the published range for this kind of buyer."""
     kind = terms.get("buyer_kind")
     band = BUYER_KINDS.get(kind)
     rows = []
     for s in terms.get("tsa_services") or []:
-        ends = _add_months(s["start"], s["months"])
+        ends = _last_day(s["start"], s["months"])
         flags = []
         if not s["exit_plan"]:
             flags.append("no exit plan")
@@ -296,23 +328,24 @@ COMPLETED = ("Day 1 to 100 days", "Post-integration")  # deal phases after compl
 
 
 def close_forecast(filings_rec: dict | None, terms: dict, phase: str = "Due diligence") -> dict:
-    """Code, not AI: the earliest and latest clearance under each rule on the deal-stoppers layer that must clear
-    before completion, counted from the planned filing date. Earliest: the phases every case goes through; latest:
-    every optional phase too. The clock in each phase starts at the event the rule book names, so time before that
-    (acceptance of a filing, pre-notification talks) is not counted, and bank holidays are not taken out."""
+    """Code, not AI: for each rule on the deal-stoppers layer that holds completion where it applies, when its standard
+    review ends and when it ends if every extra phase runs, counted from the planned filing date as if the clock
+    started that day. The authority can decide sooner, so the first date is not the earliest possible. Time before a
+    clock starts (acceptance of a filing, pre-notification talks) and bank holidays are not counted."""
     start = terms.get("filing_date")
-    note = ("Counted from the planned filing date in working days, weeks or months as each rule book gives them. Time "
-            "before a clock starts (such as waiting for a filing to be accepted) and bank holidays are not counted, so "
-            "real dates can run later. " + FORECAST)
+    note = ("Counted from the planned filing date, as if the review clock started that day, in working days, weeks or "
+            "months as each rule book gives them. The authority can decide sooner. Time before a clock starts (such as "
+            "waiting for a filing to be accepted) and bank holidays are not counted, so real dates can run later. "
+            + FORECAST)
     timeline = filings_rec.get("timeline") if isinstance(filings_rec, dict) else None
     if phase in COMPLETED:
-        return {"start": None, "rules": [], "earliest": None, "latest": None, "longest": None, "alongside": [],
+        return {"start": None, "rules": [], "review_ends": None, "latest": None, "longest": None, "alongside": [],
                 "note": f"Phase {phase}: the deal has completed, so no close date is forecast."}
     if not isinstance(timeline, list):
-        return {"start": None, "rules": [], "earliest": None, "latest": None, "longest": None,
+        return {"start": None, "rules": [], "review_ends": None, "latest": None, "longest": None,
                 "alongside": [], "note": "No deal-stopping checks in this run, so no close date is forecast."}
     if start is None:
-        return {"start": None, "rules": [], "earliest": None, "latest": None, "longest": None, "alongside": [],
+        return {"start": None, "rules": [], "review_ends": None, "latest": None, "longest": None, "alongside": [],
                 "note": "The deal team has not set a planned filing date, so no close date is forecast."}
     rules, alongside = [], []
     for t in timeline:
@@ -334,18 +367,19 @@ def close_forecast(filings_rec: dict | None, terms: dict, phase: str = "Due dili
         if early is None:
             continue
         rules.append({"id": t.get("id"), "name": t.get("name"), "country": t.get("country"),
-                      "earliest": early.isoformat(), "latest": late.isoformat()})
+                      "review_ends": early.isoformat(), "latest": late.isoformat()})
     if not rules:
-        return {"start": start.isoformat(), "rules": [], "earliest": start.isoformat(), "latest": start.isoformat(),
+        return {"start": start.isoformat(), "rules": [], "review_ends": start.isoformat(), "latest": start.isoformat(),
                 "longest": None, "alongside": alongside,
                 "note": "No rule on the layer must clear before completion, if triggered. " + note}
-    longest = max(rules, key=lambda r: (r["latest"], r["earliest"]))
-    return {"start": start.isoformat(), "rules": rules, "earliest": max(r["earliest"] for r in rules),
+    longest = max(rules, key=lambda r: (r["latest"], r["review_ends"]))
+    return {"start": start.isoformat(), "rules": rules, "review_ends": max(r["review_ends"] for r in rules),
             "latest": longest["latest"], "longest": f"{longest['name']} ({longest['country']})",
             "alongside": alongside, "note": "Only if each rule is triggered, which General Counsel decides. " + note}
 
 
-_COST = re.compile(r"\b(save|saving|savings|cost|costs|reduce|reduction|cheaper)\b", re.I)
+_COST = re.compile(r"\b(save|saving|savings|cost|costs|reduce|reduction|cheaper|procurement|headcount|overheads?|"
+                   r"efficienc(?:y|ies)|consolidat\w*|duplicat\w*)\b", re.I)
 _REVENUE = re.compile(r"\b(revenue|sales|sell|selling|income|cross-sell|upsell)\b", re.I)
 
 
@@ -358,19 +392,23 @@ def synergy_kind(text: str) -> str:
     return "other"
 
 
+def _money(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+
 def value_forecast(rows: list) -> dict:
     """The value case's plan beside a benchmark-tested downside, per priced benefit. McKinsey (2004): about a quarter
     of cost synergy estimates were too high by at least 25%, and almost 70% of mergers missed their revenue
-    synergies. So the downside counts a cost saving at 75% of plan, and a revenue benefit, or any other priced benefit,
+    synergies. So the build's own downside rule, drawn from those findings, counts a cost saving at 75% of plan, and a revenue benefit, or any other priced benefit,
     at what has been reported delivered (nothing until then). A benefit reported behind plan counts at what it has
     delivered."""
     out = []
     for r in rows if isinstance(rows, list) else []:
-        if not isinstance(r, dict) or not isinstance(r.get("yearly_value"), int):
+        if not isinstance(r, dict) or not _money(r.get("yearly_value")):
             continue
         plan = r["yearly_value"]
         kind = synergy_kind(f"{r.get('benefit', '')} {r.get('target', '')}")
-        delivered = r.get("delivered") if isinstance(r.get("delivered"), int) else None
+        delivered = r.get("delivered") if _money(r.get("delivered")) else None
         if r.get("status") == "behind" or kind != "cost":
             downside = min(delivered or 0, plan)
         else:
@@ -395,7 +433,9 @@ def ranked_changes(value_fc: dict, tsa: dict, close: dict, approach: dict, deal_
     for b in value_fc.get("benefits") or []:
         if b["at_stake"] > 0:
             why = ("it is reported behind plan" if b["status"] == "behind" else
-                   "revenue benefits are often missed" if b["kind"] == "revenue" else "cost savings are often overestimated")
+                   "revenue benefits are often missed" if b["kind"] == "revenue" else
+                   "cost savings are often overestimated" if b["kind"] == "cost" else
+                   "a benefit that is neither a clear cost saving nor revenue counts only once delivery is reported")
             money.append((b["at_stake"], {"change": f"Re-test the {b['benefit']} target: {pounds(b['at_stake'])} a year "
                                           f"is at stake because {why}.", "source": "mckinsey"}))
     for s in tsa.get("services") or []:
@@ -404,8 +444,8 @@ def ranked_changes(value_fc: dict, tsa: dict, close: dict, approach: dict, deal_
                                       "source": "deloitte"}))
     if close.get("longest"):
         dated.append((close["latest"], {"change": f"Plan completion around the longest clearance, {close['longest']}: "
-                                        f"from {close['earliest']} at the earliest to {close['latest']} at the latest.",
-                                        "source": ""}))
+                                        f"its standard review ends {close['review_ends']}, or {close['latest']} if every "
+                                        "extra phase runs (forecast).", "source": ""}))
     if deal_row.get("type") == NOT_SET:
         settings.append({"change": "Set the deal type, so the right staff, contract and TSA questions apply.",
                          "source": ""})
@@ -416,75 +456,96 @@ def ranked_changes(value_fc: dict, tsa: dict, close: dict, approach: dict, deal_
     return [dict(c, rank=i) for i, c in enumerate(ranked + settings, 1)]
 
 
-DOWNSIDE_RULE = ("Downside rule: a cost saving counts at 75% of plan, because about a quarter of cost synergy estimates "
-                 "were at least 25% too high; a revenue benefit counts only once reported delivered, because almost 70% "
-                 "of mergers missed their revenue synergies (McKinsey, 2004).")
+DOWNSIDE_RULE = ("Downside rule (this build's own stress test, drawn from McKinsey's 2004 findings that about a quarter "
+                 "of cost synergy estimates were at least 25% too high and almost 70% of mergers missed their revenue "
+                 "synergies): a cost saving counts at 75% of plan; a revenue benefit, or any other priced benefit, counts "
+                 "only once reported delivered.")
 
 RECORD_KEYS = ("checked", "run_date", "read", "deal_team", "deal_type", "structure", "buyer_kind", "approach", "questions", "tsa",
-               "close", "value", "changes", "settings_problems")
+               "close", "value", "changes", "settings_problems", "inputs")
+VALUE_FIELDS = ("benefit", "target", "yearly_value", "status", "due", "delivered")
+PHASE_NAMES = ("Due diligence", "Signing to completion") + COMPLETED
+
+
+def _inputs(terms: dict, problems, timeline, value_rows, phase) -> dict:
+    """What the record was built from, kept so every derived part can be worked out again and compared."""
+    t = dict(terms)
+    t["filing_date"] = t["filing_date"].isoformat() if t.get("filing_date") else None
+    t["tsa_services"] = [dict(x, start=x["start"].isoformat()) for x in t.get("tsa_services") or []]
+    return {"terms": t, "problems": [p for p in (problems or []) if isinstance(p, str) and p.strip()],
+            "timeline": timeline if isinstance(timeline, list) else None,
+            "value_rows": [{k: r.get(k) for k in VALUE_FIELDS} for r in value_rows or [] if isinstance(r, dict)],
+            "phase": phase if phase in PHASE_NAMES else "Due diligence"}
+
+
+def _derive(inputs: dict, day: datetime.date) -> dict:
+    terms = clean_terms(inputs["terms"])
+    filings_rec = {"timeline": inputs["timeline"]} if inputs["timeline"] is not None else None
+    regimes_uk = inputs["terms"].get("_uk_staff_rule") is True
+    if regimes_uk:
+        filings_rec = dict(filings_rec or {}, regimes=[{"id": "GB-TUPE"}])
+    row = deal_type_row(terms)
+    approach = integration_approach(terms)
+    tsa = tsa_register(terms, day)
+    close = close_forecast(filings_rec, terms, inputs["phase"])
+    value_fc = value_forecast(inputs["value_rows"])
+    return {"checked": True, "run_date": day.isoformat(), "read": READ, "deal_team": terms.get("deal_team") or "buyer",
+            "deal_type": row, "structure": terms.get("structure") or NOT_SET,
+            "buyer_kind": terms.get("buyer_kind") or NOT_SET, "approach": approach,
+            "questions": staff_and_contracts(terms, filings_rec), "tsa": tsa, "close": close, "value": value_fc,
+            "changes": ranked_changes(value_fc, tsa, close, approach, row), "settings_problems": inputs["problems"],
+            "inputs": inputs}
 
 
 def build(terms: dict, problems=(), filings_rec=None, value_rows=None, today=None, phase: str = "Due diligence") -> dict:
     """The build D record for the pack, from the deal team's terms and the run's own records. After completion
-    (phase Day 1 to 100 days or Post-integration) no close date is forecast."""
+    (phase Day 1 to 100 days or Post-integration) no close date is forecast. The record keeps what it was built from,
+    so a hand edit to any figure, date, flag or sentence shows as damaged."""
     day = today or datetime.date.today()
-    terms = terms if isinstance(terms, dict) else {}
-    row = deal_type_row(terms)
-    approach = integration_approach(terms)
-    tsa = tsa_register(terms, day)
-    close = close_forecast(filings_rec, terms, phase)
-    value_fc = value_forecast(value_rows)
-    return {"checked": True, "run_date": day.isoformat(), "read": READ, "deal_team": terms.get("deal_team") or "buyer",
-            "deal_type": row,
-            "structure": terms.get("structure") or NOT_SET, "buyer_kind": terms.get("buyer_kind") or NOT_SET,
-            "approach": approach, "questions": staff_and_contracts(terms, filings_rec), "tsa": tsa, "close": close,
-            "value": value_fc, "changes": ranked_changes(value_fc, tsa, close, approach, row),
-            "settings_problems": [p for p in (problems or []) if isinstance(p, str) and p.strip()]}
+    terms = clean_terms(terms)
+    timeline = filings_rec.get("timeline") if isinstance(filings_rec, dict) else None
+    inputs = _inputs(terms, problems, timeline, value_rows, phase)
+    uk = isinstance(filings_rec, dict) and any(isinstance(r, dict) and r.get("id") == "GB-TUPE"
+                                               for r in filings_rec.get("regimes") or [])
+    inputs["terms"]["_uk_staff_rule"] = uk
+    return _derive(inputs, day)
 
 
-def tampered(rec) -> list:
-    """What no longer matches in a stored record: parts added or missing, a date before this build was read, a deal
-    type or approach that is not the catalogue's own words, or forecast totals that their own rows no longer give."""
+def tampered(rec, value_rows=None, timeline=None) -> list:
+    """What no longer matches in a stored record. Every derived part (deal type, approach, questions, TSA dates and
+    flags, close dates, value figures and sentence, ranked changes) is worked out again from the inputs the record
+    keeps and must match exactly. Given the run's own value rows and deal-stoppers timeline, the inputs must match
+    those too, so an edit to the inputs themselves also shows."""
     if not isinstance(rec, dict):
         return ["the record is not a deal type record"]
     out = []
     if set(rec) != set(RECORD_KEYS):
-        out.append("the record has parts added or missing")
+        return ["the record has parts added or missing"]
     try:
-        if datetime.date.fromisoformat(rec.get("run_date")) < READ_DATE:
+        day = datetime.date.fromisoformat(rec.get("run_date"))
+        if day < READ_DATE:
             out.append("the record is dated before the deal type catalogue was read")
+        if day > datetime.date.today() + datetime.timedelta(days=2):
+            out.append("the record is dated in the future")
     except (TypeError, ValueError):
-        out.append("the record's run date is damaged")
-    d = rec.get("deal_type")
-    if not isinstance(d, dict) or (d.get("type") != NOT_SET and (
-            d.get("type") not in DEAL_TYPES or d != deal_type_row({"deal_type": d.get("type")}))):
-        out.append("the deal type is not the catalogue's own")
-    a = rec.get("approach")
-    named = {v[0]: v[1] for v in APPROACHES.values()}
-    if not isinstance(a, dict) or (a.get("approach") in named and a.get("why") != named[a["approach"]]):
-        out.append("the integration approach is not Haspeslagh and Jemison's own")
-    v = rec.get("value")
-    if isinstance(v, dict) and isinstance(v.get("benefits"), list) and v["benefits"]:
-        rows = [b for b in v["benefits"] if isinstance(b, dict)]
-        try:
-            if (sum(b["plan"] for b in rows) != v.get("plan") or sum(b["downside"] for b in rows) != v.get("downside")
-                    or any(b["plan"] - b["downside"] != b["at_stake"] or b["downside"] > b["plan"] for b in rows)):
-                out.append("the value forecast's totals no longer match its rows")
-        except (KeyError, TypeError):
-            out.append("the value forecast's rows are damaged")
-    elif not isinstance(v, dict):
-        out.append("the value forecast is missing")
-    t = rec.get("tsa")
-    if isinstance(t, dict) and isinstance(t.get("services"), list):
-        for s in t["services"]:
-            try:
-                ends = _add_months(datetime.date.fromisoformat(s["start"]), s["months"]).isoformat()
-            except (KeyError, TypeError, ValueError):
-                out.append("a TSA service is damaged")
-                break
-            if ends != s.get("exit") or (not s.get("exit_plan") and "no exit plan" not in (s.get("flags") or [])):
-                out.append("a TSA exit date or flag no longer matches its service")
-                break
-    else:
-        out.append("the TSA register is missing")
+        return ["the record's run date is damaged"]
+    inputs = rec.get("inputs")
+    try:
+        if not (isinstance(inputs, dict) and set(inputs) == {"terms", "problems", "timeline", "value_rows", "phase"}
+                and isinstance(inputs["terms"], dict) and isinstance(inputs["value_rows"], list)
+                and all(isinstance(r, dict) and set(r) == set(VALUE_FIELDS) for r in inputs["value_rows"])
+                and isinstance(inputs["problems"], list) and inputs["phase"] in PHASE_NAMES):
+            return out + ["the record's inputs are damaged"]
+        again = _derive(inputs, day)
+    except (TypeError, KeyError, ValueError, AttributeError):
+        return out + ["the record's inputs are damaged"]
+    for key in RECORD_KEYS:
+        if key != "inputs" and rec.get(key) != again.get(key):
+            out.append(f"the {key.replace('_', ' ')} no longer matches what its inputs give")
+    if value_rows is not None:
+        given = [{k: r.get(k) for k in VALUE_FIELDS} for r in value_rows if isinstance(r, dict)]
+        if given != inputs["value_rows"]:
+            out.append("the value rows it was built from are not this run's value tracker")
+    if timeline is not None and timeline != inputs["timeline"]:
+        out.append("the deal-stoppers timeline it was built from is not this run's")
     return out

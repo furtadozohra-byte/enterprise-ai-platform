@@ -390,7 +390,9 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "patching": patched,
             "deal_map": crossing,
             "filings": stops,
-            "deal_type": deal_type_status(record.get("deal_type")),
+            "deal_type": deal_type_status(record.get("deal_type"), value if "value" in record else None,
+                                          (record.get("filings") or {}).get("timeline")
+                                          if isinstance(record.get("filings"), dict) else None),
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
@@ -580,11 +582,12 @@ def filings_status(f, deal_map=None, need_map=False) -> dict:
     return copy.deepcopy({k: f[k] for k in stop_check.RECORD_KEYS})  # the record and nothing more, as its own copy
 
 
-def deal_type_status(rec) -> dict:
-    """Build D's record as the pack shows it: only a record that still matches itself; anything else is damaged."""
+def deal_type_status(rec, value_rows=None, timeline=None) -> dict:
+    """Build D's record as the pack shows it: only a record that still matches itself, and, where given, this run's own
+    value tracker and deal-stoppers timeline; anything else is damaged."""
     if not isinstance(rec, dict):
         return {"checked": False, "damaged": []}
-    problems = dtypes.tampered(rec)
+    problems = dtypes.tampered(rec, value_rows, timeline)
     if problems:
         return {"checked": False, "damaged": problems}
     return copy.deepcopy(rec)
@@ -1135,8 +1138,8 @@ def write_deck(status: dict, path: str) -> str:
         text(s, 0.6, 1.6, 12.13, 0.45, clip(head, 120), size=16, bold=True, colour=NAVY, font="Georgia")
         text(s, 0.6, 2.05, 12.13, 0.45, clip(d["what"] + " " + a["why"], 260), size=10.5, colour=INK)
         text(s, 0.6, 2.55, 7.3, 0.35, "Forecasts", size=14, bold=True, colour=NAVY)
-        window = (f"Completion: {close['earliest']} at the earliest, {close['latest']} at the latest, set by "
-                  f"{close['longest']}" if close.get("longest") else clip(close.get("note") or "", 150))
+        window = (f"Completion (forecast): standard review ends {close['review_ends']}, or {close['latest']} if every "
+                  f"extra phase runs, set by {close['longest']}" if close.get("longest") else clip(close.get("note") or "", 150))
         tsa_line = (f"Seller's services end by {tsa['last_exit']}; {tsa['flagged']} of {len(tsa['services'])} flagged"
                     if tsa["services"] else "No TSA services listed by the deal team")
         listing(s, 0.6, 2.9, 7.3, [vf["sentence"].replace(" " + dtypes.FORECAST, ""), window, tsa_line], "forecast(s)",
@@ -1174,7 +1177,8 @@ def write_deck(status: dict, path: str) -> str:
               [f"{b['benefit']} ({b['kind']}): plan {pounds(b['plan'])} a year, downside {pounds(b['downside'])}, "
                f"at stake {pounds(b['at_stake'])}; status {b['status']}; due {b['due']}." for b in vf["benefits"]] +
               [f"Close-date forecast: {close['note']}"] +
-              [f"{r['name']} ({r['country']}): {r['earliest']} at the earliest, {r['latest']} at the latest."
+              [f"{r['name']} ({r['country']}): standard review ends {r['review_ends']}; {r['latest']} if every extra "
+               f"phase runs."
                for r in close["rules"]] +
               ([f"Can run alongside, not blocking completion unless the authority acts: {', '.join(close['alongside'])}."]
                if close["alongside"] else []) +

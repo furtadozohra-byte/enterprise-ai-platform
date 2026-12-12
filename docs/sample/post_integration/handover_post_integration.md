@@ -406,7 +406,7 @@ Questions for the seller from this check:
 ## Deal type, TSA exits and forecasts (code, from the deal team's terms)
 
 - **Deal type:** Acquisition (buy side), share purchase. The buyer takes control of the target. On the UK test, a company is a subsidiary of a holder of a majority of its voting rights.
-- **Integration approach:** symbiosis. Strong interdependence, but the target's capabilities need freedom to be kept: the two learn from each other step by step.
+- **Integration approach:** symbiosis. Strong interdependence, but the target's capabilities need freedom to be kept: neither side dominates the combined business.
 - **Value forecast:** The plan is £1.6m a year. Tested against published benchmarks, the downside is £760,000 a year, so £840,000 a year is at stake. Forecast, not fact: a person decides.
 - **Close-date forecast:** Phase Post-integration: the deal has completed, so no close date is forecast.
 - **TSA:** Deloitte \(2024\) gives 6 to 12 months as usual for a strategic buyer.

@@ -80,12 +80,12 @@ def test_tsa_exits_are_dated_and_flagged_against_the_published_range():
     rec = _record("deal_terms_carve_out.yaml")
     tsa = rec["tsa"]
     by = {s["service"]: s for s in tsa["services"]}
-    assert by["Payroll"]["exit"] == "2028-04-01" and by["Payroll"]["flags"] == []
+    assert by["Payroll"]["exit"] == "2028-03-31" and by["Payroll"]["flags"] == []
     assert "no exit plan" in by["IT hosting and email"]["flags"]
     assert any("longer than the usual 12 to 18 months" in fl for fl in by["IT hosting and email"]["flags"])
     assert any("shorter than the usual" in fl for fl in by["Finance and accounting"]["flags"])
-    assert tsa["last_exit"] == "2029-04-01" and tsa["flagged"] == 2 and "Deloitte (2024)" in tsa["benchmark"]
-    near = dt.tsa_register({"tsa_services": [{"service": "Email", "start": datetime.date(2026, 10, 1), "months": 3,
+    assert tsa["last_exit"] == "2029-03-31" and tsa["flagged"] == 2 and "Deloitte (2024)" in tsa["benchmark"]
+    near = dt.tsa_register({"tsa_services": [{"service": "Email", "start": datetime.date(2026, 10, 2), "months": 3,
                                               "exit_plan": True}]}, DAY)
     assert near["services"][0]["flags"] == ["exit within 90 days"]
     assert dt._add_months(datetime.date(2027, 1, 31), 1) == datetime.date(2027, 2, 28)
@@ -96,13 +96,13 @@ def test_the_close_date_forecast_counts_working_days_from_the_filing_date():
     close = rec["close"]
     assert close["start"] == "2027-01-11"
     # NSI: 30 working days, then 30 and 45 more if called in; the voluntary rules run alongside
-    assert close["earliest"] == "2027-02-22" and close["latest"] == "2027-06-07"
+    assert close["review_ends"] == "2027-02-22" and close["latest"] == "2027-06-07"
     assert "National Security and Investment Act 2021" in close["longest"]
     assert any("Enterprise Act 2002" in a for a in close["alongside"])
-    assert "Forecast, not fact" in close["note"] and "bank holidays" in close["note"]
+    assert "Forecast, not fact" in close["note"] and "bank holidays" in close["note"] and "decide sooner" in close["note"]
     assert dt._add_working_days(datetime.date(2027, 1, 8), 1) == datetime.date(2027, 1, 11)  # Friday to Monday
     unset = dt.close_forecast(_filings(), {"filing_date": None})
-    assert unset["earliest"] is None and "has not set a planned filing date" in unset["note"]
+    assert unset["review_ends"] is None and "has not set a planned filing date" in unset["note"]
 
 
 def test_the_value_forecast_uses_the_benchmark_rule_and_never_adds_up_unquoted_money():
@@ -182,11 +182,14 @@ def test_the_handover_note_carries_the_record_and_rechecks_a_saved_one():
     from src.diligence.handover import build_handover
     from src.diligence.status_deck import build_status
 
-    rec = _record("deal_terms_carve_out.yaml")
-    status = build_status({"findings": [], "traffic_light": "AMBER", "deal_type": rec}, run_date="2026-12-12")
+    f = _filings()
+    terms, problems = dt.load_terms(ROOT / "data" / "deal_terms_carve_out.yaml")
+    rec = dt.build(terms, problems, f, [], today=DAY)
+    status = build_status({"findings": [], "traffic_light": "AMBER", "deal_type": rec, "value": {}, "filings": f},
+                          run_date="2026-12-12")
     note = build_handover(status, {"findings": []})
     part = note[note.index("## Deal type"):]
-    assert "IT hosting and email: exit 2029-04-01; no exit plan" in part and "Ranked changes" in part
+    assert "IT hosting and email: exit 2029-03-31; no exit plan" in part and "Ranked changes" in part
     assert "\\\\(" not in part  # escaped once, never twice
     edited = copy.deepcopy(status)
     edited["deal_type"]["value"]["downside"] = 0  # a saved status edited by hand
@@ -198,7 +201,58 @@ def test_after_completion_no_close_date_is_forecast_and_behind_plan_is_named():
     terms, problems = dt.load_terms(ROOT / "data" / "deal_terms.yaml")
     rows = [dict(ROWS[0], status="behind", delivered=360_000)]
     rec = dt.build(terms, problems, _filings(), rows, today=DAY, phase="Post-integration")
-    assert rec["close"]["earliest"] is None and "has completed" in rec["close"]["note"]
+    assert rec["close"]["review_ends"] is None and "has completed" in rec["close"]["note"]
     assert not any(c["change"].startswith("Plan completion") for c in rec["changes"])
     assert "reported behind plan" in rec["changes"][0]["change"] and "£840,000" in rec["changes"][0]["change"]
     assert dt.tampered(rec) == []
+
+
+def test_every_favourable_hand_edit_shows_as_damaged():
+    """12 Dec 2026, the independent check: edits that made a forecast look better passed the old check."""
+    rec = _record("deal_terms_carve_out.yaml")
+    edits = [lambda r: (r["value"]["benefits"][0].update(downside=1_200_000, at_stake=0),
+                        r["value"].update(downside=1_500_000, at_stake=100_000)),
+             lambda r: r["close"].update(latest="2027-03-01"),
+             lambda r: r.update(changes=[]),
+             lambda r: r["value"].update(sentence="All on track."),
+             lambda r: r["approach"].update(approach="absorption", why=dt.APPROACHES[("high", "low")][1]),
+             lambda r: r["approach"].update(approach="free text"),
+             lambda r: r["tsa"]["services"][-1].update(flags=["no exit plan"]),
+             lambda r: r["tsa"]["services"][-1].update(exit_plan=True, flags=[]),
+             lambda r: r["value"].update(benefits=[]),
+             lambda r: r.update(run_date="2099-01-01"),
+             lambda r: r["inputs"]["value_rows"][0].update(yearly_value=-5),
+             lambda r: r["questions"].pop()]
+    for i, edit in enumerate(edits):
+        bad = copy.deepcopy(rec)
+        edit(bad)
+        assert dt.tampered(bad), i
+    # an edit to the inputs themselves is caught against the run's own value tracker and timeline
+    bad = copy.deepcopy(rec)
+    bad["inputs"]["value_rows"][0]["yearly_value"] = 2_000_000
+    again = dt.build(dt.clean_terms(bad["inputs"]["terms"]), (), {"timeline": bad["inputs"]["timeline"]},
+                     bad["inputs"]["value_rows"], today=DAY)
+    assert dt.tampered(again, ROWS, _filings()["timeline"])  # rows differ from this run's tracker
+
+
+def test_other_benefits_share_purchase_carve_outs_and_bad_numbers():
+    vf = dt.value_forecast([{"benefit": "Customer retention", "target": "keep 21 of 23 contracts", "yearly_value": 500_000,
+                             "status": "on track", "due": "", "delivered": None}])
+    ch = dt.ranked_changes(vf, {"services": []}, {}, {"approach": "x"}, {"type": "acquisition"})
+    assert vf["benefits"][0]["kind"] == "other" and "neither a clear cost saving nor revenue" in ch[0]["change"]
+    assert dt.synergy_kind("procurement and headcount savings") == "cost"
+    bad = dt.value_forecast([dict(ROWS[1], status="behind", delivered=-50), dict(ROWS[0], yearly_value=True)])
+    assert [b["downside"] for b in bad["benefits"]] == [0] and bad["plan"] == 400_000
+    qs = dt.staff_and_contracts({"deal_type": "carve-out sale", "structure": "share purchase"}, _filings())
+    text = " ".join(q["question"] for q in qs)
+    assert "not likely to apply" in text and "may move with the business" not in text
+    assert "moved into the unit's own company" in text and sum(q["topic"] == "contracts" for q in qs) == 1
+    assert "public companies" in dt.DEAL_TYPES["merger"]["what"]
+
+
+def test_a_direct_call_with_raw_values_never_crashes():
+    rec = dt.build({"tsa_services": [{"service": "x"}], "filing_date": "2027-01-01", "deal_type": "takeover"}, (),
+                   _filings(), ROWS, today=DAY)
+    assert rec["tsa"]["services"] == [] and rec["close"]["start"] == "2027-01-01" and rec["deal_type"]["type"] == dt.NOT_SET
+    assert dt.tampered(rec) == []
+    assert "(forecast)" in next(c["change"] for c in rec["changes"] if c["change"].startswith("Plan completion"))

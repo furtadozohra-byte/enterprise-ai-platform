@@ -45,7 +45,10 @@ def build_handover(status: dict, record: dict) -> str:
         and pack_filings(status)["checked"] is True
     # build D's record too: a status saved and edited by hand shows as damaged, not as written
     deal_ok = isinstance(status, dict) and isinstance(status.get("deal_type"), dict) \
-        and deal_type_status(status["deal_type"]).get("checked") is True
+        and deal_type_status(status["deal_type"],
+                             status.get("value") if isinstance(status.get("value"), list) else None,
+                             status["filings"].get("timeline") if isinstance(status.get("filings"), dict)
+                             and status["filings"].get("checked") is True else None).get("checked") is True
     status, record = _safe(status), _safe(record)
     read = record.get("documents_read") if isinstance(record.get("documents_read"), dict) else {}
     rejected = [r for r in _list(record.get("rejected_findings")) if isinstance(r, dict)]
@@ -403,8 +406,8 @@ def build_handover(status: dict, record: dict) -> str:
             lines += [f"- **Deal type:** {d['name']} ({d['side']}), {dt['structure']}. {d['what']}",
                       f"- **Integration approach:** {a['approach']}. {a['why']}",
                       f"- **Value forecast:** {vf['sentence']}",
-                      f"- **Close-date forecast:** " + (f"{close['earliest']} at the earliest, {close['latest']} at the "
-                                                         f"latest, set by {close['longest']}. " if close.get("longest") else "")
+                      f"- **Close-date forecast:** " + (f"standard review ends {close['review_ends']}, or {close['latest']} "
+                                                         f"if every extra phase runs, set by {close['longest']}. " if close.get("longest") else "")
                       + close["note"],
                       f"- **TSA:** {tsa['benchmark']}"]
             lines += [f"  - {r['service']}: exit {r['exit']}" + (f"; {'; '.join(r['flags'])}" if r["flags"] else "")
