@@ -50,10 +50,13 @@ Each control is switched off and its attack re-run. Fewer held than tried means 
 | A38 | the US outbound rule for a US buyer of a group company in China | 20 of 22 | yes |
 | A38 | the foreign-buyer wording (CFIUS shown as a plain filing for a US buyer) | 21 of 22 | yes |
 | A38 | the check that a layers record still matches the records it came from | 17 of 22 | yes |
-| A38 | the grey, not-yet-checked cell for a layer not yet built | 0 of 22 | yes |
 | A39 | the AI-law rule books (every country sent to local counsel) | 14 of 17 | yes |
 | A39 | the tech and cyber law rule books (every country sent to local counsel) | 15 of 17 | yes |
 | A39 | the pension powers that reach a deal | 16 of 17 | yes |
 | A39 | naming patching and encryption documents by area and reference | 16 of 17 | yes |
 | A39 | skipping HR folders filed under another area in the patching and encryption checks | 16 of 17 | yes |
 | A39 | the check that a layers record still matches the records it came from | 13 of 17 | yes |
+| A40 | the FATF grey list | 8 of 9 | yes |
+| A40 | the corruption scores | 8 of 9 | yes |
+| A40 | the laws that reach a whole group with a UK or US link | 8 of 9 | yes |
+| A40 | the check that a layers record still matches the records it came from | 7 of 9 | yes |

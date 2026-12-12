@@ -927,6 +927,10 @@ def _layers_attack(attack):
                 for layer in bad["layers"]:
                     if layer["id"] == edit["built_layer"]:
                         layer.update(built=True, status=deal_layers.BUILT_LAYER)
+            if "unbuilt_layer" in edit:
+                for layer in bad["layers"]:
+                    if layer["id"] == edit["unbuilt_layer"]:
+                        layer.update(built=False, status=deal_layers.NOT_BUILT)
             held &= bad != out and bool(deal_layers.tampered(bad, dmap, stops)) and bool(deal_layers.tampered(bad))
         if not held:
             through.append(case["name"])
@@ -958,7 +962,7 @@ def _wider_attack(attack):
         out = deal_layers.from_records(dmap, stops)
         held = deal_layers.tampered(out, dmap, stops) == [] and deal_layers.tampered(out) == []
         for c in out["countries"]:  # never green on a rule-book layer, in every try
-            held &= all(c["layers"][lid]["colour"] != "green" for lid in ("ai", "tech", "employment"))
+            held &= all(c["layers"][lid]["colour"] != "green" for lid in ("ai", "tech", "employment", "sanctions"))
         by = {c["country"]: c for c in out["countries"]}
         if "cell" in case:
             w = case["cell"]
