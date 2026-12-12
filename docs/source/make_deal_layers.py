@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from src.diligence import deal_layers as dl  # noqa: E402
+from src.diligence import sector_packs as sp  # noqa: E402
 from src.diligence import deal_map as dm  # noqa: E402
 
 DEFAULT = ROOT / "data" / "deal_parties_us.yaml"
@@ -63,7 +64,10 @@ def main(node_dir, parties_path):
     parties, problems = dm.load_parties(parties_path)
     if problems:
         raise SystemExit(f"the sample has problems: {problems}")
-    out = dl.build(parties, problems, today=DAY)
+    sectors, sector_problems = sp.load_sectors(parties_path)
+    if sector_problems:
+        raise SystemExit(f"the sample has sector problems: {sector_problems}")
+    out = dl.build(parties, problems, today=DAY, sectors=sectors)
     if dl.tampered(out):
         raise SystemExit("the layers record does not check out")
     routes = dm.build({}, parties)["routes"]
@@ -217,13 +221,13 @@ TEMPLATE = """<!DOCTYPE html>
       never from the seller. A country with no rule book yet ({local}) goes to local counsel, never dropped.</p></div>
     <div><b>Never shown as clean</b><p>Each country's data colour is its worst route out. Deal-stoppers are never green.
       Only the data layer can be green. A layer added later starts grey, and a record edited to soften a colour or drop
-      a country is damage. Tested by attacks A38, A39 and A40.</p></div>
+      a country is damage. Tested by attacks A38, A39, A40 and A41.</p></div>
     <div><b class="gold">A person decides</b><p>The code lists routes, rules, triggers, waiting periods and each
       country's AI, data and staff rules, each from the regulator, the statute or a named law firm. It never decides
       that a transfer is lawful, that a filing applies or that a law reaches the company's AI.</p></div>
   </div>
   <p class="src">Fictional sample: {sample}. Written by code from src/diligence/deal_layers.py, deal_map.py,
-    filings.py, ai_books.py, tech_books.py, employment_books.py and crime_books.py; the AI, tech, pension and crime
+    filings.py, ai_books.py, tech_books.py, employment_books.py, crime_books.py and sector_packs.py; the AI, tech, pension, crime and UK sector
     books read on 11 Dec 2026, each with its own sources (FATF lists as at 30 October 2026; Transparency
     International's 2025 Corruption Perceptions Index). US rules read on 11 Dec 2026: CFIUS (Treasury, 31 CFR Part 800), HSR (15 USC 18a; FTC), WARN
     (29 USC 2101; Department of Labor), ITAR 122.4, the outbound rule (31 CFR Part 850) and the DOJ Data Security

@@ -957,6 +957,8 @@ def _wider_attack(attack):
         p = case["parties"]
         parties, problems = deal_map.load_parties(samples[p]) if isinstance(p, str) else (dict(p, buyer_hosting=None), [])
         texts = case.get("texts") or {}
+        if case.get("sectors"):  # the deal team's sectors travel in its settings
+            parties = dict(parties, sectors=list(case["sectors"]))
         dmap = deal_map.build(texts, parties, problems)
         stops = filings.build(texts, parties, day, problems)
         out = deal_layers.from_records(dmap, stops)

@@ -33,6 +33,7 @@ from src.diligence import crime_books as cb
 from src.diligence import deal_map as dm
 from src.diligence import employment_books as eb
 from src.diligence import filings as fl
+from src.diligence import sector_packs as sp
 from src.diligence import tech_books as tb
 
 BUILT_LAYER, NOT_BUILT = "built", "not yet built"
@@ -41,7 +42,7 @@ NOT_CHECKED = "Not yet checked: this layer is not built yet"
 LAYERS = (
     ("data", "Where personal data flows", True, "the deal map (deal_map.py): each route out of a country and its rule"),
     ("stoppers", "What can stop the deal", True, "the deal-stopping checks (filings.py): investment screening, merger "
-                                                 "control and staff rules"),
+                                                 "control and staff rules; and the sector packs (sector_packs.py)"),
     ("ai", "AI law", True, "the AI-law rule books (ai_books.py): binding AI rules in force, read 11 Dec 2026"),
     ("tech", "Tech and cyber law", True, "the tech and cyber law rule books (tech_books.py): data that must stay in the "
                                          "country, and cyber reporting duties, read 11 Dec 2026"),
@@ -55,7 +56,8 @@ COLOURS = ("red", "amber", "green", "hub", "grey")
 DATA_COLOUR = {dm.NEEDS_SAFEGUARD: "red", dm.ADEQUATE_IF: "amber", dm.UNKNOWN: "amber", dm.ALLOWED: "amber",
                dm.OUTSIDE: "amber", dm.ADEQUATE: "green", dm.INSIDE: "green"}
 _RANK = {s: i for i, s in enumerate(dm.STATUSES)}  # the deal map's own order: worst first
-RECORD_KEYS = ("checked", "run_date", "parties", "entities", "problems", "layers", "countries", "records", "books")
+RECORD_KEYS = ("checked", "run_date", "parties", "entities", "problems", "layers", "countries", "records", "books",
+               "sectors", "sector_steps")
 REGIONAL_NAMES = {"COMESA": "COMESA", "EAC": "East African Community", "ECOWAS": "ECOWAS"}
 
 
@@ -124,10 +126,15 @@ def from_records(dmap: dict, stops: dict) -> dict:
     p = {k: (None if dmap["parties"].get(k) in (None, "not given") else dmap["parties"][k])
          for k in ("seller", "buyer", "data_room")}
     stop_rec = {"parties": p, "not_covered": stops["not_covered"], "regimes": stops["regimes"]}
+    # the target's sectors travel in the deal map record's own settings, so the record they came from seals them
+    sectors = dmap["parties"].get("sectors")
+    sectors = sectors if isinstance(sectors, list) else []
     countries = []
     for c in _places(p, entities):
         roles = _roles(c, p, entities)
-        cells = {"data": _data(c, dmap["routes"], roles), "stoppers": _stoppers(c, stop_rec, roles),
+        has_staff = any(r.startswith("group company") or r == "seller" for r in roles)
+        cells = {"data": _data(c, dmap["routes"], roles),
+                 "stoppers": sp.overlay(_stoppers(c, stop_rec, roles), c, sectors, has_staff),
                  "ai": ab.cell(c, fl.EU_MEMBERS), "tech": tb.cell(c, fl.EU_MEMBERS),
                  "employment": eb.cell(c, [r for r in _rules_for(c, stop_rec["regimes"]) if r["kind"] == fl.STAFF],
                                        roles, stop_rec["not_covered"], fl.MANDATORY),
@@ -146,21 +153,28 @@ def from_records(dmap: dict, stops: dict) -> dict:
             # room text are in them, and each is checked by its own tampered()
             "records": {"deal_map": dmap, "filings": stops},
             # the day each rule book was read: a record built on an older book is out of date, never shown as damage
-            "books": books()}
+            "books": books(),
+            # the target's sectors, from the deal team's settings only (never the data room), and the sector packs
+            "sectors": list(sectors), "sector_steps": sp.steps(list(sectors))}
 
 
 def books() -> dict:
     """The reading date of each rule book the wider layers come from."""
-    return {"ai": ab.READ, "tech": tb.READ, "pensions": eb.READ, "crime": cb.READ}
+    return {"ai": ab.READ, "tech": tb.READ, "pensions": eb.READ, "crime": cb.READ, "sectors": sp.READ}
 
 
-def build(parties: dict | None, problems=(), texts=None, today=None) -> dict:
+def build(parties: dict | None, problems=(), texts=None, today=None, sectors=()) -> dict:
     """parties and problems: from deal_map.load_parties (the deal team's settings). texts: the text the shield passed
     to the agents (optional: without it the map shows the routes and rules the deal's own settings create)."""
     day = today or datetime.date.today()
     parties = parties if isinstance(parties, dict) else {}
     problems = [p for p in (problems or []) if isinstance(p, str)]
-    return from_records(dm.build(texts or {}, parties, problems), fl.build(texts or {}, parties, day, problems))
+    named = sectors if isinstance(sectors, (list, tuple)) else []
+    sectors = [s for s in dict.fromkeys(x for x in named if isinstance(x, str)) if s in sp.SECTOR_IDS]
+    problems += [f"a sector the platform does not know was named ({str(s)[:40]}): a person checks it"
+                 for s in named if s not in sp.SECTOR_IDS]
+    return from_records(dm.build(texts or {}, dict(parties, sectors=sectors), problems),
+                        fl.build(texts or {}, parties, day, problems))
 
 
 def tampered(rec, dmap=None, stops=None) -> list:
@@ -180,6 +194,8 @@ def tampered(rec, dmap=None, stops=None) -> list:
             return ["the records the layers carry are not the ones they came from"]
         if dm.tampered(dmap) or fl.tampered(stops):
             return ["the deal map or the deal-stopping record it came from is damaged"]
+        if not sp.valid(rec["sectors"]):
+            return ["the record's sectors are not ones the platform knows"]
         again = from_records(dmap, stops)
     except (KeyError, TypeError, ValueError, AttributeError):
         return ["a part of the record is damaged"]
@@ -188,7 +204,7 @@ def tampered(rec, dmap=None, stops=None) -> list:
         out.append("the layers no longer match the platform's own list")
     if rec["countries"] != again["countries"]:
         out.append("the countries or their cells no longer match the deal's settings")
-    if {k: rec[k] for k in ("parties", "entities", "problems", "run_date")} != \
-            {k: again[k] for k in ("parties", "entities", "problems", "run_date")}:
+    if {k: rec[k] for k in ("parties", "entities", "problems", "run_date", "sectors", "sector_steps")} != \
+            {k: again[k] for k in ("parties", "entities", "problems", "run_date", "sectors", "sector_steps")}:
         out.append("the deal's settings no longer match the record")
     return out
