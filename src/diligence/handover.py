@@ -8,7 +8,8 @@ data are held back, as in the status deck.
 import re
 
 from src.diligence.agents import CHECKLISTS
-from src.diligence.status_deck import PROPOSED_OWNER, deal_type_status, flags_for, pack_filings, ws_name
+from src.diligence.status_deck import (PROPOSED_OWNER, _uk_staff, deal_terms_file, deal_type_status, flags_for,
+                                       pack_filings, ws_name)
 from src.diligence.shield import origin_line
 from src.guardrails.guardrails import APPROVAL_NOTICE
 
@@ -48,6 +49,9 @@ def build_handover(status: dict, record: dict) -> str:
         and deal_type_status(status["deal_type"],
                              status.get("value") if isinstance(status.get("value"), list) else None,
                              status["filings"].get("timeline") if isinstance(status.get("filings"), dict)
+                             and status["filings"].get("checked") is True else None,
+                             deal_terms_file(), status.get("phase", "Due diligence"),
+                             _uk_staff(status["filings"]) if isinstance(status.get("filings"), dict)
                              and status["filings"].get("checked") is True else None).get("checked") is True
     status, record = _safe(status), _safe(record)
     read = record.get("documents_read") if isinstance(record.get("documents_read"), dict) else {}

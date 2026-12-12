@@ -272,8 +272,10 @@ def _add_months(day: datetime.date, months: int) -> datetime.date:
 
 
 def _last_day(start: datetime.date, months: int) -> datetime.date:
-    """A 12-month service from 1 April runs to 31 March."""
-    return _add_months(start, months) - datetime.timedelta(days=1)
+    """A 12-month service from 1 April runs to 31 March. Where the matching day does not exist (a month from 31
+    January), the service runs to the end of the shorter month."""
+    end = _add_months(start, months)
+    return end if end.day < start.day else end - datetime.timedelta(days=1)
 
 
 def tsa_register(terms: dict, today: datetime.date) -> dict:
@@ -511,11 +513,12 @@ def build(terms: dict, problems=(), filings_rec=None, value_rows=None, today=Non
     return _derive(inputs, day)
 
 
-def tampered(rec, value_rows=None, timeline=None) -> list:
+def tampered(rec, value_rows=None, timeline=None, terms_file=None, phase=None, uk_staff_rule=None) -> list:
     """What no longer matches in a stored record. Every derived part (deal type, approach, questions, TSA dates and
     flags, close dates, value figures and sentence, ranked changes) is worked out again from the inputs the record
-    keeps and must match exactly. Given the run's own value rows and deal-stoppers timeline, the inputs must match
-    those too, so an edit to the inputs themselves also shows."""
+    keeps and must match exactly. Given the run's own value rows, deal-stoppers timeline, the deal team's terms file,
+    the deal phase and whether the UK staff rule is on the layer, the inputs must match those too, so an edit to the
+    inputs themselves also shows."""
     if not isinstance(rec, dict):
         return ["the record is not a deal type record"]
     out = []
@@ -548,4 +551,14 @@ def tampered(rec, value_rows=None, timeline=None) -> list:
             out.append("the value rows it was built from are not this run's value tracker")
     if timeline is not None and timeline != inputs["timeline"]:
         out.append("the deal-stoppers timeline it was built from is not this run's")
+    if terms_file is not None:
+        terms, problems = load_terms(terms_file)
+        fresh = _inputs(clean_terms(terms), problems, None, [], "Due diligence")
+        kept = {k: v for k, v in inputs["terms"].items() if k != "_uk_staff_rule"}
+        if kept != fresh["terms"] or inputs["problems"] != fresh["problems"]:
+            out.append("the terms it was built from are not the deal team's terms file")
+    if phase is not None and phase != inputs["phase"]:
+        out.append("the deal phase it was built for is not this pack's")
+    if uk_staff_rule is not None and uk_staff_rule != inputs["terms"].get("_uk_staff_rule"):
+        out.append("whether the UK staff rule applies no longer matches the deal-stoppers layer")
     return out

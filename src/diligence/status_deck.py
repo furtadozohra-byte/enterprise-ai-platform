@@ -14,7 +14,9 @@ src/diligence/quantum.py), questions and answers with the seller (code, src/dili
 """
 import copy
 import json
+import os
 from datetime import date, timedelta
+from pathlib import Path
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
 from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
@@ -138,7 +140,7 @@ PHASES = ("Due diligence", "Signing to completion", "Day 1 to 100 days", "Post-i
 
 def build_status(record: dict, previous: dict | None = None, deal: str = "Kestrel Bay Analytics (fictional)",
                  source_label: str = "", run_date: str | None = None, phase: str = "Due diligence",
-                 decisions: tuple | None = None) -> dict:
+                 decisions: tuple | None = None, deal_terms=None) -> dict:
     """Everything the deck shows, as plain data (also saved as JSON for next week's comparison). `decisions` is the
     reviewer's memory from earlier runs, as (decisions, problems) from deal_memory.load: applied by code here,
     after the agents have finished, so it never reaches a model."""
@@ -392,7 +394,9 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "filings": stops,
             "deal_type": deal_type_status(record.get("deal_type"), value if "value" in record else None,
                                           (record.get("filings") or {}).get("timeline")
-                                          if isinstance(record.get("filings"), dict) else None),
+                                          if isinstance(record.get("filings"), dict) else None,
+                                          deal_terms if deal_terms is not None else deal_terms_file(), phase,
+                                          _uk_staff(record.get("filings"))),
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
@@ -582,15 +586,29 @@ def filings_status(f, deal_map=None, need_map=False) -> dict:
     return copy.deepcopy({k: f[k] for k in stop_check.RECORD_KEYS})  # the record and nothing more, as its own copy
 
 
-def deal_type_status(rec, value_rows=None, timeline=None) -> dict:
-    """Build D's record as the pack shows it: only a record that still matches itself, and, where given, this run's own
-    value tracker and deal-stoppers timeline; anything else is damaged."""
+DEAL_TERMS_FILE = Path(__file__).resolve().parents[2] / "data" / "deal_terms.yaml"
+
+
+def deal_terms_file():
+    """The deal team's terms file, the same one the workflow reads (DEAL_TERMS, or data/deal_terms.yaml)."""
+    return os.environ.get("DEAL_TERMS") or DEAL_TERMS_FILE
+
+
+def deal_type_status(rec, value_rows=None, timeline=None, terms_file=None, phase=None, uk_staff_rule=None) -> dict:
+    """Build D's record as the pack shows it: only a record that still matches itself and, where given, this run's own
+    value tracker, deal-stoppers timeline, the deal team's terms file, the pack's phase and the deal-stoppers layer's
+    UK staff rule; anything else is damaged."""
     if not isinstance(rec, dict):
         return {"checked": False, "damaged": []}
-    problems = dtypes.tampered(rec, value_rows, timeline)
+    problems = dtypes.tampered(rec, value_rows, timeline, terms_file, phase, uk_staff_rule)
     if problems:
         return {"checked": False, "damaged": problems}
     return copy.deepcopy(rec)
+
+
+def _uk_staff(filings_rec):
+    regimes = filings_rec.get("regimes") if isinstance(filings_rec, dict) else None
+    return any(isinstance(r, dict) and r.get("id") == "GB-TUPE" for r in regimes) if isinstance(regimes, list) else None
 
 
 def pack_filings(status: dict) -> dict:
@@ -1138,8 +1156,8 @@ def write_deck(status: dict, path: str) -> str:
         text(s, 0.6, 1.6, 12.13, 0.45, clip(head, 120), size=16, bold=True, colour=NAVY, font="Georgia")
         text(s, 0.6, 2.05, 12.13, 0.45, clip(d["what"] + " " + a["why"], 260), size=10.5, colour=INK)
         text(s, 0.6, 2.55, 7.3, 0.35, "Forecasts", size=14, bold=True, colour=NAVY)
-        window = (f"Completion (forecast): standard review ends {close['review_ends']}, or {close['latest']} if every "
-                  f"extra phase runs, set by {close['longest']}" if close.get("longest") else clip(close.get("note") or "", 150))
+        window = (f"Completion (forecast): standard review ends {close['review_ends']} (it can clear sooner), or "
+                  f"{close['latest']} if every extra phase runs, set by {close['longest']}" if close.get("longest") else clip(close.get("note") or "", 150))
         tsa_line = (f"Seller's services end by {tsa['last_exit']}; {tsa['flagged']} of {len(tsa['services'])} flagged"
                     if tsa["services"] else "No TSA services listed by the deal team")
         listing(s, 0.6, 2.9, 7.3, [vf["sentence"].replace(" " + dtypes.FORECAST, ""), window, tsa_line], "forecast(s)",

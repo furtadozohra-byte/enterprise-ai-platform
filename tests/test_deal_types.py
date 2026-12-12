@@ -157,7 +157,8 @@ def test_the_deck_page_shows_the_record_or_says_it_is_damaged(tmp_path):
     bad["value"]["downside"] = 0
     assert deal_type_status(bad)["checked"] is False and deal_type_status(bad)["damaged"]
     record = {"findings": [], "traffic_light": "AMBER", "deal_type": rec}
-    deck = Presentation(write_deck(build_status(record, run_date="2026-12-12"), str(tmp_path / "d.pptx")))
+    carve = ROOT / "data" / "deal_terms_carve_out.yaml"
+    deck = Presentation(write_deck(build_status(record, run_date="2026-12-12", deal_terms=carve), str(tmp_path / "d.pptx")))
     page = next(s for s in deck.slides if any(sh.has_text_frame and "Deal type, TSA exits and forecasts" in sh.text_frame.text
                                               for sh in s.shapes))
     words = " ".join(sh.text_frame.text for sh in page.shapes if sh.has_text_frame)
@@ -165,7 +166,7 @@ def test_the_deck_page_shows_the_record_or_says_it_is_damaged(tmp_path):
     notes = page.notes_slide.notes_text_frame.text
     assert "Carve-out sale" in words and "IT hosting and email" in words and "signs off" in words
     assert "Deloitte" in notes and "McKinsey" in notes and "doi.org/10.1186/s41469-018-0027-4" in notes
-    damaged = Presentation(write_deck(build_status(dict(record, deal_type=bad), run_date="2026-12-12"),
+    damaged = Presentation(write_deck(build_status(dict(record, deal_type=bad), run_date="2026-12-12", deal_terms=carve),
                                       str(tmp_path / "bad.pptx")))
     assert any("record is damaged" in sh.text_frame.text for s in damaged.slides for sh in s.shapes if sh.has_text_frame)
 
@@ -178,13 +179,14 @@ def test_the_workflow_carries_the_record_and_samples_read_cleanly():
     assert '"deal_type": deal_types.build(' in src and 'os.environ.get("DEAL_TERMS")' in src
 
 
-def test_the_handover_note_carries_the_record_and_rechecks_a_saved_one():
+def test_the_handover_note_carries_the_record_and_rechecks_a_saved_one(monkeypatch):
     from src.diligence.handover import build_handover
     from src.diligence.status_deck import build_status
 
     f = _filings()
     terms, problems = dt.load_terms(ROOT / "data" / "deal_terms_carve_out.yaml")
     rec = dt.build(terms, problems, f, [], today=DAY)
+    monkeypatch.setenv("DEAL_TERMS", str(ROOT / "data" / "deal_terms_carve_out.yaml"))
     status = build_status({"findings": [], "traffic_light": "AMBER", "deal_type": rec, "value": {}, "filings": f},
                           run_date="2026-12-12")
     note = build_handover(status, {"findings": []})
@@ -256,3 +258,35 @@ def test_a_direct_call_with_raw_values_never_crashes():
     assert rec["tsa"]["services"] == [] and rec["close"]["start"] == "2027-01-01" and rec["deal_type"]["type"] == dt.NOT_SET
     assert dt.tampered(rec) == []
     assert "(forecast)" in next(c["change"] for c in rec["changes"] if c["change"].startswith("Plan completion"))
+
+
+def test_an_edit_to_the_stored_inputs_rebuilt_to_match_still_shows():
+    """12 Dec 2026, the re-check: inputs edited and every derived part rebuilt to match passed. The pack now checks the
+    inputs against the deal team's terms file, the pack's phase and the deal-stoppers layer."""
+    from src.diligence.status_deck import _uk_staff, deal_type_status
+    f = _filings()
+    carve = ROOT / "data" / "deal_terms_carve_out.yaml"
+    terms, problems = dt.load_terms(carve)
+    rec = dt.build(terms, problems, f, ROWS, today=DAY)
+    honest = deal_type_status(rec, ROWS, f["timeline"], carve, "Due diligence", _uk_staff(f))
+    assert honest["checked"] is True
+    edits = [lambda i: [x.update(exit_plan=True) for x in i["terms"]["tsa_services"]],
+             lambda i: [x.update(months=12) for x in i["terms"]["tsa_services"]],
+             lambda i: i["terms"].update(buyer_kind=None),
+             lambda i: i["terms"].update(filing_date="2026-12-14"),
+             lambda i: i.update(phase="Post-integration"),
+             lambda i: i.update(problems=["anything"]),
+             lambda i: i["terms"].update(_uk_staff_rule=False),
+             lambda i: i["terms"].update(interdependence="high", autonomy_need="low")]
+    for n, edit in enumerate(edits):
+        bad = copy.deepcopy(rec)
+        edit(bad["inputs"])
+        rebuilt = dt._derive(bad["inputs"], DAY)  # every derived part made to match the edited inputs
+        assert dt.tampered(rebuilt) == []  # consistent with itself...
+        assert deal_type_status(rebuilt, ROWS, f["timeline"], carve, "Due diligence", _uk_staff(f))["checked"] is False, n
+
+
+def test_month_end_services_run_to_the_end_of_the_shorter_month():
+    assert dt._last_day(datetime.date(2027, 1, 31), 1) == datetime.date(2027, 2, 28)
+    assert dt._last_day(datetime.date(2028, 2, 29), 12) == datetime.date(2029, 2, 28)
+    assert dt._last_day(datetime.date(2027, 4, 1), 12) == datetime.date(2028, 3, 31)
