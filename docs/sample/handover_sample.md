@@ -454,3 +454,19 @@ Questions for the seller from this check:
 - Head of Tax: 1 open item(s), 0 high, top score 2 (TAX-2)
 
 **For the reviewer:** 0 rejected item(s), 0 flag(s) from the value agent.
+
+## Deal type, TSA exits and forecasts (code, from the deal team's terms)
+
+- **Deal type:** Acquisition (buy side), share purchase. The buyer takes control of the target. On the UK test, a company is a subsidiary of a holder of a majority of its voting rights.
+- **Integration approach:** symbiosis. Strong interdependence, but the target's capabilities need freedom to be kept: neither side dominates the combined business.
+- **Value forecast:** The plan is £1.6m a year. Tested against published benchmarks, the downside is £300,000 a year, so £1.3m a year is at stake. Forecast, not fact: a person decides.
+- **Close-date forecast:** standard review ends 2027-02-22, or 2027-06-07 if every extra phase runs, set by National Security and Investment Act 2021 \(United Kingdom\). Only if each rule is triggered, which General Counsel decides. Counted from the planned filing date, as if the review clock started that day, in working days, weeks or months as each rule book gives them. The authority can decide sooner. Time before a clock starts \(such as waiting for a filing to be accepted\) and bank holidays are not counted, so real dates can run later. Forecast, not fact: a person decides.
+- **TSA:** Deloitte \(2024\) gives 6 to 12 months as usual for a strategic buyer.
+- **Question (staff \(UK\)):** Acas says TUPE is not likely to apply to a transfer of shares only: the employer stays the same. General Counsel confirms for this deal.
+- **Question (contracts):** Which contracts let the other party end or change them on a change of control? \(The legal agent's findings list those it found.\)
+
+**Ranked changes for a person to decide**
+
+1. Re-test the Cross-selling to grocery clients target: £1.2m a year is at stake because revenue benefits are often missed.
+2. Re-test the Cloud hosting saving target: £100,000 a year is at stake because cost savings are often overestimated.
+3. Plan completion around the longest clearance, National Security and Investment Act 2021 \(United Kingdom\): its standard review ends 2027-02-22, or 2027-06-07 if every extra phase runs \(forecast\).

@@ -366,7 +366,15 @@ def main() -> None:
         shutil.copytree(ROOT / "data" / "dataroom", room)
         shutil.copy(ROOT / "data" / "samples" / "post_integration" / "value" / "integration_status_report.txt",
                     room / "value" / "integration_status_report.txt")
-        later = run_sample(str(room), shield_baseline=record["shield"]["fingerprints"])
+        before = os.environ.get("DEAL_PHASE")
+        os.environ["DEAL_PHASE"] = "Post-integration"  # the deal has completed: no close date is forecast
+        try:
+            later = run_sample(str(room), shield_baseline=record["shield"]["fingerprints"])
+        finally:
+            if before is None:
+                os.environ.pop("DEAL_PHASE", None)
+            else:
+                os.environ["DEAL_PHASE"] = before
     post = OUT / "post_integration"
     post.mkdir(parents=True, exist_ok=True)
     status = build_status(later, previous=status, phase="Post-integration", run_date="2027-10-01",

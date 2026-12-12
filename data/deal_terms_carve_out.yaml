@@ -1,0 +1,13 @@
+# A second fictional sample: a private equity buyer buys a business unit carved out of its parent. Set by the deal
+# team, never taken from the seller's data room. Run it with DEAL_TERMS=data/deal_terms_carve_out.yaml.
+deal_team: buyer               # the buyer's deal team runs the platform
+deal_type: carve-out sale
+structure: asset purchase
+buyer_kind: private equity
+interdependence: low          # the unit runs on its own under the new owner
+autonomy_need: low
+filing_date: 2027-01-11
+tsa_services:                 # the services the parent keeps running for the unit after completion
+  - {service: Payroll, start: 2027-04-01, months: 12, exit_plan: true}
+  - {service: IT hosting and email, start: 2027-04-01, months: 24, exit_plan: false}
+  - {service: Finance and accounting, start: 2027-04-01, months: 9, exit_plan: true}

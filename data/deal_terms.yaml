@@ -1,0 +1,11 @@
+# The sample deal's terms: set by the deal team, never taken from the seller's data room. Read by
+# src/diligence/deal_types.py (build D). Fictional, like the rest of the sample deal.
+deal_team: buyer               # whose deal team runs the platform: buyer or seller
+deal_type: acquisition        # one of: acquisition, merger, tuck-in, minority stake, joint venture, trade sale,
+                              # carve-out sale, spin-off, split-off, equity carve-out
+structure: share purchase     # share purchase, asset purchase or not set
+buyer_kind: strategic         # strategic or private equity
+interdependence: high         # how much the two businesses depend on each other: high or low
+autonomy_need: high           # how much freedom the target needs to keep what makes it valuable: high or low
+filing_date: 2027-01-11       # when the deal team plans to file with the authorities (YYYY-MM-DD)
+tsa_services: []              # a whole company changes hands, so the seller runs no services after completion

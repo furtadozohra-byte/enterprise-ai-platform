@@ -19,7 +19,7 @@ from src.guardrails.guardrails import (APPROVAL_NOTICE, apply_jurisdiction_guard
 from src.observability.langfuse_tracer import langfuse, trace_agent
 from src.diligence import improve
 from src.diligence import ai_estate
-from src.diligence import deal_map, filings, patching, quantum
+from src.diligence import deal_map, deal_types, filings, patching, quantum
 from src.diligence.route import route_mode, run_routed
 from src.diligence.dataroom import unread_items
 from src.diligence.agents import (CHECKLISTS, _scan_one, agent_text_flags, apply_responses, behaviour_check, finding_ids,
@@ -28,7 +28,7 @@ from src.diligence import shield as data_room_shield
 from src.diligence.routing import plan_routes
 from src.mcp_server.manifest import ToolManifestMismatch, check as check_tools
 from src.diligence.change import run_change
-from src.diligence.value import run_value
+from src.diligence.value import run_value, value_rows
 from src.diligence.dataroom import DEPARTMENTS, AccessRefused, list_documents, read_document
 from src.diligence.identity import issue_pass, new_key
 
@@ -60,6 +60,7 @@ class WorkflowState(TypedDict):
     patching: NotRequired[dict]  # open or late security work, software out of support, CVE numbers (code, not AI)
     deal_map: NotRequired[dict]  # where the target's personal data goes across borders, and the rule for each route
     filings: NotRequired[dict]  # deal-stopping checks: screening, merger control, staff consultation per country
+    deal_type: NotRequired[dict]  # build D: deal type, integration approach, TSA exits and the forecasts (code)
     routing: NotRequired[dict]  # need-to-know routing: the audit log and the routes held for the gatekeeper
     rejected_findings: NotRequired[List[dict]]  # findings that failed the source check, kept for the reviewer
     diligence_meter: NotRequired[dict]  # time, model calls and estimated tokens, per department agent
@@ -378,6 +379,9 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
     # the deal map and the deal-stopping checks
     parties_and_problems = deal_map.load_parties(
         os.environ.get("DEAL_PARTIES") or Path(__file__).resolve().parents[2] / "data" / "deal_parties.yaml")
+    filings_rec = filings.build(docs_by_dept, parties_and_problems[0], problems=parties_and_problems[1])
+    terms_and_problems = deal_types.load_terms(
+        os.environ.get("DEAL_TERMS") or Path(__file__).resolve().parents[2] / "data" / "deal_terms.yaml")
     flags += data_room_shield.removed_flags(compared["removed"])
     flags += data_room_shield.duplicate_flags(prints)
     if unavailable:
@@ -401,7 +405,11 @@ def department_diligence_node(state: WorkflowState) -> WorkflowState:
         "deal_map": deal_map.build(docs_by_dept, *parties_and_problems),
         # deal-stopping checks: each country's screening, merger control and staff consultation rules, from the same
         # settings and text (never HR's words); code lists triggers and waiting periods, General Counsel decides
-        "filings": filings.build(docs_by_dept, parties_and_problems[0], problems=parties_and_problems[1]),
+        "filings": filings_rec,
+        # build D: the deal type, integration approach, TSA exits and the forecasts, from the deal team's own terms
+        # (data/deal_terms.yaml, or DEAL_TERMS) and this run's records; code, and every forecast is labelled one
+        "deal_type": deal_types.build(*terms_and_problems, filings_rec, value_rows(value),
+                                      phase=os.environ.get("DEAL_PHASE", "Due diligence")),
         "documents_read": {d: sorted(docs) for d, docs in docs_by_dept.items()},  # for each workstream's handover note
         "routes": routes,
         "checklist_additions": additions,  # what each agent was asked to check beyond its built-in checklist

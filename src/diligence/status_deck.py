@@ -14,12 +14,15 @@ src/diligence/quantum.py), questions and answers with the seller (code, src/dili
 """
 import copy
 import json
+import os
 from datetime import date, timedelta
+from pathlib import Path
 
 from src.diligence.agents import MAX_NOTE_CHARS, agent_text_flags, hr_safe_to_route
 from src.diligence.ai_law import COVERAGE as AI_LAW_COVERAGE, register as ai_law_register
 from src.diligence.change import REGULATORY_DATES, build_roadmap, readiness_rows
 from src.diligence import deal_map as dmap
+from src.diligence import deal_types as dtypes
 from src.diligence import filings as stop_check
 from src.diligence import patching as patch_check
 from src.diligence.quantum import DISAGREE, NAMED, NCSC_MILESTONES, NOT_MENTIONED, SAYS_NONE
@@ -137,7 +140,7 @@ PHASES = ("Due diligence", "Signing to completion", "Day 1 to 100 days", "Post-i
 
 def build_status(record: dict, previous: dict | None = None, deal: str = "Kestrel Bay Analytics (fictional)",
                  source_label: str = "", run_date: str | None = None, phase: str = "Due diligence",
-                 decisions: tuple | None = None) -> dict:
+                 decisions: tuple | None = None, deal_terms=None) -> dict:
     """Everything the deck shows, as plain data (also saved as JSON for next week's comparison). `decisions` is the
     reviewer's memory from earlier runs, as (decisions, problems) from deal_memory.load: applied by code here,
     after the agents have finished, so it never reaches a model."""
@@ -389,6 +392,11 @@ def build_status(record: dict, previous: dict | None = None, deal: str = "Kestre
             "patching": patched,
             "deal_map": crossing,
             "filings": stops,
+            "deal_type": deal_type_status(record.get("deal_type"), value if "value" in record else None,
+                                          (record.get("filings") or {}).get("timeline")
+                                          if isinstance(record.get("filings"), dict) else None,
+                                          deal_terms if deal_terms is not None else deal_terms_file(), phase,
+                                          _uk_staff(record.get("filings"))),
             "shield": shield,
             "routing": {"held": [h for h in routing.get("held") or [] if isinstance(h, dict)],
                         "log": [e for e in routing.get("log") or [] if isinstance(e, dict)]},
@@ -576,6 +584,31 @@ def filings_status(f, deal_map=None, need_map=False) -> dict:
                 "target_countries": [], "questions": [], "steps": [], "timeline": [], "coverage": "", "run_date": "",
                 "parties": {}, "parties_given": False, "settings_problems": []}
     return copy.deepcopy({k: f[k] for k in stop_check.RECORD_KEYS})  # the record and nothing more, as its own copy
+
+
+DEAL_TERMS_FILE = Path(__file__).resolve().parents[2] / "data" / "deal_terms.yaml"
+
+
+def deal_terms_file():
+    """The deal team's terms file, the same one the workflow reads (DEAL_TERMS, or data/deal_terms.yaml)."""
+    return os.environ.get("DEAL_TERMS") or DEAL_TERMS_FILE
+
+
+def deal_type_status(rec, value_rows=None, timeline=None, terms_file=None, phase=None, uk_staff_rule=None) -> dict:
+    """Build D's record as the pack shows it: only a record that still matches itself and, where given, this run's own
+    value tracker, deal-stoppers timeline, the deal team's terms file, the pack's phase and the deal-stoppers layer's
+    UK staff rule; anything else is damaged."""
+    if not isinstance(rec, dict):
+        return {"checked": False, "damaged": []}
+    problems = dtypes.tampered(rec, value_rows, timeline, terms_file, phase, uk_staff_rule)
+    if problems:
+        return {"checked": False, "damaged": problems}
+    return copy.deepcopy(rec)
+
+
+def _uk_staff(filings_rec):
+    regimes = filings_rec.get("regimes") if isinstance(filings_rec, dict) else None
+    return any(isinstance(r, dict) and r.get("id") == "GB-TUPE" for r in regimes) if isinstance(regimes, list) else None
 
 
 def pack_filings(status: dict) -> dict:
@@ -1106,6 +1139,74 @@ def write_deck(status: dict, path: str) -> str:
            + (f" Conflicting source: {r['other_document']}: \"{r['other_quote']}\"" if r.get("other_quote") else "")
            for r in rows] +
           [f"{o['owner']}: {o['open']} open, {o['high']} high, top score {o['top']} ({', '.join(o['ids'])})" for o in owners])
+
+    # 6b. Deal type, integration approach, TSA exits and the forecasts (code: the deal team's terms, build D)
+    dt = status.get("deal_type") if isinstance(status.get("deal_type"), dict) else {}
+    s = page("Deal type, TSA exits and forecasts",
+             "What kind of deal this is, how the target is brought in, when the seller's services end, and what the "
+             "plan looks like against published benchmarks")
+    if not dt.get("checked"):
+        text(s, 0.6, 1.85, 12, 0.5, "Not built in this run, or its record is damaged: the deal team sets the deal "
+             "type and terms, and a rerun rebuilds this page", size=12, colour=RAG_COLOUR["RED"])
+        notes(s, ["Damaged: " + "; ".join(dt.get("damaged") or [])] if dt.get("damaged") else [])
+    else:
+        d, a, close, vf, tsa = dt["deal_type"], dt["approach"], dt["close"], dt["value"], dt["tsa"]
+        head = (f"{d['name']} ({d['side']})" + (f", {dt['structure']}" if dt["structure"] != dtypes.NOT_SET else "")
+                + f"  ·  Integration approach: {a['approach']}")
+        text(s, 0.6, 1.6, 12.13, 0.45, clip(head, 120), size=16, bold=True, colour=NAVY, font="Georgia")
+        text(s, 0.6, 2.05, 12.13, 0.45, clip(d["what"] + " " + a["why"], 260), size=10.5, colour=INK)
+        text(s, 0.6, 2.55, 7.3, 0.35, "Forecasts", size=14, bold=True, colour=NAVY)
+        window = (f"Completion (forecast): standard review ends {close['review_ends']} (it can clear sooner), or "
+                  f"{close['latest']} if every extra phase runs, set by {close['longest']}" if close.get("longest") else clip(close.get("note") or "", 150))
+        tsa_line = (f"Seller's services end by {tsa['last_exit']}; {tsa['flagged']} of {len(tsa['services'])} flagged"
+                    if tsa["services"] else "No TSA services listed by the deal team")
+        listing(s, 0.6, 2.9, 7.3, [vf["sentence"].replace(" " + dtypes.FORECAST, ""), window, tsa_line], "forecast(s)",
+                size=11, bottom=4.5)
+        text(s, 0.6, 4.45, 7.3, 0.35, "Ranked changes for a person to decide", size=14, bold=True, colour=NAVY)
+        ch = dt["changes"]
+        if not ch:
+            text(s, 0.6, 4.88, 7.3, 0.4, "Nothing to change on this run's figures", size=11, colour=GREY)
+        else:
+            top = [f"{c['rank']}. {clip(c['change'], 175)}" for c in ch[:4]]
+            text(s, 0.6, 4.82, 7.3, 1.5, top + ([f"+{len(ch) - 4} more change(s): listed in the notes"]
+                                               if len(ch) > 4 else []), size=10.5)
+        text(s, 8.25, 2.55, 4.5, 0.35, "TSA exits", size=14, bold=True, colour=NAVY)
+        if not tsa["services"]:
+            text(s, 8.25, 2.93, 4.5, 0.5, "None listed", size=11, colour=GREY)
+        else:
+            shown, bottom = table(s, 8.25, 2.9, [1.6, 1.05, 1.83], ["Service", "Exit", "Look at"],
+                                  [[(clip(r["service"], 30), NAVY, True), r["exit"],
+                                    (clip("; ".join(r["flags"]), 80), RAG_COLOUR["AMBER"], True) if r["flags"]
+                                    else ("Nothing", GREY, False)] for r in tsa["services"]], size=10, min_h=0.3,
+                                  bottom=6.05)
+            if shown < len(tsa["services"]):
+                text(s, 8.25, min(bottom + 0.04, 6.04), 4.5, 0.3, f"+{len(tsa['services']) - shown} more: in the notes",
+                     size=10, bold=True, colour=TEAL)
+        sign_off(s, 0.6, 6.4, 12.13, 0.5, "Every forecast here is a proposal from published benchmarks and the deal "
+                 "team's own terms, never a fact: a person signs off.")
+        src = {k: f"{t} ({u})" for k, (t, u) in dtypes.SOURCES.items()}
+        notes(s, [f"Deal type: {d['name']}, {d['side']}. {d['what']}" + (f" Source: {src[d['source']]}" if d["source"] else ""),
+                  f"Integration approach: {a['approach']}. {a['why']}" + (f" Source: {src[a['source']]}" if a["source"] else ""),
+                  "Set by the deal team in its own terms file, never taken from the seller's data room: deal team "
+                  f"{dt['deal_team']}, structure {dt['structure']}, buyer kind {dt['buyer_kind']}."] +
+              [f"Question ({q['topic']}): {q['question']}" + (f" Source: {src[q['source']]}" if q["source"] else "")
+               for q in dt["questions"]] +
+              [f"Value forecast: {vf['sentence']} {dtypes.DOWNSIDE_RULE} Source: {src['mckinsey']}"] +
+              [f"{b['benefit']} ({b['kind']}): plan {pounds(b['plan'])} a year, downside {pounds(b['downside'])}, "
+               f"at stake {pounds(b['at_stake'])}; status {b['status']}; due {b['due']}." for b in vf["benefits"]] +
+              [f"Close-date forecast: {close['note']}"] +
+              [f"{r['name']} ({r['country']}): standard review ends {r['review_ends']}; {r['latest']} if every extra "
+               f"phase runs."
+               for r in close["rules"]] +
+              ([f"Can run alongside, not blocking completion unless the authority acts: {', '.join(close['alongside'])}."]
+               if close["alongside"] else []) +
+              [f"TSA: {tsa['benchmark']} Source: {src['deloitte']}"] +
+              [f"{r['service']}: from {r['start']} for {r['months']} months, exit {r['exit']}, exit plan "
+               f"{'yes' if r['exit_plan'] else 'no'}" + (f"; {'; '.join(r['flags'])}" if r["flags"] else "") + "."
+               for r in tsa["services"]] +
+              [f"Change {c['rank']}: {c['change']}" + (f" Source: {src[c['source']]}" if c["source"] else "")
+               for c in ch] +
+              [f"Settings problem: {p}" for p in dt["settings_problems"]])
 
     # 7. AI in the company: what the law may require (code, from a fixed rulebook)
     s = page("AI in the company: what the law may require",
