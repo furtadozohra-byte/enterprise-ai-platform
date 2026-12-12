@@ -8,7 +8,7 @@ data are held back, as in the status deck.
 import re
 
 from src.diligence.agents import CHECKLISTS
-from src.diligence.status_deck import PROPOSED_OWNER, flags_for, pack_filings, ws_name
+from src.diligence.status_deck import PROPOSED_OWNER, deal_type_status, flags_for, pack_filings, ws_name
 from src.diligence.shield import origin_line
 from src.guardrails.guardrails import APPROVAL_NOTICE
 
@@ -43,6 +43,9 @@ def build_handover(status: dict, record: dict) -> str:
     # the deal-stopping record is checked as it came, before escaping changes its text for display
     stops_ok = isinstance(status, dict) and isinstance(status.get("filings"), dict) \
         and pack_filings(status)["checked"] is True
+    # build D's record too: a status saved and edited by hand shows as damaged, not as written
+    deal_ok = isinstance(status, dict) and isinstance(status.get("deal_type"), dict) \
+        and deal_type_status(status["deal_type"]).get("checked") is True
     status, record = _safe(status), _safe(record)
     read = record.get("documents_read") if isinstance(record.get("documents_read"), dict) else {}
     rejected = [r for r in _list(record.get("rejected_findings")) if isinstance(r, dict)]
@@ -388,6 +391,28 @@ def build_handover(status: dict, record: dict) -> str:
                       f"({', '.join(o['ids'])})" for o in owners]
         lines += ["", f"**For the reviewer:** {sum(r.get('department') == 'value' for r in rejected)} rejected item(s), "
                   f"{len(flags_for('value', flags))} flag(s) from the value agent.", ""]
+    dt = status.get("deal_type") if isinstance(status.get("deal_type"), dict) else None
+    if dt is not None:
+        lines += ["## Deal type, TSA exits and forecasts (code, from the deal team's terms)", ""]
+        if not deal_ok or not dt.get("checked"):
+            lines += ["- Not built in this run, or its record is damaged: the deal team sets its terms and a rerun "
+                      "rebuilds it." + (" Damaged: " + "; ".join(str(x) for x in dt.get("damaged") or [])
+                                        if dt.get("damaged") else ""), ""]
+        else:
+            d, a, close, vf, tsa = dt["deal_type"], dt["approach"], dt["close"], dt["value"], dt["tsa"]
+            lines += [f"- **Deal type:** {d['name']} ({d['side']}), {dt['structure']}. {d['what']}",
+                      f"- **Integration approach:** {a['approach']}. {a['why']}",
+                      f"- **Value forecast:** {vf['sentence']}",
+                      f"- **Close-date forecast:** " + (f"{close['earliest']} at the earliest, {close['latest']} at the "
+                                                         f"latest, set by {close['longest']}. " if close.get("longest") else "")
+                      + close["note"],
+                      f"- **TSA:** {tsa['benchmark']}"]
+            lines += [f"  - {r['service']}: exit {r['exit']}" + (f"; {'; '.join(r['flags'])}" if r["flags"] else "")
+                      for r in tsa["services"]]
+            lines += [f"- **Question ({q['topic']}):** {q['question']}" for q in dt["questions"]]
+            lines += ["", "**Ranked changes for a person to decide**", ""]
+            lines += [f"{c['rank']}. {c['change']}" for c in dt["changes"]] or ["- None on this run's figures."]
+            lines += [""]
     return "\n".join(lines).rstrip() + "\n"
 
 

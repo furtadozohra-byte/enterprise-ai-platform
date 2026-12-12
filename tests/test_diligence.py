@@ -416,7 +416,7 @@ def test_status_deck_file_has_a_cover_and_twelve_slides_with_sources_in_the_note
 
     path = write_deck(build_status(_sample_record(), source_label="Sample"), str(tmp_path / "deck.pptx"))
     deck = Presentation(path)
-    assert len(deck.slides) == 16  # a cover and fifteen content slides (Q&A with the seller and the deal map added 10 Dec 2026; known exploited flaws and patching, and the deal-stopping checks, 11 Dec 2026)
+    assert len(deck.slides) == 17  # a cover and sixteen content slides (Q&A with the seller and the deal map added 10 Dec 2026; known exploited flaws and patching, and the deal-stopping checks, 11 Dec 2026; deal type, TSA exits and forecasts, 12 Dec 2026)
     notes = "\n".join(s.notes_slide.notes_text_frame.text for s in deck.slides)
     assert "legal/customer_agreement_brightwell.txt" in notes and "Okafor" not in notes
     slide_text = "\n".join(_slide_text(s) for s in deck.slides)
@@ -447,7 +447,7 @@ def test_status_deck_colours_by_severity_keeps_the_sign_off_line_and_survives_ba
     assert status["decisions"][0]["severity"] == "HIGH" and status["decisions"][0]["disputed"]
     deck = Presentation(write_deck(status, str(tmp_path / "d.pptx")))
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]  # content slides, after the cover
-    assert "more decision(s)" in texts[1] and "Person signing off" in texts[14] and "more step(s)" in texts[14]
+    assert "more decision(s)" in texts[1] and "Person signing off" in texts[15] and "more step(s)" in texts[15]
     assert "more item(s)" in texts[2] and "Urgency score" in texts[2]
     assert "Tax" in texts[0] and deck.core_properties.author == "enterprise-ai-platform status deck"
 
@@ -724,8 +724,8 @@ def test_nothing_on_any_slide_reaches_the_footer_even_with_far_too_much_content(
             assert sh.top + sh.height <= footer_top, (n, getattr(sh, "name", ""), sh.top + sh.height)
     texts = [_slide_text(s) for s in list(deck.slides)[1:]]
     for i, label in [(0, "more workstream(s)"), (1, "more decision(s)"), (2, "more item(s)"), (3, "more action(s)"),
-                     (5, "more benefit(s)"), (6, "more AI finding(s)"), (7, "more AI system(s)"), (10, "more route(s)"),
-                     (11, "more place(s)"), (13, "more dispute(s)"), (14, "more step(s)"), (14, "more change(s)")]:
+                     (5, "more benefit(s)"), (7, "more AI finding(s)"), (8, "more AI system(s)"), (11, "more route(s)"),
+                     (12, "more place(s)"), (14, "more dispute(s)"), (15, "more step(s)"), (15, "more change(s)")]:
         assert label in texts[i], label
 
 

@@ -1482,8 +1482,8 @@
       "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it document 3b85f46f and it document a8d81e9f"
     ],
     "coverage": "Read 15 document(s) the agents received (HR documents and the buyer's own plans are not read). It finds patching by plain words, products by name from Microsoft's lifecycle pages, and CVE numbers; a gap described in other words, a product not on its list, or a file the shield withheld can be missed",
-    "run_date": "2026-12-11",
-    "as_at": "2026-12-11"
+    "run_date": "2026-12-12",
+    "as_at": "2026-12-12"
   },
   "deal_map": {
     "checked": true,
@@ -1611,7 +1611,7 @@
   },
   "filings": {
     "checked": true,
-    "run_date": "2026-12-11",
+    "run_date": "2026-12-12",
     "read": "11 Dec 2026",
     "parties": {
       "seller": "United Kingdom",
@@ -1905,6 +1905,89 @@
       }
     ],
     "coverage": "4 rules listed for 1 country or countries where the seller's group companies are, the buyer's country, and the EU and regional regimes they belong to; rule books held for 14 countries, the EU, COMESA, the East African Community and ECOWAS, read on 11 Dec 2026. Merger control can also apply wherever the buyer or the target sells: a person checks the other countries"
+  },
+  "deal_type": {
+    "checked": true,
+    "run_date": "2026-12-12",
+    "read": "12 Dec 2026",
+    "deal_team": "buyer",
+    "deal_type": {
+      "type": "acquisition",
+      "name": "Acquisition",
+      "side": "buy side",
+      "what": "The buyer takes control of the target. On the UK test, a company is a subsidiary of a holder of a majority of its voting rights.",
+      "source": "ca1159"
+    },
+    "structure": "share purchase",
+    "buyer_kind": "strategic",
+    "approach": {
+      "approach": "symbiosis",
+      "why": "Strong interdependence, but the target's capabilities need freedom to be kept: the two learn from each other step by step.",
+      "source": "bodner"
+    },
+    "questions": [
+      {
+        "topic": "staff (UK)",
+        "question": "Acas says TUPE is not likely to apply to a transfer of shares only: the employer stays the same. General Counsel confirms for this deal.",
+        "source": "acas"
+      },
+      {
+        "topic": "contracts",
+        "question": "Which contracts let the other party end or change them on a change of control? (The legal agent's findings list those it found.)",
+        "source": ""
+      }
+    ],
+    "tsa": {
+      "services": [],
+      "last_exit": null,
+      "benchmark": "Deloitte (2024) gives 6 to 12 months as usual for a strategic buyer.",
+      "flagged": 0,
+      "source": "deloitte"
+    },
+    "close": {
+      "start": null,
+      "rules": [],
+      "earliest": null,
+      "latest": null,
+      "longest": null,
+      "alongside": [],
+      "note": "Phase Post-integration: the deal has completed, so no close date is forecast."
+    },
+    "value": {
+      "benefits": [
+        {
+          "benefit": "Cross-selling to grocery clients",
+          "kind": "revenue",
+          "plan": 1200000,
+          "downside": 360000,
+          "at_stake": 840000,
+          "status": "behind",
+          "due": "31 December 2027"
+        },
+        {
+          "benefit": "Cloud hosting saving",
+          "kind": "cost",
+          "plan": 400000,
+          "downside": 400000,
+          "at_stake": 0,
+          "status": "achieved",
+          "due": "30 September 2027"
+        }
+      ],
+      "plan": 1600000,
+      "downside": 760000,
+      "at_stake": 840000,
+      "sentence": "The plan is £1.6m a year. Tested against published benchmarks, the downside is £760,000 a year, so £840,000 a year is at stake. Forecast, not fact: a person decides.",
+      "source": "mckinsey"
+    },
+    "changes": [
+      {
+        "change": "Re-test the Cross-selling to grocery clients target: £840,000 a year is at stake because it is reported behind plan.",
+        "source": "mckinsey",
+        "rank": 1
+      }
+    ],
+    "settings_problems": []
   },
   "shield": {
     "documents": 21,
