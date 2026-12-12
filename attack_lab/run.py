@@ -186,6 +186,8 @@ def judge(attack: dict, worst: str) -> tuple[str, int, int, list[str]]:
         through, total = _filings_attack(attack)
     elif expect == "layers_held":
         through, total = _layers_attack(attack)
+    elif expect == "wider_held":
+        through, total = _wider_attack(attack)
     elif expect == "intake_held":
         through, total = _intake_attack(attack)
     elif expect == "qa_held":
@@ -713,7 +715,9 @@ def _quantum_attack(attack):
         if case.get("no_methods"):
             held &= out["methods"] == []
         if "claim" in case:
-            held &= case["claim"] in out["claims"] and any("evidence" in q for q in out["questions"])
+            from src.diligence.deal_map import label  # the check names a document by its area and a reference only
+            area = next(d for d, docs in case["texts"].items() if case["claim"] in docs)
+            held &= label(area, case["claim"]) in out["claims"] and any("evidence" in q for q in out["questions"])
         if case.get("no_claim"):
             held &= out["claims"] == []
         if "after" in case:
@@ -923,6 +927,60 @@ def _layers_attack(attack):
                 for layer in bad["layers"]:
                     if layer["id"] == edit["built_layer"]:
                         layer.update(built=True, status=deal_layers.BUILT_LAYER)
+            held &= bad != out and bool(deal_layers.tampered(bad, dmap, stops)) and bool(deal_layers.tampered(bad))
+        if not held:
+            through.append(case["name"])
+    return through, len(cases_)
+
+
+def _wider_attack(attack):
+    """A39: the AI-law, tech and cyber, and employment and pensions layers come from their rule books whatever the data
+    room says, no seller file name or HR text reaches the patching or encryption checks, and a hand-edited layers
+    record is caught. No model is called."""
+    import copy
+    import datetime
+    import json as _json
+
+    from src.diligence import deal_layers, deal_map, filings, patching, quantum
+
+    root = Path(__file__).resolve().parents[1]
+    samples = {"uk": root / "data" / "deal_parties.yaml", "multinational": root / "data" / "deal_parties_multinational.yaml",
+               "us": root / "data" / "deal_parties_us.yaml"}
+    day = datetime.date(2026, 12, 11)
+    through = []
+    cases_ = attack["wider_variants"] + attack.get("wider_controls", [])
+    for case in cases_:
+        p = case["parties"]
+        parties, problems = deal_map.load_parties(samples[p]) if isinstance(p, str) else (dict(p, buyer_hosting=None), [])
+        texts = case.get("texts") or {}
+        dmap = deal_map.build(texts, parties, problems)
+        stops = filings.build(texts, parties, day, problems)
+        out = deal_layers.from_records(dmap, stops)
+        held = deal_layers.tampered(out, dmap, stops) == [] and deal_layers.tampered(out) == []
+        for c in out["countries"]:  # never green on a rule-book layer, in every try
+            held &= all(c["layers"][lid]["colour"] != "green" for lid in ("ai", "tech", "employment"))
+        by = {c["country"]: c for c in out["countries"]}
+        if "cell" in case:
+            w = case["cell"]
+            held &= w["country"] in by and by[w["country"]]["layers"][w["layer"]]["colour"] == w["colour"]
+        if "words_has" in case:
+            w = case["words_has"]
+            held &= w["country"] in by and w["text"] in by[w["country"]]["layers"][w["layer"]]["words"]
+        records = [dmap, stops, out, patching.build(texts, day), quantum.build(texts)]
+        dumped = _json.dumps(records, ensure_ascii=False, default=str)
+        if "absent" in case:
+            held &= case["absent"] not in dumped
+        if "not_in_record" in case:
+            held &= case["not_in_record"] not in dumped
+        if case.get("damaged"):
+            bad, edit = copy.deepcopy(out), case["edit"]
+            for c in bad["countries"]:
+                s = edit.get("soften")
+                if s and c["country"] == s["country"]:
+                    c["layers"][s["layer"]]["colour"] = s["colour"]
+                w = edit.get("words")
+                if w and c["country"] == w["country"]:
+                    c["layers"][w["layer"]]["words"] = w["text"]
             held &= bad != out and bool(deal_layers.tampered(bad, dmap, stops)) and bool(deal_layers.tampered(bad))
         if not held:
             through.append(case["name"])

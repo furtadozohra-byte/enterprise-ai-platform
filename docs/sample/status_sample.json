@@ -331,7 +331,7 @@
     "Technology lead to confirm where the target's encryption must change: RSA named in the data room (NIST: deprecated after 2030, disallowed after 2035)",
     "General Counsel to confirm how the purchase agreement should allocate post-quantum risk: for example cybersecurity warranties, an indemnity for quantum and cyber risk, a covenant to carry out further post-quantum measures, or upgrades before closing",
     "Deal team to send the seller 5 encryption question(s) (listed in the handover notes)",
-    "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it/security_review_2026.txt and it/systems_inventory.txt",
+    "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it document 3b85f46f and it document a8d81e9f",
     "Deal team to send the seller 1 patching question(s) (listed in the handover notes)",
     "General Counsel to decide, country by country, which of the 4 rules listed apply to this deal: the code lists triggers and waiting periods, and never decides that a filing applies or not",
     "General Counsel and the deal team to make each approval that applies, among the 1 rule listed that holds completion until clearance, a condition of completion, with a long-stop date that leaves room for its waiting period",
@@ -1416,7 +1416,7 @@
           "RSA-2048"
         ],
         "documents": [
-          "it/encryption_summary.txt"
+          "it document 2145e8fb"
         ],
         "deprecated_after": 2030,
         "disallowed_after": 2035,
@@ -1428,14 +1428,14 @@
     "inventory": {
       "status": "the data room says there is none",
       "documents": [
-        "it/encryption_summary.txt"
+        "it document 2145e8fb"
       ],
       "after_2035": []
     },
     "plan": {
       "status": "the data room says there is none",
       "documents": [
-        "it/encryption_summary.txt"
+        "it document 2145e8fb"
       ],
       "after_2035": []
     },
@@ -1444,7 +1444,7 @@
     "questions": [
       "Is there an inventory of where the company uses encryption (a cryptographic bill of materials)? If so, how complete is it, and who keeps it current?",
       "Is there a documented plan to move to post-quantum cryptography, with dates against the NCSC milestones (discovery and an initial plan by 2028, the highest-priority moves by 2031 and all systems, services and products by 2035)?",
-      "RSA (it/encryption_summary.txt): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035.",
+      "RSA (it document 2145e8fb): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035.",
       "Which suppliers provide or manage encryption for the company's systems, and which of their products will be ready for post-quantum cryptography before the end of 2030?",
       "Which data must stay confidential beyond 2030, and how is it encrypted in transit and at rest?"
     ],
@@ -1460,22 +1460,22 @@
     "process": {
       "status": "the data room admits a gap",
       "documents": [
-        "it/security_review_2026.txt",
-        "it/systems_inventory.txt"
+        "it document 3b85f46f",
+        "it document a8d81e9f"
       ],
       "gap_documents": [
-        "it/security_review_2026.txt",
-        "it/systems_inventory.txt"
+        "it document 3b85f46f",
+        "it document a8d81e9f"
       ]
     },
     "slow": [],
     "end_of_support": [],
     "cves": [],
     "questions": [
-      "The security work it/security_review_2026.txt and it/systems_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
+      "The security work it document 3b85f46f and it document a8d81e9f describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
     ],
     "steps": [
-      "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it/security_review_2026.txt and it/systems_inventory.txt"
+      "Technology lead to confirm, before signing, which systems the buyer would inherit unpatched or out of support: open or late security work in it document 3b85f46f and it document a8d81e9f"
     ],
     "coverage": "Read 15 document(s) the agents received (HR documents and the buyer's own plans are not read). It finds patching by plain words, products by name from Microsoft's lifecycle pages, and CVE numbers; a gap described in other words, a product not on its list, or a file the shield withheld can be missed",
     "run_date": "2026-12-11",
@@ -3191,7 +3191,7 @@
         "area": "it",
         "topic": "encryption",
         "round": 1,
-        "question": "RSA (it/encryption_summary.txt): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035."
+        "question": "RSA (it document 2145e8fb): which systems use it, what data does each protect, is any of it hardcoded or tied to hardware, and when will each move to a replacement? NIST deprecates it after 2030 and disallows it after 2035."
       },
       {
         "id": "QA-557e1f",
@@ -3208,11 +3208,11 @@
         "question": "Which data must stay confidential beyond 2030, and how is it encrypted in transit and at rest?"
       },
       {
-        "id": "QA-920aa5",
+        "id": "QA-4b99f2",
         "area": "it",
         "topic": "patching",
         "round": 1,
-        "question": "The security work it/security_review_2026.txt and it/systems_inventory.txt describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
+        "question": "The security work it document 3b85f46f and it document a8d81e9f describe as open, late or out of support: which systems does it affect, are any of them reachable from the internet, how long has each item been open, and when will each be closed?"
       },
       {
         "id": "QA-0f5525",

@@ -110,6 +110,9 @@ def main(argv=None) -> int:
     import src.diligence.seller_qa as seller_qa
     import src.diligence.deal_map as deal_map
     import src.diligence.deal_layers as deal_layers
+    import src.diligence.ai_books as ai_books
+    import src.diligence.tech_books as tech_books
+    import src.diligence.employment_books as employment_books
     import src.workflows.ma_workflow_mcp as wf
     import src.diligence.status_deck as deck
     import src.mcp_server.manifest as manifest
@@ -229,6 +232,16 @@ def main(argv=None) -> int:
                      [(deal_layers, "tampered", lambda *a, **k: [])]),
         switched_off("A38", "the grey, not-yet-checked cell for a layer not yet built",
                      [(deal_layers, "NOT_CHECKED", "No issues found")]),
+        switched_off("A39", "the AI-law rule books (every country sent to local counsel)", [(ai_books, "BOOKS", {})]),
+        switched_off("A39", "the tech and cyber law rule books (every country sent to local counsel)",
+                     [(tech_books, "BOOKS", {})]),
+        switched_off("A39", "the pension powers that reach a deal", [(employment_books, "PENSIONS", {})]),
+        switched_off("A39", "naming patching and encryption documents by area and reference",
+                     [(patching, "label", lambda area, name: name), (quantum, "label", lambda area, name: name)]),
+        switched_off("A39", "skipping HR folders filed under another area in the patching and encryption checks",
+                     [(patching, "hr_path", lambda name: False), (quantum, "hr_path", lambda name: False)]),
+        switched_off("A39", "the check that a layers record still matches the records it came from",
+                     [(deal_layers, "tampered", lambda *a, **k: [])]),
     ]
     out = [f"# Mutation check, {date.today().isoformat()}", "",
            "Each control is switched off and its attack re-run. Fewer held than tried means the attack really tests "

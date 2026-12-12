@@ -118,11 +118,15 @@ def main(node_dir, parties_path):
                           f'{html.escape(c)}</text>')
     stop_red = sum(c["layers"]["stoppers"]["colour"] == "red" for c in out["countries"])
     data_red = sum(c["layers"]["data"]["colour"] == "red" for c in out["countries"])
+    ai_red = sum(c["layers"]["ai"]["colour"] == "red" for c in out["countries"])
+    tech_red = sum(c["layers"]["tech"]["colour"] == "red" for c in out["countries"])
+    staff_red = sum(c["layers"]["employment"]["colour"] == "red" for c in out["countries"])
     local = [c["country"] for c in out["countries"] if c["layers"]["stoppers"]["status"] == "no rule book"]
     n = len(out["countries"])
     sample = parties_path.relative_to(ROOT) if parties_path.is_relative_to(ROOT) else parties_path.name
     page = TEMPLATE.format(
-        n=n, buyer_in=html.escape(dm._in(buyer)), stop_red=stop_red, data_red=data_red,
+        n=n, buyer_in=html.escape(dm._in(buyer)), stop_red=stop_red, data_red=data_red, ai_red=ai_red,
+        tech_red=tech_red, staff_red=staff_red,
         target=html.escape(f"a group headed in {dm._in(out['parties']['seller'])} with {len(out['entities'])} companies"
                            if out["entities"] else f"a seller in {dm._in(out['parties']['seller'])}"),
         tabs="".join(tabs), groups="".join(groups), cards="".join(cards_html), W=W, H=H, land=geo["land"],
@@ -193,14 +197,16 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="eyebrow">The layered deal map · a buyer in {buyer_in}, {n} countries</div>
   <h1>One deal, switchable layers: {stop_red} of {n} countries list a rule that, where it applies, holds completion; {data_red} send data on a route that needs a safeguard first</h1>
   <p class="lede"><b>The map follows the deal you load, whoever is buying.</b> Here a fictional buyer in {buyer_in} takes
-    {target}. Switch between where personal data flows and what can stop the deal; the
-    AI, tech, employment and sanctions layers join as they are built, and until then they show grey, never clean.
-    General Counsel decides.</p>
+    {target}. Switch between where personal data flows, what can stop the deal, AI law, tech and cyber law, and
+    employment and pensions: {ai_red} countries have binding AI rules in force, {tech_red} keep some data in the
+    country, and {staff_red} have staff rules that apply where triggered. The sanctions layer joins when it is built,
+    and until then it shows grey, never clean. General Counsel decides.</p>
   <div class="tabs">{tabs}</div>
   <div class="mapbox"><svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg"><path class="grat" d="{grat}"/><path class="land" d="{land}"/>{groups}{labels}</svg></div>
-  <div class="key"><span><b class="red"></b>Data: needs a safeguard first. Deal-stoppers: a rule can hold completion</span>
+  <div class="key"><span><b class="red"></b>Data: needs a safeguard first. Deal-stoppers: a rule can hold completion.
+    AI: binding rules in force. Tech: some data must stay. Staff: rules apply where triggered</span>
     <span><b class="amber"></b>A person checks: in part, allowed for now, listed, or local counsel</span>
-    <span><b class="green"></b>Data: covered</span><span><b class="hub"></b>The buyer or the data room</span>
+    <span><b class="green"></b>Data: covered</span><span><b class="hub"></b>The buyer or the data room (none of the group's staff)</span>
     <span><b class="grey"></b>Layer not built yet: not checked</span></div>
   {missing}
   {cards}
@@ -208,13 +214,15 @@ TEMPLATE = """<!DOCTYPE html>
     <div><b>The map follows the deal</b><p>Any seller and buyer, UK, EU or US, read from the deal team's own settings,
       never from the seller. A country with no rule book yet ({local}) goes to local counsel, never dropped.</p></div>
     <div><b>Never shown as clean</b><p>Each country's data colour is its worst route out. Deal-stoppers are never green.
-      A layer not built is grey, and a record edited to soften a colour or drop a country is damage. Tested by attack
-      A38.</p></div>
-    <div><b class="gold">A person decides</b><p>The code lists routes, rules, triggers and waiting periods, each from the
-      regulator or the statute. It never decides that a transfer is lawful or that a filing applies.</p></div>
+      Only the data layer can be green. A layer not built is grey, and a record edited to soften a colour or drop a
+      country is damage. Tested by attacks A38 and A39.</p></div>
+    <div><b class="gold">A person decides</b><p>The code lists routes, rules, triggers, waiting periods and each
+      country's AI, data and staff rules, each from the regulator, the statute or a named law firm. It never decides
+      that a transfer is lawful, that a filing applies or that a law reaches the company's AI.</p></div>
   </div>
-  <p class="src">Fictional sample: {sample}. Written by code from src/diligence/deal_layers.py, deal_map.py and
-    filings.py. US rules read on 11 Dec 2026: CFIUS (Treasury, 31 CFR Part 800), HSR (15 USC 18a; FTC), WARN
+  <p class="src">Fictional sample: {sample}. Written by code from src/diligence/deal_layers.py, deal_map.py,
+    filings.py, ai_books.py, tech_books.py and employment_books.py; the AI, tech and pension books read on 11 Dec 2026,
+    each with its own sources. US rules read on 11 Dec 2026: CFIUS (Treasury, 31 CFR Part 800), HSR (15 USC 18a; FTC), WARN
     (29 USC 2101; Department of Labor), ITAR 122.4, the outbound rule (31 CFR Part 850) and the DOJ Data Security
     Program (28 CFR Part 202). Map outline: Natural Earth (public domain). Not legal advice.</p>
   <script>

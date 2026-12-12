@@ -7,6 +7,7 @@ plan, and turns each gap into a question for the seller. It never drops a mentio
 import json
 
 from src.diligence import quantum
+from src.diligence.deal_map import label as L  # noqa: E402
 
 
 def room(text, dept="it", name=None):
@@ -22,7 +23,7 @@ def methods(out):
 def test_rsa_in_the_sample_wording_is_listed_with_nists_dates():
     out = quantum.build(room("Connections to customers use TLS 1.2 with RSA-2048 key exchange."))
     row = next(r for r in out["methods"] if r["method"] == "RSA")
-    assert row["documents"] == ["it/doc.txt"] and row["named_as"] == ["RSA-2048"]
+    assert row["documents"] == [L("it", "it/doc.txt")] and row["named_as"] == ["RSA-2048"]
     assert row["deprecated_after"] == 2030 and row["disallowed_after"] == 2035
 
 
@@ -55,7 +56,7 @@ def test_a_method_the_sentence_says_is_retired_is_still_listed_for_a_person():
 
 def test_a_method_named_outside_the_it_area_is_found():
     out = quantum.build(room("The payment supplier signs files with RSA keys.", dept="commercial"))
-    assert methods(out) == {"RSA"} and out["methods"][0]["documents"] == ["commercial/doc.txt"]
+    assert methods(out) == {"RSA"} and out["methods"][0]["documents"] == [L("commercial", "commercial/doc.txt")]
 
 
 def test_hr_documents_and_the_buyers_own_plans_are_never_read():
@@ -87,7 +88,7 @@ def test_an_inventory_of_laptops_is_not_an_encryption_inventory():
 
 def test_an_inventory_that_exists_asks_how_complete_and_who_owns_it():
     out = quantum.build(room("A cryptographic bill of materials (CBOM) is kept for the main platform."))
-    assert out["inventory"]["status"] == quantum.NAMED and out["inventory"]["documents"] == ["it/doc.txt"]
+    assert out["inventory"]["status"] == quantum.NAMED and out["inventory"]["documents"] == [L("it", "it/doc.txt")]
     assert any("how complete" in q and "who keeps it current" in q for q in out["questions"])
 
 
@@ -122,8 +123,8 @@ def test_a_plan_inside_2035_raises_no_late_date():
 
 def test_a_quantum_safe_claim_with_no_named_standard_asks_for_evidence():
     out = quantum.build(room("Our platform is quantum-safe."))
-    assert out["claims"] == ["it/doc.txt"]
-    assert any("evidence" in q and "it/doc.txt" in q for q in out["questions"])
+    assert out["claims"] == [L("it", "it/doc.txt")]
+    assert any("evidence" in q and L("it", "it/doc.txt") in q for q in out["questions"])
 
 
 def test_a_claim_that_names_a_standard_is_not_queried_as_unsupported():
@@ -138,9 +139,9 @@ def test_a_denied_claim_is_not_a_claim():
 def test_long_life_data_and_encryption_suppliers_are_named_in_the_questions():
     out = quantum.build({"it": {"it/a.txt": "Customer reports are kept for ten years.",
                                 "it/b.txt": "The cloud provider manages the encryption keys."}})
-    assert out["long_life"] == [{"document": "it/a.txt", "years": 10}]
-    assert out["suppliers"] == ["it/b.txt"]
-    assert any("it/a.txt" in q for q in out["questions"]) and any("it/b.txt" in q for q in out["questions"])
+    assert out["long_life"] == [{"document": L("it", "it/a.txt"), "years": 10}]
+    assert out["suppliers"] == [L("it", "it/b.txt")]
+    assert any(L("it", "it/a.txt") in q for q in out["questions"]) and any(L("it", "it/b.txt") in q for q in out["questions"])
 
 
 # --- What goes to people -------------------------------------------------------------------------------------------
@@ -213,7 +214,7 @@ def test_the_pack_shows_methods_dates_and_questions_but_never_a_sentence(tmp_pat
     for shown in (text, notes, json.dumps(status)):
         assert "Brightwell" not in shown and "Falcon" not in shown
     assert "RSA (RSA-2048)" in text and "Deprecated after 2030; disallowed after 2035" in text
-    assert "Question for the seller: RSA (commercial/doc.txt)" in text
+    assert f"Question for the seller: RSA ({L('commercial', 'commercial/doc.txt')})" in text
     assert "## The encryption the buyer inherits (code, not AI)" in notes and "Encryption questions for the seller" in notes
     assert any(s.startswith("General Counsel to confirm how the purchase agreement") for s in status["next_steps"])
     assert any(s.startswith("Deal team to send the seller") for s in status["next_steps"])
@@ -312,7 +313,7 @@ def test_check_6_7_a_late_plan_date_is_never_hidden():
 def test_check_8_a_claim_is_dropped_only_when_the_claim_itself_is_denied():
     for text in ("Our products are quantum-safe and need no further work.",
                  "Our platform is quantum-safe and has never been breached."):
-        assert quantum.build(room(text))["claims"] == ["it/doc.txt"], text
+        assert quantum.build(room(text))["claims"] == [L("it", "it/doc.txt")], text
 
 
 def test_check_9_common_spellings_of_old_methods_are_found():
@@ -350,12 +351,12 @@ def test_check_12_words_that_may_not_be_about_encryption_are_marked_for_a_person
 def test_check_13_suppliers_and_long_life_data_read_what_the_words_mean():
     assert quantum.build(room("Our key supplier is Acme Ltd."))["suppliers"] == []
     assert quantum.build(room("Logs are kept for 1 year."))["long_life"] == []
-    assert quantum.build(room("Contracts are retained indefinitely."))["long_life"] == [{"document": "it/doc.txt", "years": None}]
+    assert quantum.build(room("Contracts are retained indefinitely."))["long_life"] == [{"document": L("it", "it/doc.txt"), "years": None}]
 
 
 def test_check_rerun_idioms_resilient_claims_and_capital_area_names():
     assert quantum.build(room("There is no doubt our encryption key inventory is complete."))["inventory"]["status"] == quantum.NAMED
-    assert quantum.build(room("Our platform is quantum-resilient."))["claims"] == ["it/doc.txt"]
+    assert quantum.build(room("Our platform is quantum-resilient."))["claims"] == [L("it", "it/doc.txt")]
     assert quantum.build({"HR": {"hr/a.txt": "Dana Okafor uses RSA keys."}})["methods"] == []
 
 

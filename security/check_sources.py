@@ -8,7 +8,10 @@ a PDF: its phrases were checked by hand, on the date the register gives.
 FAIL (exit 1): the page is gone (404 or 410), its site no longer exists, its certificate fails, it redirects away
 from https, or the page loads but a phrase is missing.
 BLOCKED (reported, not a failure): the site refused an automated reader (401, 403, 429, a server error, a timeout,
-a passing network fault).
+a passing network fault), or the site is showing a holding page in place of its pages: two or more of its addresses
+answer, at their own address, with word for word the same short notice that it is down for maintenance, carrying
+none of their phrases and none of the words of a page that has gone ("not found", "withdrawn", "moved" and the like).
+A real page, a "page not found" page, a page that redirects elsewhere, or a lone page on its site still fails.
 Run: python security/check_sources.py   Offline self-test: python security/check_sources.py --self-test"""
 # Bandit B310 reviewed 8 Dec 2026: the opener is only given https URLs, checked below, and follows only https redirects.
 import html
@@ -28,6 +31,10 @@ ROOT = Path(__file__).resolve().parent.parent
 REGISTER = ROOT / "SOURCES.md"
 AGENT = "Mozilla/5.0 (compatible; source-check; +https://github.com/furtadozohra-byte/enterprise-ai-platform)"
 GONE, BLOCKED = (404, 410), (202, 401, 403, 406, 429)  # 202: a bot challenge page, not the page
+HOLDING = re.compile(r"\b(maintenance|temporarily unavailable|available again|back online|back shortly)\b")
+GONE_WORDS = re.compile(r"(not|n't) (be )?found|(can|could)(no|n'|')t find|\b404\b|no longer|withdrawn|\bmoved\b|"
+                        r"replaced|removed|(does not|doesn't) exist|no such page")
+SHORT = 1500  # characters of words: the ICO notice of 12 Dec 2026 was about 600
 _ROW = re.compile(r"^\|\s*\d+\s*\|\s*\[[^\]]+\]\((https://[^)\s]+)\)\s*\|[^|]*\|([^|]*)\|([^|]*)\|\s*$", re.M)
 
 
@@ -78,12 +85,15 @@ def reason(error: Exception) -> str:
 
 
 def fetch(url: str, timeout: int = 30):
-    """(status, body). status is an HTTP code, or "dns" when the site no longer exists, "tls", or "timeout"."""
+    """(status, body). status is an HTTP code, or "dns" when the site no longer exists, "tls", or "timeout".
+    fetch.final holds the address the last reply came from, after any redirect."""
+    fetch.final = url
     if not url.startswith("https://"):
         raise ValueError(f"only https sources are checked: {url}")
     request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "text/html,application/pdf,*/*"})
     try:
         with urllib.request.build_opener(_HttpsOnly()).open(request, timeout=timeout) as reply:  # nosec B310
+            fetch.final = reply.geturl()
             return reply.status, reply.read(20_000_000)
     except urllib.error.HTTPError as e:
         return e.code, b""
@@ -100,6 +110,22 @@ def where(url: str) -> str:
     if project:  # PyPI's page needs a browser; its JSON record carries the same description
         return f"https://pypi.org/pypi/{project.group(1)}/json"
     return url
+
+
+def notice(text: str) -> bool:
+    """Short words that say the site is down for maintenance, and nothing that says a page has gone."""
+    return len(text) < SHORT and bool(HOLDING.search(text)) and not GONE_WORDS.search(text)
+
+
+def same_holding(pages: list) -> set:
+    """pages: [(url, final_url, words)] of pages that loaded but carried none of their phrases. Two or more different
+    addresses on one site, each answered at its own address with word for word the same maintenance notice, are
+    the site being away, not the pages. A redirect elsewhere, a lone page or a "not found" page is never one."""
+    groups = {}
+    for url, final, text in pages:
+        if final == url and notice(text):
+            groups.setdefault((urllib.parse.urlsplit(url).hostname, text), set()).add(url)
+    return {url for urls in groups.values() if len(urls) >= 2 for url in urls}
 
 
 def judge(row: dict, status, body: bytes) -> tuple:
@@ -141,6 +167,8 @@ def self_test():
         (judge(doi, 200, json.dumps({"message": {"title": ["Creating Readiness for Organizational Change"]}})
                .encode())[0] == "ok", "a DOI is read from its Crossref title"),
         (where("https://doi.org/10.1/x") == "https://api.crossref.org/works/10.1/x", "a DOI goes to Crossref"),
+        (same_holding([(u, u, "down for maintenance, back shortly.") for u in ("https://a.org/1", "https://a.org/2")])
+         == {"https://a.org/1", "https://a.org/2"}, "one maintenance notice at two addresses is reported"),
         (judge(pdf, 200, b"%PDF-1.7 ...")[0] == "ok" and judge(pdf, 200, b"<html>")[0] == "fail", "a PDF stays a PDF"),
         (register(table) == [{"url": "https://example.org/a", "phrases": ["one", "two"], "pdf": False,
                                  "there": False}], "the table parses"),
@@ -154,15 +182,28 @@ def self_test():
 def main() -> int:
     rows = register(REGISTER.read_text(encoding="utf-8"))
     results = {"ok": [], "fail": [], "blocked": []}
+    judged, empty = [], []
     for row in rows:
+        fetch.final = None
         status, body = fetch(where(row["url"]))
         verdict, why = judge(row, status, body)
-        results[verdict].append(f"{row['url']}: {why}")
+        judged.append((row["url"], verdict, why))
+        if verdict == "fail" and status == 200 and row["phrases"] and not row["url"].startswith("https://doi.org/"):
+            text = page_text(body)
+            if not any(norm(p) in text for p in row["phrases"]):
+                empty.append((row["url"], getattr(fetch, "final", None), text))
+    holding = same_holding(empty)
+    for url, verdict, why in judged:
+        if url in holding:
+            host = urllib.parse.urlsplit(url).hostname
+            n = sum(1 for u in holding if urllib.parse.urlsplit(u).hostname == host)
+            verdict, why = "blocked", f"the site is showing one maintenance notice at {n} of its addresses"
+        results[verdict].append(f"{url}: {why}")
     for verdict in ("fail", "blocked"):
         for line in results[verdict]:
             print(f"{verdict.upper()}  {line}")
     print(f"Sources: {len(rows)} checked; {len(results['ok'])} as the register says, {len(results['blocked'])} "
-          f"refused an automated reader, {len(results['fail'])} failed")
+          f"could not be read (refused or down for maintenance), {len(results['fail'])} failed")
     return 1 if results["fail"] else 0
 
 

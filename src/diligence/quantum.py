@@ -38,6 +38,7 @@ This is a checklist for the people advising on the deal, not legal or security a
 import re
 
 from src.diligence.ai_estate import NEGATIVE, NOT_SCANNED
+from src.diligence.deal_map import area_of, hr_path, hr_words, label
 from src.guardrails.guardrails import clean_text
 
 NIST = "https://csrc.nist.gov/pubs/ir/8547/final"
@@ -155,13 +156,15 @@ def build(texts: dict) -> dict:
     plan = {"none": [], "named": [], "after": set()}
     docs, read = 0, set()
     for dept, documents in (texts.items() if isinstance(texts, dict) else []):
-        if not isinstance(dept, str) or dept.lower() in NOT_SCANNED or not isinstance(documents, dict):
+        area = area_of(dept)
+        if area is None or dept.lower() in NOT_SCANNED or hr_words(area) or not isinstance(documents, dict):
             continue
         for name, text in sorted(documents.items(), key=lambda kv: str(kv[0])):
-            if not isinstance(name, str) or not isinstance(text, str):
-                continue
+            if not isinstance(name, str) or not isinstance(text, str) or hr_path(name):
+                continue  # an HR folder filed under another area is the HR clean team's: never read here
+            name = label(area, name)  # never the seller's own file or folder name, which can say anything
             docs += 1
-            read.add(dept.lower())
+            read.add(area)
             sentences = _sentences(text)
             for i, s in enumerate(sentences):
                 about_encryption = bool(CONTEXT.search(s))
